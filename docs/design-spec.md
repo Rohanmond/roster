@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · Rohan Mondal
 
-Roster is one screen: a contact table with quick views on the left and a contact panel on the right. The screens live in [the Figma file](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107); this spec holds the rules behind them. Screenshots of the key screens are in `docs/design/`. Where they differ from this spec, follow the spec: they still show “Acting as” in the sidebar and a Created filter. Scope and API rules live in the Roster PRD v2.
+Roster is one screen: a contact table with quick views on the left and a contact panel on the right. The screens live in [the Figma file](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107); this spec holds the rules behind them. Screenshots of the key screens are in `docs/design/`. Where they differ from this spec, follow the spec: they still show “Acting as” in the sidebar, a Created filter, and a “Newest first” button in the toolbar. Scope and API rules live in the Roster PRD v2.
 
 ## What version 1 was missing
 
@@ -174,6 +174,29 @@ Keep page components to layout. If a component needs both fetching and more than
 - Typing updates the URL without adding history entries. Paging and filter changes do add them, so Back works.
 - Active filters show as chips that read as sentences: “Tag is VIP or Lead”, “Company is Acme Corp”. Each has a remove button, and “Clear filters” appears at two or more.
 - While new results load, the old rows stay, dimmed, with a thin accent line under the toolbar.
+
+**The Filter menu**
+
+The Filter button opens a menu holding the filters themselves. The chips below the toolbar show what is active; the menu is only where they are set.
+
+| Control | Behaviour |
+| --- | --- |
+| Tag | Multi-select by name. Choosing two means a contact must have both |
+| Company | One text input. Exact match, ignoring letter case |
+| Clear filters | Removes every filter. Hidden when none is set |
+
+The menu applies as you choose, with no Apply button, because every change is already undoable from its chip. The button label counts what is active: “Filter”, then “Filter · 2”.
+
+The created-date range joins this menu if time allows, and the stretch “Describe a view” box would be one more text input in it.
+
+**Sort**
+
+Sort lives in one place per surface, because it is one value in the URL and two controls writing it would have to agree in both directions.
+
+- **Desktop:** the column headers own it. Name and Created are buttons; the active one shows its direction and carries `aria-sort`. There is no sort button in the toolbar.
+- **Mobile:** there are no column headers, so sort sits in the filter bottom sheet.
+
+Changing sort clears the cursor and returns to the first page.
 
 **Paging**
 

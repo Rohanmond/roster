@@ -5,7 +5,7 @@ Roster is a CRM contact workspace: Vue 3, Express, PostgreSQL. This file is the 
 ## Start of every session
 
 1. Read `docs/plan.md`. It says which pull request (PR) is current and what to do next.
-2. Read the parts of `docs/prd.md` and `docs/design-spec.md` that the current PR needs.
+2. Read the parts of `docs/prd.md` and `docs/design-spec.md` that the current PR needs, and the architecture file for the side you are working on.
 3. Run `git status` and `git log --oneline -5`. If the code and `docs/plan.md` disagree, trust the code and correct the plan.
 4. Say in two or three lines where the project stands and what comes next. Then start.
 
@@ -13,8 +13,9 @@ Roster is a CRM contact workspace: Vue 3, Express, PostgreSQL. This file is the 
 
 1. Run the checks for the current PR and say plainly what passes and what does not.
 2. Update "Current state" in `docs/plan.md`: what works, what is half done, the exact next step, and any known problem.
-3. Add a row to `docs/ai-log.md` if an AI suggestion was changed or rejected. Name the tool.
-4. Commit. Nothing important should exist only in a chat.
+3. Tick the boxes in `docs/architecture-backend.md` and `docs/architecture-frontend.md` that this PR made true. Run the `grep` checks rather than guessing. Leave the rest unticked.
+4. Add a row to `docs/ai-log.md` if an AI suggestion was changed or rejected. Name the tool.
+5. Commit. Nothing important should exist only in a chat.
 
 The developer makes these changes. Give them the exact text and commands.
 
@@ -24,6 +25,8 @@ The developer makes these changes. Give them the exact text and commands.
 | --- | --- | --- |
 | `docs/prd.md` | Scope, requirements, data model, API, conflict rules, tests | Behaviour |
 | `docs/design-spec.md` | Layout rules, tokens, components, wording | Wording and tokens |
+| `docs/architecture-backend.md` | API layers, request pipeline, file map, and a checklist | Backend structure |
+| `docs/architecture-frontend.md` | Web layers, state ownership, file map, and a checklist | Frontend structure |
 | `docs/design/` | Screenshots of every key screen | Looks |
 | `docs/decisions.md` | Settled decisions and why | Do not reopen these without asking |
 | `docs/plan.md` | Pull requests, progress, next step | Order of work |

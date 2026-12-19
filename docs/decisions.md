@@ -23,4 +23,5 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Test first, one small PR per feature | Each step is checked and easy to explain | Writing tests at the end |
 | `account_id` on business tables, one fixed value | The schema is ready for many accounts | Adding it later |
 | Sidebar with quick views | Every item leads somewhere real | Top bar with tabs |
+| Own SQL migration runner with checksums, tracked in `schema_migrations` | Plain SQL stays visible and the logic is easy to explain | Kysely Migrator, Prisma |
 | AI filter is a stretch goal | The core comes first | Building AI features early |

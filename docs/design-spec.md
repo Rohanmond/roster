@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · Rohan Mondal
 
-Roster is one screen: a contact table with quick views on the left and a contact panel on the right. The screens live in [the Figma file](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107); this spec holds the rules behind them. Screenshots of the key screens are in `docs/design/`. Scope and API rules live in the Roster PRD v2.
+Roster is one screen: a contact table with quick views on the left and a contact panel on the right. The screens live in [the Figma file](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107); this spec holds the rules behind them. Screenshots of the key screens are in `docs/design/`. Where they differ from this spec, follow the spec: they still show “Acting as” in the sidebar and a Created filter. Scope and API rules live in the Roster PRD v2.
 
 ## What version 1 was missing
 
@@ -11,9 +11,9 @@ The chosen look is warm neutrals, near-black buttons, one violet accent, tinted 
 | Gap in v1 | Why it mattered | v2 rule |
 | --- | --- | --- |
 | About 20 Figma screens came before any code | Figma is not a deliverable, and three rounds had already been rejected | Agree a small set of key screens, then adjust in the browser |
-| Screens existed for features outside the core scope: sign-in, “New contact”, AI | Time spent on screens that may never ship | Removed. The AI filter is a stretch goal and needs only one text box in the Filter menu |
+| Screens existed for features outside the core scope: “New contact”, AI | Time spent on screens that may never ship | Removed. The AI filter is a stretch goal and needs only one text box in the Filter menu |
 | A VIP tab combined with a Customer tag filter widened the list | Users expect a filter to narrow it | Quick views are presets, highlighted only on an exact match |
-| Company filter said “contains” while the PRD said exact | Two different features | “Company is Acme Corp”, picked from suggestions |
+| Company filter said “contains” while the PRD said exact | Two different features | “Company is Acme Corp”, an exact match that ignores letter case |
 | The bulk bar was inline in one doc and floating in the other | Nobody could build it, and a floating bar hides rows | It replaces the toolbar while contacts are selected |
 | Row checkboxes appeared on hover | No hover on touch screens | Always visible in the table; a Select button shows them on mobile |
 | Conflict review listed tags as “merged automatically” | Tag changes never cause a conflict | Only contact fields appear |
@@ -32,11 +32,22 @@ Screens: [contacts](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=
 | 768–1279 px | Drawer behind a menu button | Table | Sheet over the list, up to 480 px wide |
 | Under 768 px | Drawer behind a menu button | Cards | Full page with a Back button |
 
-The sidebar holds only real destinations: All contacts and four quick views. The theme switch and the “Acting as” menu sit at its foot. If dark theme is cut, remove the theme switch too.
+The sidebar holds only real destinations: All contacts and four quick views. The theme switch and the account menu sit at its foot. If dark theme is cut, remove the theme switch too.
 
 All three use the same address, `/contacts/:id`, with the list state in the query string. The open contact stays highlighted in the table.
 
 **Sizes:** page header 56, toolbar 52, table header 36, rows 40, pager 44. The table runs edge to edge with hairline dividers.
+
+## Sign-in and sign-up
+
+These two pages are not drawn in Figma. Build them from the base components and tokens, with no new styles.
+
+- **Layout:** `surface-canvas` page with one 360 px column, centred, and 16 px side padding on phones. No sidebar, image or marketing text.
+- **Order:** wordmark, page title, fields, full-width primary button, then one link to the other page.
+- **Sign in:** email and password. **Sign up:** name, email and password, with “At least 10 characters” shown under the password before any error.
+- **Errors:** field errors sit under the field. A failed sign-in shows one danger banner above the fields, keeps the email and clears the password.
+- **Browser help:** set `autocomplete` to `email`, `current-password` and `new-password` so password managers work. Allow paste.
+- **Already signed in:** both pages go straight to the contacts.
 
 ## Conflict review
 
@@ -56,7 +67,7 @@ Screens: [review changes](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?no
 
 Screens: [all mobile frames](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-108), M1 to M6.
 
-- The menu button opens the quick views drawer. The filter button opens a bottom sheet that also holds sort.
+- The menu button opens the quick views drawer, with the account menu at its foot. The filter button opens a bottom sheet that also holds sort.
 - “Select” turns on checkboxes. While contacts are selected, the Add tag button sticks to the bottom of the screen and replaces the pager.
 - Inputs use 16 px text so iOS does not zoom in. Inputs, buttons and icon buttons have a touch area of at least 44 px, even where the drawing is smaller.
 - In edit mode, Save and Cancel stick to the bottom.
@@ -146,7 +157,8 @@ Build the base set first, then compose features from it.
 | `ConflictReview` | Banner, Field, Input | `mergeContact`, a plain tested function |
 | `TagEditor` | Tag, Combobox | `useContactTags` |
 | `ActivityList` | — | `useActivity` |
-| `ActingAsMenu` | Button, menu | `useActor` |
+| `AccountMenu` | Button, menu | `useSession` |
+| `SignInPage`, `SignUpPage` | Field, Input, Button, Banner | `useSession` |
 
 Keep page components to layout. If a component needs both fetching and more than one piece of local state, move the logic to a composable.
 
@@ -160,7 +172,7 @@ Keep page components to layout. If a component needs both fetching and more than
 **Search and filters**
 
 - Typing updates the URL without adding history entries. Paging and filter changes do add them, so Back works.
-- Active filters show as chips that read as sentences: “Tag is VIP or Lead”, “Company is Acme Corp”, “Created Dec 1–31, 2026”. Each has a remove button, and “Clear filters” appears at two or more.
+- Active filters show as chips that read as sentences: “Tag is VIP or Lead”, “Company is Acme Corp”. Each has a remove button, and “Clear filters” appears at two or more.
 - While new results load, the old rows stay, dimmed, with a thin accent line under the toolbar.
 
 **Paging**
@@ -180,11 +192,12 @@ Keep page components to layout. If a component needs both fetching and more than
 - Edit turns the fields into inputs in place, with Save and Cancel at the bottom of the panel.
 - A field is checked when the user leaves it, then on every keystroke once it has an error. A failed save moves focus to the first invalid field.
 - Tags and activity are hidden while editing. Tags are changed from the contact view and save immediately.
-- Closing, opening another contact, switching user, navigating or reloading with unsaved edits asks first.
+- Closing, opening another contact, signing out, navigating or reloading with unsaved edits asks first.
 
-**Acting as**
+**Account**
 
-- The menu lists Dana and Rohan. The choice applies to this tab only, so a reviewer can open two tabs as two people.
+- The sidebar foot shows the signed-in person’s avatar, name and email. Its menu holds one item, Sign out.
+- If the session ends during an edit, the form stays open with a banner. Its button opens sign-in in a new tab, and the user then saves as normal.
 
 ## States and copy
 
@@ -192,6 +205,11 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 
 | State | What shows | Copy |
 | --- | --- | --- |
+| Sign in failed | Banner above the fields | Email or password is incorrect |
+| Account exists | Under the email field on sign-up | An account with this email already exists. **Sign in** |
+| Missing name or password | Under the field | Enter your name · Enter your password |
+| Short password | Under the field on sign-up | Use at least 10 characters |
+| Session ended while editing | Banner in the panel, form unchanged | You’ve been signed out. Your edits are still here. Sign in again, then save. **Sign in** |
 | First load | Static skeleton rows, with quick views and toolbar already usable | — |
 | Refreshing | Old rows dimmed, thin accent line | — |
 | Search too short | Hint under the search box | Type at least 2 characters to search name, email or phone. |
@@ -206,6 +224,7 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 | Saved | Toast | Maya Patel saved |
 | Save failed | Banner in the panel, form unchanged | Couldn’t save changes. Network error. Your edits are still here. **Try again** |
 | Conflict | Conflict review replaces the form | Dana updated this contact while you were editing. Your draft is safe. Choose what to keep for the fields you both changed. |
+| Conflict with your own edit | Same screen, when you saved from another tab | You updated this contact in another tab. Your draft is safe. Choose what to keep for the fields you changed twice. |
 | Merged and saved | Toast | Changes saved. We also kept Dana’s update to Phone. |
 | Unsaved edits | Dialog, focus on the safe choice | Discard changes? You changed Company and Email on Maya Patel. Leaving now loses those edits. **Keep editing** · **Discard** |
 | Bulk tag done | Toast | Added VIP to 9 contacts. 3 already had it. |

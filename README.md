@@ -6,7 +6,7 @@ This README will be replaced with the full submission README (run instructions, 
 
 Until then:
 
-- `docs/plan.md`: phases, progress and the next step
+- `docs/plan.md`: pull requests, progress and the next step
 - `docs/prd.md`: scope, requirements, data model, API, conflict rules, tests
 - `docs/design-spec.md` and `docs/design/`: design rules and screenshots
 - `docs/decisions.md`: settled decisions and why

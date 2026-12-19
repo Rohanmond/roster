@@ -10,8 +10,9 @@ The checklist at the end is ticked as each PR lands. An unticked box is honest, 
 HTTP request
    │
    ▼
-plugins/        logging, request ID, security headers, body and cookie
-                parsing, origin check, session check  (middleware, in order)
+plugins/        logging, request ID, security headers, CORS and preflight,
+                body and cookie parsing, origin check, session check
+                                                      (middleware, in order)
    │
    ▼
 modules/*/routes.ts      validates input with Zod, chooses the status code
@@ -54,6 +55,7 @@ apps/api/
       seed.ts           5,000 contacts, four tags, two users
     plugins/
       session.ts        reads the cookie, loads the user, or 401
+      cors.ts           one allowed origin, and answers OPTIONS
       origin.ts         rejects a write whose Origin is not ours
       security-headers.ts  CSP, nosniff, Referrer-Policy
       error-handler.ts  the last middleware
@@ -70,15 +72,16 @@ apps/api/
 
 1. Log the request and give it an ID (`pino-http`).
 2. Set the security headers, so even a 401 carries them.
-3. Parse JSON and cookies.
-4. On a write, check `Origin`. A mismatch is 403.
-5. Check the session. No session is 401 `UNAUTHENTICATED`. Only sign-up, sign-in, sign-out and `GET /api/healthz` skip this.
-6. Route: validate with Zod. A bad body is 400 `VALIDATION_FAILED` with `fieldErrors`.
-7. Service: apply the rules, in a transaction if it writes.
-8. Repository: run the SQL.
-9. Error handler: turn any throw into `{ code, message, fieldErrors?, requestId }`.
+3. Set the CORS headers, and answer an `OPTIONS` preflight with 204 right here. A preflight carries no cookie, so it must never reach the session check.
+4. Parse JSON and cookies.
+5. On a write, check `Origin`. A mismatch is 403, and a missing one is too.
+6. Check the session. No session is 401 `UNAUTHENTICATED`. Only sign-up, sign-in, sign-out and `GET /api/healthz` skip this.
+7. Route: validate with Zod. A bad body is 400 `VALIDATION_FAILED` with `fieldErrors`.
+8. Service: apply the rules, in a transaction if it writes.
+9. Repository: run the SQL.
+10. Error handler: turn any throw into `{ code, message, fieldErrors?, requestId }`.
 
-Order matters. The session check must come before any route that needs a user, and the error handler must be added last or Express will not reach it.
+Order matters in both directions. The preflight must be answered before the session check, or every save fails with a 401. The session check must come before any route that needs a user. The error handler must be added last, or Express will not reach it.
 
 ## Rules the database enforces, not the code
 
@@ -122,7 +125,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 ### Pipeline
 
-- [ ] Middleware is added in the nine steps above, and the error handler is last. *Check:* read `app.ts` top to bottom. (PR 1, finished PR 3)
+- [ ] Middleware is added in the ten steps above, and the error handler is last. *Check:* read `app.ts` top to bottom. (PR 1, finished PR 3)
 - [ ] A contact route with no cookie returns 401, not 500. *Check:* test 13. (PR 3)
 - [ ] Every response carries a request ID, errors included. *Check:* the error-handler test. (PR 1)
 

@@ -19,6 +19,7 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Everyone joins one shared workspace | Two new users must be able to edit the same contact | A workspace for each user |
 | Session in Postgres, ID in an `HttpOnly` cookie | Signing out really ends the session, and page scripts cannot read the ID | A JWT in `localStorage` |
 | argon2id for passwords, through `@node-rs/argon2` | The OWASP first choice, and the package ships prebuilt binaries so CI needs no compiler | Node's own `scrypt`, `bcrypt` |
+| Two subdomains of one domain, not two separate domains | `SameSite` is about site, so the cookie keeps working. Two registrable domains would need `SameSite=None`, which Safari blocks as a third-party cookie | One origin behind a reverse proxy, two separate domains |
 | `SameSite=Lax` and an `Origin` check, with no CSRF token | Two layers that need no token, and the app is same-origin | A synchronizer or double-submit token |
 | Security headers written by hand | Ten lines, no dependency, and every value can be explained | `helmet` |
 | Company filter is a typed exact match | Two filters meet the brief | Suggestions with their own endpoint, until time allows |

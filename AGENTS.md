@@ -29,6 +29,7 @@ The developer makes these changes. Give them the exact text and commands.
 | `docs/architecture-frontend.md` | Web layers, state ownership, file map, and a checklist | Frontend structure |
 | `docs/database.md` | Indexes, paging and search plans, transactions, migrations, and a checklist | Query and index design |
 | `docs/security.md` | Threat model, defenses, and a checklist | Security |
+| `docs/deployment.md` | Topology, environment variables, and the Lightsail steps | Deployment |
 | `docs/design/` | Screenshots of every key screen | Looks |
 | `docs/decisions.md` | Settled decisions and why | Do not reopen these without asking |
 | `docs/plan.md` | Pull requests, progress, next step | Order of work |
@@ -89,7 +90,8 @@ There is no code yet. PR 1 creates the commands. Add each one here as soon as it
 - The current user comes only from the session. Never accept a user ID from the request.
 - Store only the hash of a session ID and of a password. Never log either one, or the cookie.
 - Passwords are argon2id at m = 64 MiB, t = 3, p = 1. Never `scrypt` or `bcrypt`.
-- No `GET` changes state, CORS stays off, and `v-html` is never used.
+- No `GET` changes state, and `v-html` is never used.
+- The app and the API are two origins of one site. CORS allows one origin from `APP_ORIGIN`, the preflight is answered before the session check, and only `Origin` is checked, never `Referer`.
 - A 401 during an edit must not close the form or lose the draft.
 - `users` sign in and `contacts` are records. Do not mix up their emails.
 

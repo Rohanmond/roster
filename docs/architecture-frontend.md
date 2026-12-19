@@ -79,7 +79,7 @@ A file lands in `features/` when it belongs to one part of the product, and in `
 
 ## Rules
 
-- `api/client.ts` is the only file that calls `fetch`. Everything else calls a composable.
+- `api/client.ts` is the only file that calls `fetch`. It prefixes every path with `VITE_API_URL` and sets `credentials: 'include'`, because the API is a different origin. Everything else calls a composable.
 - Components take props and emit events. A component does not call the API.
 - `v-html`, `innerHTML` and `eval` are never used. Vue escapes text, and that is the whole XSS defense.
 - Styling uses tokens from the design spec. No raw hex anywhere.
@@ -94,6 +94,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 ### Layering
 
 - [ ] `api/client.ts` is the only file containing `fetch`. *Check:* `grep -rn "fetch(" apps/web/src` names that file only. (PR 8)
+- [ ] Every request sets `credentials: 'include'` and goes through `VITE_API_URL`. *Check:* read `api/client.ts`; no other file builds a URL. (PR 8)
 - [ ] No component file calls a query or mutation directly. *Check:* `grep -rln "useQuery\|useMutation" apps/web/src` names composables only. (PR 9)
 - [ ] Pages hold no rules: no filtering, sorting or merging in a `.vue` page. *Check:* read the three pages. (PR 9)
 - [ ] `mergeContact.ts` imports nothing from Vue. *Check:* `grep -n "from 'vue'" apps/web/src/features/contacts/mergeContact.ts` finds nothing. (PR 11)

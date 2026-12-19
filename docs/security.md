@@ -13,6 +13,7 @@ This is a take-home with real sign-in, not a production deployment. The last sec
 | Session ID read by page scripts | `HttpOnly` cookie | `auth/service.ts` |
 | Session ID read on the wire | `Secure` in production | `auth/service.ts` |
 | Another site posting as the user (CSRF) | `SameSite=Lax`, plus an `Origin` check on writes | `plugins/origin.ts` |
+| A cookie reaching an origin it was not meant for | No `Domain` attribute, and one allowed origin in CORS | `plugins/cors.ts` |
 | Script injected through a contact's name | Vue escapes text, and `v-html` is never used | the web app |
 | Script injected through a response | Content Security Policy, and `nosniff` | `plugins/security-headers.ts` |
 | SQL injection | Kysely parameterizes, and `%`, `_`, `\` are escaped in search | repositories |
@@ -42,12 +43,39 @@ The salt and the parameters live inside it, so `password_hash` needs no second c
 - **`SameSite=Lax`** means the browser sends the cookie on a top-level navigation and withholds it from a cross-site `POST`. An attacker's form submitted from their page arrives with no cookie and gets a 401.
 - **The `Origin` check** catches what `SameSite` misses: an old browser, or a request shaped to look same-site. A write whose `Origin` is not ours gets 403.
 
-Two rules follow, and both are easy to break later:
+Three rules follow, and all three are easy to break later:
 
 - **No `GET` ever changes state.** `Lax` does send the cookie on a top-level `GET`, so a state-changing `GET` would be reachable from a link in an email. Every write is `POST`, `PATCH` or `DELETE`.
-- **CORS stays off.** No `cors` package and no `Access-Control-Allow-Credentials`. In development Vite proxies `/api`, so the browser sees one origin and the cookie rules behave as they do in production.
+- **`Origin` is checked, `Referer` is never used as a fallback.** `Referrer-Policy: same-origin` strips `Referer` from every cross-origin request, so the usual "fall back to `Referer`" pattern would silently pass everything. A write with no `Origin` header is rejected.
+- **The cookie carries no `Domain` attribute,** so it stays host-only to the API. A `Domain=.roster.dev` cookie would be sent to every subdomain, including any future one.
 
-A CSRF token would be a third layer. With `Lax` plus the `Origin` check it is not needed here, and it would be the next thing to add if the app ever had to support cross-origin requests with credentials.
+A CSRF token would be a third layer. With `Lax` plus the `Origin` check it is not needed here, because the app and the API are the same **site** even when they are different origins. The next section explains why that distinction is the one that matters.
+
+## Same site, two origins
+
+The app and the API are deployed as `app.roster.dev` and `api.roster.dev`. That is **cross-origin** but **same-site**, and the two words mean different things:
+
+| | Origin | Site |
+| --- | --- | --- |
+| Defined by | scheme, host and port | the registrable domain |
+| `app.roster.dev` vs `api.roster.dev` | different | **same** |
+| `roster-app.com` vs `roster-api.com` | different | different |
+
+`SameSite=Lax` is about the second column. Across subdomains of one domain the cookie is still sent, so `Lax` keeps working and keeps protecting. Two separate registrable domains would force `SameSite=None; Secure`, which makes the cookie a third-party cookie: Safari blocks those by default and Firefox partitions them, so sign-in would silently fail for some browsers. That is why this app uses two subdomains rather than two domains.
+
+Being cross-origin means CORS is on, with exactly one allowed origin:
+
+| Header | Value |
+| --- | --- |
+| `Access-Control-Allow-Origin` | the app's exact origin, from `APP_ORIGIN`. Never `*`, which is illegal with credentials |
+| `Access-Control-Allow-Credentials` | `true` |
+| `Access-Control-Allow-Methods` | `GET, POST, PATCH, DELETE, OPTIONS` |
+| `Access-Control-Allow-Headers` | `Content-Type, If-Match` |
+| `Access-Control-Max-Age` | `600`, so preflights are not repeated for every edit |
+
+`If-Match` is not a CORS-safelisted request header, so **every save sends an `OPTIONS` preflight first**. A preflight carries no cookie, so the `OPTIONS` handler has to answer before the session check or every save would fail with a 401. The pipeline order in `docs/architecture-backend.md` puts it there.
+
+Development runs cross-origin too, with the app on `localhost:5173` and the API on `localhost:3000`. A different port does not change the site, so `Lax` behaves exactly as it will in production, and a CORS mistake shows up locally instead of only after a deploy.
 
 ## XSS
 
@@ -62,11 +90,13 @@ Vue escapes everything in `{{ }}`, so a contact named `<script>alert(1)</script>
 
 | Header | Value |
 | --- | --- |
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' <the API's origin>; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `same-origin` |
 
 The built web app has no inline script, so that policy needs no `unsafe-inline`. Vite's dev server does inject inline script for hot reload, so the policy is enforced in production only.
+
+There are two header sets, because the app and the API are served by different things. The app's response carries the CSP above, with `connect-src` naming the API. The API's own responses carry `nosniff` and `Referrer-Policy` and a minimal `default-src 'none'`, since nothing it returns is ever rendered as a page.
 
 ## Checklist
 
@@ -79,7 +109,11 @@ Tick a box when the code is true, not when it is planned.
 - [ ] Only the session ID's hash reaches the database. *Check:* `sessions` has `id_hash` and no plain column. (PR 2)
 - [ ] `pino` redacts the cookie, the authorization header and any password field. *Check:* read the `redact` list in `app.ts`. (PR 1)
 - [ ] No route that changes state answers `GET`. *Check:* `grep -rn "router.get" apps/api/src/modules` lists reads only. (PR 4, again PR 7)
-- [ ] No `cors` package, and no `Access-Control-Allow-Credentials` anywhere. *Check:* `grep -rn "cors\|Access-Control" apps/api` finds nothing. (PR 3)
+- [ ] `Access-Control-Allow-Origin` is one exact origin read from `APP_ORIGIN`, never `*`. *Check:* `grep -rn "Allow-Origin" apps/api/src` shows no literal `*`. (PR 3)
+- [ ] An `OPTIONS` preflight is answered before the session check, and a preflight with no cookie gets 204. *Check:* a `supertest` case. (PR 3)
+- [ ] A request from an origin that is not `APP_ORIGIN` gets no CORS headers back. *Check:* a `supertest` case. (PR 3)
+- [ ] The session cookie sets no `Domain` attribute. *Check:* read the `Set-Cookie` in the sign-in test. (PR 3)
+- [ ] A write with no `Origin` header is rejected, and `Referer` is never read. *Check:* `grep -rn "referer\|referrer" apps/api/src` finds nothing, plus a `supertest` case. (PR 3)
 - [ ] A write with a wrong `Origin` returns 403. *Check:* a `supertest` case. (PR 3)
 - [ ] `v-html` appears nowhere. *Check:* `grep -rn "v-html" apps/web/src` finds nothing. (PR 8)
 - [ ] `innerHTML` and `eval` appear nowhere. *Check:* `grep -rn "innerHTML\|eval(" apps/web/src` finds nothing. (PR 8)

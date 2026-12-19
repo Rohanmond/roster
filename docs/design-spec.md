@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · Rohan Mondal
 
-Roster is one screen: a contact table with quick views on the left and a contact panel on the right. The screens live in [the Figma file](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107); this spec holds the rules behind them. Screenshots of the key screens are in `docs/design/`. Where they differ from this spec, follow the spec: they still show “Acting as” in the sidebar, a Created filter, and a “Newest first” button in the toolbar. Scope and API rules live in the Roster PRD v2.
+Roster is one screen: a contact table with quick views on the left and a contact panel on the right. The screens live in [the Figma file](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107); this spec holds the rules behind them. Screenshots of the key screens are in `docs/design/`. The Figma file and the two contacts screenshots were brought in line with this spec on Dec 20: no “Acting as · Switch”, no Created filter, no “Newest first” button. The screens not yet redrawn are sign-in, sign-up and the open Filter menu. Where any screen differs from this spec, follow the spec. Scope and API rules live in the Roster PRD v2.
 
 ## What version 1 was missing
 

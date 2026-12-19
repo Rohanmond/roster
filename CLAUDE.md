@@ -28,6 +28,10 @@ If two sources disagree, the PRD wins on behaviour and the Figma file wins on lo
 - Every change and its activity record share one transaction.
 - "Acting as" is a demo switch, not authentication.
 
+## Stretch goals
+
+Only after everything in "Ships" in the PRD works. The AI filter, "Describe a view", turns text into ordinary list filters that the user reviews. Never use an LLM for duplicates or conflicts.
+
 ## Not in scope
 
-Sign-in, AI features, creating or deleting contacts, bulk tag removal, column settings, keyboard shortcuts.
+Sign-in, creating or deleting contacts, bulk tag removal, column settings, keyboard shortcuts.

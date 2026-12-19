@@ -10,7 +10,7 @@ The architecture in v1 was sound. These are the gaps v2 closes, worst first.
 
 | Gap in v1 | What would have gone wrong | v2 |
 | --- | --- | --- |
-| **Time.** Phases 3–7 were squeezed from 13.5 hours to 8 with no scope removed | The conflict flow, the most valuable screen, was near the end of the queue | Sign-in and AI features are cut, the design is settled before coding, and the plan is re-timed |
+| **Time.** Phases 3–7 were squeezed from 13.5 hours to 8 with no scope removed | The conflict flow, the most valuable screen, was near the end of the queue | Sign-in is cut, AI becomes a stretch goal, the design is settled before coding, and the plan is re-timed |
 | **Sign-in** was in scope, though the brief never asks for it | 2+ hours gone, plus a rule that sent expired sessions to sign-in and lost the draft | An “Acting as” switch between two seeded users |
 | **Email was required** | Departs from the brief, which says unique *when present* | Email is optional, and blank is stored as `NULL` |
 | **Cursor precision.** Postgres keeps microseconds, JavaScript dates keep milliseconds | Paging reached 50 of 5,000 rows seeded in one transaction | `timestamptz(3)`, which reached all 5,000 |
@@ -44,12 +44,19 @@ Everything in the brief ships. Anything the brief does not ask for waits until t
 2. Two-browser conflict test in Playwright
 3. Dark theme (colours are already in the design spec)
 4. Live URL
-5. Demo video
+5. AI filter, “Describe a view”
+6. Demo video
+
+**Describe a view** is a text box at the top of the Filter menu. Typing “VIPs at Acme added this month” produces ordinary filters that the user reviews and applies.
+
+- `POST /ai/filters` takes the text and returns only fields the list already supports: `q`, `tag`, `company`, `createdFrom`, `createdTo`, `sort` and `dir`.
+- The API checks the answer with the same Zod schema as the list and drops unknown tags. The worst outcome is a wrong filter the user can see and edit.
+- The provider key stays on the server. With no key, the box is hidden and everything else works, so reviewers can run the app without one.
 
 **Out, and said so in the README**
 
 - Sign-up, sign-in, sessions and CSRF
-- AI features
+- Any other AI feature. Duplicates and conflicts are never decided by an LLM
 - Creating, deleting, importing or merging contacts
 - Bulk tag removal, custom fields, saved views, real-time updates, keyboard shortcuts
 

@@ -5,7 +5,7 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Decision | Why | Instead of |
 | --- | --- | --- |
 | PostgreSQL 16 with `pg_trgm` | Case-insensitive unique email, substring search and same-transaction activity, all in one database | SQLite, MongoDB |
-| Fastify | Light, with typed validation and little boilerplate | NestJS |
+| Express 5 | Widely known and easy to explain. Routes stay thin, so the rules do not depend on it | Fastify, NestJS |
 | Kysely and plain SQL migrations | The SQL stays visible and easy to explain | A full ORM |
 | Cursor paging on `(sort value, id)` | Stays correct and fast on large tables | `OFFSET` |
 | Count capped at 1,001, shown as "1,000+" | An exact count gets slow as matches grow | `COUNT(*)` on every request |

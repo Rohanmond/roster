@@ -287,10 +287,11 @@ A pnpm monorepo: `apps/web`, `apps/api` and `packages/shared`, which holds the Z
 | Routing | vue-router | 4.6 |
 | UI state | Pinia, for bulk selection only | Latest |
 | Components | Tailwind v4 and shadcn-vue, restyled through tokens | Latest |
-| Backend | Node and Fastify | Node 22, Fastify 5 |
-| Sessions | `@fastify/cookie`, with Node’s own `crypto` for hashing | Latest for Fastify 5 |
+| Backend | Node and Express | Node 22, Express 5 |
+| Request logs | `pino-http`, which also gives each request its ID | Latest |
+| Sessions | `cookie-parser`, with Node’s own `crypto` for hashing | Latest |
 | Database | PostgreSQL, Kysely and plain SQL migrations | Postgres 16 |
-| Tests | Vitest, Vue Testing Library, MSW, and Fastify’s `inject` with real Postgres | Latest |
+| Tests | Vitest, Vue Testing Library, MSW, and `supertest` with real Postgres | Latest |
 
 **Who owns which state:** the URL owns list state, Vue Query owns server data, including the signed-in user, VeeValidate owns the form, and Pinia owns the bulk selection. Nothing is stored twice.
 

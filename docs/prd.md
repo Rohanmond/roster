@@ -217,10 +217,12 @@ ORDER BY p.sort_name, p.id;
 
 ## Accounts and sessions
 
-- **Passwords** are hashed with Node’s built-in `scrypt` (N = 2^17, r = 8, p = 1) and a random salt for each user. `maxmem` must be raised, because Node’s default limit is too low for these settings.
+- **Passwords** are hashed with argon2id through `@node-rs/argon2` (m = 64 MiB, t = 3, p = 1), with a random salt for each user. The salt and the parameters live inside the stored PHC string, so the cost can be raised later while old hashes still verify.
 - **A session** is a random 32-byte ID. The browser gets the ID in a cookie, and the database stores only its SHA-256 hash. It lasts 7 days.
 - **The cookie** is `HttpOnly`, `SameSite=Lax` and `Path=/`, plus `Secure` in production.
 - **Writes** whose `Origin` header does not match the web app get 403. In development, Vite proxies `/api`, so the browser sees one origin.
+- **No `GET` changes state.** `SameSite=Lax` does send the cookie on a top-level `GET`, so every write is `POST`, `PATCH` or `DELETE`. CORS stays off, and no response sets `Access-Control-Allow-Credentials`.
+- **Every response carries** a Content Security Policy, `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`. The policy is enforced in production, because Vite's dev server injects inline script.
 - **The current user comes only from the session.** The API never takes a user ID from the request, and activity records use the session’s user.
 - **Sign-in** does the same hashing work for an unknown email, so timing does not reveal which accounts exist.
 - **The return address** after sign-in must be a path inside the app. Anything else goes to `/contacts`.
@@ -298,6 +300,7 @@ A pnpm monorepo: `apps/web`, `apps/api` and `packages/shared`, which holds the Z
 | Backend | Node and Express | Node 22, Express 5 |
 | Request logs | `pino-http`, which also gives each request its ID | Latest |
 | Sessions | `cookie-parser`, with Node’s own `crypto` for hashing | Latest |
+| Passwords | `@node-rs/argon2`, with prebuilt binaries so CI needs no compiler | Latest |
 | Database | PostgreSQL and Kysely | Postgres 16 |
 | Migrations | Our own small runner for plain SQL files, tracked in `schema_migrations` | None to install |
 | Tests | Vitest, Vue Testing Library, MSW, and `supertest` with real Postgres | Latest |

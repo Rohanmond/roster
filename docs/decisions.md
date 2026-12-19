@@ -18,7 +18,9 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Real accounts: sign up, sign in, sign out | Validators will test concurrent edits by signing in as different users | An "Acting as" switch with no sign-in |
 | Everyone joins one shared workspace | Two new users must be able to edit the same contact | A workspace for each user |
 | Session in Postgres, ID in an `HttpOnly` cookie | Signing out really ends the session, and page scripts cannot read the ID | A JWT in `localStorage` |
-| Node's built-in `scrypt` for passwords | Strong, with no native package to install | `argon2` or `bcrypt` packages |
+| argon2id for passwords, through `@node-rs/argon2` | The OWASP first choice, and the package ships prebuilt binaries so CI needs no compiler | Node's own `scrypt`, `bcrypt` |
+| `SameSite=Lax` and an `Origin` check, with no CSRF token | Two layers that need no token, and the app is same-origin | A synchronizer or double-submit token |
+| Security headers written by hand | Ten lines, no dependency, and every value can be explained | `helmet` |
 | Company filter is a typed exact match | Two filters meet the brief | Suggestions with their own endpoint, until time allows |
 | Test first, one small PR per feature | Each step is checked and easy to explain | Writing tests at the end |
 | `account_id` on business tables, one fixed value | The schema is ready for many accounts | Adding it later |

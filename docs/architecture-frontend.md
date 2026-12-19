@@ -81,6 +81,7 @@ A file lands in `features/` when it belongs to one part of the product, and in `
 
 - `api/client.ts` is the only file that calls `fetch`. Everything else calls a composable.
 - Components take props and emit events. A component does not call the API.
+- `v-html`, `innerHTML` and `eval` are never used. Vue escapes text, and that is the whole XSS defense.
 - Styling uses tokens from the design spec. No raw hex anywhere.
 - Visible words come from the spec's copy table, as written.
 - A tag filter in the URL and in the API uses names, not IDs.
@@ -125,3 +126,5 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [ ] Every screen is usable by keyboard, with a visible focus ring. *Check:* tab through each one. (PR 13)
 - [ ] Every screen holds together at 360 px. *Check:* resize the browser. (PR 13)
 - [ ] Loading, empty, error and "no results" each have their own state. *Check:* read `Contacts.vue`. (PR 9)
+
+XSS, cookie and session checks live in `docs/security.md`.

@@ -10,8 +10,8 @@ The checklist at the end is ticked as each PR lands. An unticked box is honest, 
 HTTP request
    │
    ▼
-plugins/        logging, request ID, body and cookie parsing,
-                origin check, session check          (middleware, in order)
+plugins/        logging, request ID, security headers, body and cookie
+                parsing, origin check, session check  (middleware, in order)
    │
    ▼
 modules/*/routes.ts      validates input with Zod, chooses the status code
@@ -55,6 +55,7 @@ apps/api/
     plugins/
       session.ts        reads the cookie, loads the user, or 401
       origin.ts         rejects a write whose Origin is not ours
+      security-headers.ts  CSP, nosniff, Referrer-Policy
       error-handler.ts  the last middleware
     modules/
       auth/             routes, service, repository
@@ -68,13 +69,14 @@ apps/api/
 ## The request pipeline, in order
 
 1. Log the request and give it an ID (`pino-http`).
-2. Parse JSON and cookies.
-3. On a write, check `Origin`. A mismatch is 403.
-4. Check the session. No session is 401 `UNAUTHENTICATED`. Only sign-up, sign-in, sign-out and `GET /api/healthz` skip this.
-5. Route: validate with Zod. A bad body is 400 `VALIDATION_FAILED` with `fieldErrors`.
-6. Service: apply the rules, in a transaction if it writes.
-7. Repository: run the SQL.
-8. Error handler: turn any throw into `{ code, message, fieldErrors?, requestId }`.
+2. Set the security headers, so even a 401 carries them.
+3. Parse JSON and cookies.
+4. On a write, check `Origin`. A mismatch is 403.
+5. Check the session. No session is 401 `UNAUTHENTICATED`. Only sign-up, sign-in, sign-out and `GET /api/healthz` skip this.
+6. Route: validate with Zod. A bad body is 400 `VALIDATION_FAILED` with `fieldErrors`.
+7. Service: apply the rules, in a transaction if it writes.
+8. Repository: run the SQL.
+9. Error handler: turn any throw into `{ code, message, fieldErrors?, requestId }`.
 
 Order matters. The session check must come before any route that needs a user, and the error handler must be added last or Express will not reach it.
 
@@ -118,9 +120,8 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 ### Pipeline
 
-- [ ] Middleware is added in the eight steps above, and the error handler is last. *Check:* read `app.ts` top to bottom. (PR 1, finished PR 3)
+- [ ] Middleware is added in the nine steps above, and the error handler is last. *Check:* read `app.ts` top to bottom. (PR 1, finished PR 3)
 - [ ] A contact route with no cookie returns 401, not 500. *Check:* test 13. (PR 3)
-- [ ] A write with a wrong `Origin` returns 403. *Check:* a `supertest` case. (PR 3)
 - [ ] Every response carries a request ID, errors included. *Check:* the error-handler test. (PR 1)
 
 ### Data
@@ -135,10 +136,9 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 ### Accounts
 
-- [ ] The current user comes from the session row only. *Check:* `grep -rn "body.userId\|query.userId\|params.userId" apps/api/src` finds nothing. (PR 3)
-- [ ] Only the hash of a session ID is stored, and neither the ID nor the cookie is logged. *Check:* read `auth/service.ts` and the `pino-http` redact list. (PR 3)
-- [ ] An unknown email and a wrong password return the same 401 after the same hashing work. *Check:* test 12. (PR 3)
 - [ ] Every contact, tag and activity query filters on `account_id`. *Check:* `grep -c account_id` in each repository equals its query count. (PR 4)
+
+Password, session, CSRF and header checks live in `docs/security.md`.
 
 ### Shape of answers
 

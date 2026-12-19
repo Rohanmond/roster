@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · Rohan Mondal
 
-Roster is a CRM contact workspace for HighLevel’s full-stack take-home, due Dec 20, 2026 at 19:30 IST. Version 2 cuts scope to what the brief asks for and fixes the gaps found in version 1.
+Roster is a CRM contact workspace for HighLevel’s full-stack take-home, due Dec 20, 2026 at 19:30 IST. Version 2 puts the brief first, adds accounts so two people can test concurrent edits, and fixes the gaps found in version 1.
 
 ## What version 1 was missing
 
@@ -10,15 +10,15 @@ The architecture in v1 was sound. These are the gaps v2 closes, worst first.
 
 | Gap in v1 | What would have gone wrong | v2 |
 | --- | --- | --- |
-| **Time.** Phases 3–7 were squeezed from 13.5 hours to 8 with no scope removed | The conflict flow, the most valuable screen, was near the end of the queue | Sign-in is cut, AI becomes a stretch goal, the design is settled before coding, and the plan is re-timed |
-| **Sign-in** was in scope, though the brief never asks for it | 2+ hours gone, plus a rule that sent expired sessions to sign-in and lost the draft | An “Acting as” switch between two seeded users |
+| **Time.** Phases 3–7 were squeezed from 13.5 hours to 8 with no scope removed | The conflict flow, the most valuable screen, was near the end of the queue | The created-date filter, company suggestions and AI wait until the core is done, the design is settled before coding, and the plan is re-timed |
+| **An expired session** sent people to the sign-in page | Any edit in progress was lost | The draft stays on screen. Sign in again, then save |
 | **Email was required** | Departs from the brief, which says unique *when present* | Email is optional, and blank is stored as `NULL` |
 | **Cursor precision.** Postgres keeps microseconds, JavaScript dates keep milliseconds | Paging reached 50 of 5,000 rows seeded in one transaction | `timestamptz(3)`, which reached all 5,000 |
 | **Name-sorted search** had no query plan | “smith” took about 1.2 s on 1M rows, against a 300 ms target | Search first, then sort: 54 ms |
 | **Search input** was not escaped | `_` matched all 1M contacts | Wildcards are escaped and phone searches get their own rule |
 | **Edit form** had no rule for background refresh | Saving with the refreshed version silently overwrites a colleague | Contact and version are frozen when Edit is clicked |
 | **The 412 response** did not say who changed what | The screen promised “Dana’s edit” with no data behind it | The response lists each change with its author and time |
-| **Company filter** was exact in the PRD and “contains” in the design | Users would have to guess the full company name | Exact match, picked from suggestions, with its own endpoint |
+| **Company filter** was exact in the PRD and “contains” in the design | Two different features to build and test | Exact match, ignoring letter case. Suggestions come later if time allows |
 | **Previous page** had no home for its history | Broken after a shared link or browser Back | A rule for where history lives, and a fallback |
 | **Bulk tagging** accepted only existing tags | The design’s “Create tag” option could not work | The endpoint takes a tag ID or a new name |
 | **Contacts with no last name** had no sort rule | They all sort to the top of A–Z | They sort by first name |
@@ -26,41 +26,42 @@ The architecture in v1 was sound. These are the gaps v2 closes, worst first.
 
 ## Scope
 
-Everything in the brief ships. Anything the brief does not ask for waits until that is done.
+Everything in the brief ships. Accounts are the one extra that ships with it, because validators will test concurrent edits by signing in as different users. Every other extra waits.
 
 **Ships**
 
-- Contact list with backend search, filters (tags, company, created date), sort (name, created date) and cursor paging
+- Contact list with backend search, filters (tags, company), sort (name, created date) and cursor paging
 - Contact panel: view, edit, tags, recent activity
 - Bulk tag assignment
 - Conflict detection with field-by-field merge
-- “Acting as” switch between two seeded users, Dana and Rohan
+- Accounts: sign up, sign in and sign out, with two seeded demo users, Dana and Rohan
 - About 5,000 seeded contacts with realistic gaps: missing emails, phones and last names
 - Responsive layout, accessibility basics, tests, CI and README
 
 **If time allows, in this order**
 
-1. 1M-row seed script with `EXPLAIN ANALYZE` results in the README
-2. Two-browser conflict test in Playwright
-3. Dark theme (colours are already in the design spec)
-4. Live URL
-5. AI filter, “Describe a view”
-6. Demo video
+1. Created-date filter and company suggestions
+2. 1M-row seed script with `EXPLAIN ANALYZE` results in the README
+3. Two-browser conflict test in Playwright
+4. Dark theme (colours are already in the design spec)
+5. Live URL
+6. AI filter, “Describe a view”
+7. Demo video
 
-**Describe a view** is a text box at the top of the Filter menu. Typing “VIPs at Acme added this month” produces ordinary filters that the user reviews and applies.
+**Describe a view** is a text box at the top of the Filter menu. Typing “VIPs at Acme, sorted by name” produces ordinary filters that the user reviews and applies.
 
-- `POST /ai/filters` takes the text and returns only fields the list already supports: `q`, `tag`, `company`, `createdFrom`, `createdTo`, `sort` and `dir`.
+- `POST /ai/filters` takes the text and returns only fields the list already supports: `q`, `tag`, `company`, `sort` and `dir`.
 - The API checks the answer with the same Zod schema as the list and drops unknown tags. The worst outcome is a wrong filter the user can see and edit.
 - The provider key stays on the server. With no key, the box is hidden and everything else works, so reviewers can run the app without one.
 
 **Out, and said so in the README**
 
-- Sign-up, sign-in, sessions and CSRF
+- Password reset, email verification, roles and sign-in rate limiting
 - Any other AI feature. Duplicates and conflicts are never decided by an LLM
 - Creating, deleting, importing or merging contacts
 - Bulk tag removal, custom fields, saved views, real-time updates, keyboard shortcuts
 
-The “Acting as” switch is a demo device, not security. The README must say that plainly, and that production would take the user from a real session.
+Everyone who signs up joins one shared workspace. That is right for a demo, because two new users must be able to edit the same contact. The README must say so, and that production would need invitations and rate limiting.
 
 ## Requirements
 
@@ -70,7 +71,7 @@ Use these IDs in commits, tests and the README.
 | --- | --- | --- |
 | R1 | List | Shows name, email, phone, company, tags and created date. Newest first, 50 per page. |
 | R2 | Search | Matches any part of name, email or phone. Waits 250 ms after typing. Under 2 characters shows a hint and sends nothing. |
-| R3 | Filter | Tags (any of), company (exact, from suggestions) and created date range. All combine with search and sort. Quick views (Leads, Customers, Prospects, VIP) are one-click tag filters. |
+| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Quick views (Leads, Customers, Prospects, VIP) are one-click tag filters. |
 | R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
 | R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
 | R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |
@@ -82,20 +83,33 @@ Use these IDs in commits, tests and the README.
 | R12 | Tags | Add an existing tag, create one by name, or remove one. Saves immediately. |
 | R13 | Bulk tag | Select up to 500 contacts across pages and add one tag. The result counts added, already tagged and not found. |
 | R14 | Activity | Every real change writes one record with contact, type, author and time. A save that changes nothing writes none. |
-| R15 | Acting as | Switching user applies to this browser tab only, so two tabs can be two people. |
+| R15 | Sign up | Name, email and a password of at least 10 characters. An email already registered, in any letter case, is rejected on the email field. Success signs the user in. |
 | R16 | States | Loading, refreshing, no results, invalid input, save failed, conflict and offline each have a designed state. |
+| R17 | Sign in and out | A wrong password and an unknown email give the same message. Signing out ends the session on the server, so the old cookie stops working. |
+| R18 | Protected app | Signed-out users go to sign-in, then back to the page they asked for. If a session ends during an edit, the draft stays on screen. |
 
 ## Data model
 
-Five PostgreSQL tables. `account_id` holds one fixed value here, but every contact index starts with it, so the schema is already shaped for many accounts.
+Six PostgreSQL tables. `account_id` holds one fixed value here, but every contact index starts with it, so the schema is already shaped for many accounts.
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE TABLE users (
-  id         uuid PRIMARY KEY,
-  account_id uuid NOT NULL,
-  name       text NOT NULL
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id    uuid NOT NULL,
+  name          text NOT NULL CHECK (name <> ''),
+  email         text NOT NULL CHECK (email <> ''),
+  password_hash text NOT NULL,
+  created_at    timestamptz(3) NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX users_email_uq ON users (lower(email));
+
+CREATE TABLE sessions (
+  id_hash    bytea PRIMARY KEY,
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at timestamptz(3) NOT NULL,
+  created_at timestamptz(3) NOT NULL DEFAULT now()
 );
 
 CREATE TABLE contacts (
@@ -150,6 +164,7 @@ CREATE TABLE contact_activity (
 CREATE INDEX contact_activity_idx ON contact_activity (contact_id, id DESC);
 ```
 
+- **`users` are people who sign in, and `contacts` are the records they edit.** Their emails are separate and follow separate rules.
 - **Blank is `NULL`.** The API trims every field and turns an empty optional field into `NULL`. A unique index allows any number of `NULL` emails.
 - **`version` and `updated_at` move together**, on field edits only. Tagging is a separate event, so a colleague adding a tag never causes a conflict.
 - **`contact_activity.version`** is the contact’s version after a field edit. It lets the API list everything that changed since a given version.
@@ -192,17 +207,32 @@ ORDER BY p.sort_name, p.id;
 
 **Count.** Count at most 1,001 matches, and show “1,000+” at the cap.
 
+## Accounts and sessions
+
+- **Passwords** are hashed with Node’s built-in `scrypt` (N = 2^17, r = 8, p = 1) and a random salt for each user. `maxmem` must be raised, because Node’s default limit is too low for these settings.
+- **A session** is a random 32-byte ID. The browser gets the ID in a cookie, and the database stores only its SHA-256 hash. It lasts 7 days.
+- **The cookie** is `HttpOnly`, `SameSite=Lax` and `Path=/`, plus `Secure` in production.
+- **Writes** whose `Origin` header does not match the web app get 403. In development, Vite proxies `/api`, so the browser sees one origin.
+- **The current user comes only from the session.** The API never takes a user ID from the request, and activity records use the session’s user.
+- **Sign-in** does the same hashing work for an unknown email, so timing does not reveal which accounts exist.
+- **The return address** after sign-in must be a path inside the app. Anything else goes to `/contacts`.
+- **Signing out** deletes the session row and clears cached contacts and the selection. Unsaved edits ask first.
+
+**Testing two users:** tabs in one browser share a cookie, so they share a user. Use a normal window and a private window, or two browsers. If another tab signs in as someone else, this tab shows the new user the next time it gets focus. The README must explain this and list the demo accounts.
+
 ## API contract
 
-REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, requestId }`. Every request that changes data carries `X-Actor-Id`, and an unknown user gets 400.
+REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, requestId }`. Every route needs a session and returns 401 `UNAUTHENTICATED` without one, except sign-up, sign-in, sign-out and the health check.
 
 | Endpoint | Purpose | Responses |
 | --- | --- | --- |
-| `GET /users` | The two demo users | 200 |
-| `GET /contacts` | List: `q, tag, company, createdFrom, createdTo, sort, dir, limit, cursor` | 200 `{items, nextCursor, total: {value, capped}}` · 400 |
+| `POST /auth/sign-up` | `{name, email, password}`. Creates the user and signs in | 201 user · 400 · 409 `EMAIL_TAKEN` |
+| `POST /auth/sign-in` | `{email, password}` | 200 user · 400 · 401 `INVALID_CREDENTIALS` |
+| `POST /auth/sign-out` | Ends the session | 204, even when already signed out |
+| `GET /auth/me` | The signed-in user | 200 `{id, name, email}` · 401 |
+| `GET /contacts` | List: `q, tag, company, sort, dir, limit, cursor` | 200 `{items, nextCursor, total: {value, capped}}` · 400 |
 | `GET /contacts/:id` | One contact with tags | 200 with `ETag: "<version>"` · 404 |
 | `PATCH /contacts/:id` | Changed fields only, with `If-Match: "<version>"` | 200 · 400 · 404 · 409 `EMAIL_TAKEN` · 412 `VERSION_CONFLICT` · 428 no `If-Match` |
-| `GET /companies?q=` | Up to 10 company names starting with `q` | 200 |
 | `GET /tags` | All tags | 200 |
 | `POST /contacts/:id/tags` | Add by `tagId` or `name` | 200 · 400 · 404 |
 | `DELETE /contacts/:id/tags/:tagId` | Remove a tag | 204 · 404 |
@@ -210,7 +240,7 @@ REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, reque
 | `GET /contacts/:id/activity` | Newest first, with `cursor` | 200 `{items, nextCursor}` |
 | `GET /healthz` | Is the API up | 200 |
 
-- **412 body:** `{ code, message, requestId, current, changes: [{ field, from, to, actor, at }] }`, where `changes` covers everything since the version sent.
+- **412 body:** `{ code, message, requestId, current, changes: [{ field, from, to, actor, at }] }`, where `changes` covers everything since the version sent and `actor` is `{ id, name }`. If the actor is the current user, they edited the contact in another tab.
 - **The version check lives in the `UPDATE` itself:** `WHERE id = $1 AND account_id = $2 AND version = $3`. Checking first in code leaves a gap for another save.
 - **409 comes from the unique index**, not a lookup beforehand, for the same reason.
 - **Each change and its activity record share one transaction.** A tag record is written only when a row was really added or removed.
@@ -255,17 +285,18 @@ A pnpm monorepo: `apps/web`, `apps/api` and `packages/shared`, which holds the Z
 | Forms | VeeValidate with `@vee-validate/zod` | 4.15 |
 | Server state | TanStack Vue Query | 5 |
 | Routing | vue-router | 4.6 |
-| UI state | Pinia, for bulk selection and the acting user only | Latest |
+| UI state | Pinia, for bulk selection only | Latest |
 | Components | Tailwind v4 and shadcn-vue, restyled through tokens | Latest |
 | Backend | Node and Fastify | Node 22, Fastify 5 |
+| Sessions | `@fastify/cookie`, with Node’s own `crypto` for hashing | Latest for Fastify 5 |
 | Database | PostgreSQL, Kysely and plain SQL migrations | Postgres 16 |
 | Tests | Vitest, Vue Testing Library, MSW, and Fastify’s `inject` with real Postgres | Latest |
 
-**Who owns which state:** the URL owns list state, Vue Query owns server data, VeeValidate owns the form, and Pinia owns selection and the acting user. Nothing is stored twice.
+**Who owns which state:** the URL owns list state, Vue Query owns server data, including the signed-in user, VeeValidate owns the form, and Pinia owns the bulk selection. Nothing is stored twice.
 
 ## Tests
 
-Write these in order. The first five are the ones never to cut.
+Each test is written first, in the PR that builds its feature. Never cut tests 1 to 5, 12 or 13.
 
 | # | Risk | Test | Where |
 | --- | --- | --- | --- |
@@ -280,5 +311,9 @@ Write these in order. The first five are the ones never to cut.
 | 9 | Stale responses | A slow “jo” response never replaces “john” results | Component |
 | 10 | URL state | Changing a filter clears the cursor, and Back restores the earlier page | Component |
 | 11 | Form errors | Invalid email and a 409 both appear on the email field | Component |
+| 12 | Accounts | Sign-up works once per email in any letter case, and a wrong password and an unknown email get the same 401 | API |
+| 13 | Protected API | Contact routes return 401 without a session, and a cookie stops working after sign-out | API |
+| 14 | Return address | A signed-out user goes to sign-in, then back to the page they asked for. An outside address is ignored | Component |
+| 15 | Session ends mid-edit | A 401 on save keeps the draft and asks the user to sign in again | Component |
 
 CI runs ESLint (Vue, accessibility and Vue Query rules), `vue-tsc` and all tests on every push.

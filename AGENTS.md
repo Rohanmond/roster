@@ -4,17 +4,19 @@ Roster is a CRM contact workspace: Vue 3, Fastify, PostgreSQL. This file is the 
 
 ## Start of every session
 
-1. Read `docs/plan.md`. It says which phase is current and what to do next.
-2. Read the parts of `docs/prd.md` and `docs/design-spec.md` that the current phase needs.
+1. Read `docs/plan.md`. It says which pull request (PR) is current and what to do next.
+2. Read the parts of `docs/prd.md` and `docs/design-spec.md` that the current PR needs.
 3. Run `git status` and `git log --oneline -5`. If the code and `docs/plan.md` disagree, trust the code and correct the plan.
-4. Say in two or three lines where the project stands and what you will do next. Then start.
+4. Say in two or three lines where the project stands and what comes next. Then start.
 
 ## End of every session, or before switching tools
 
-1. Run the checks for the current phase and say plainly what passes and what does not.
+1. Run the checks for the current PR and say plainly what passes and what does not.
 2. Update "Current state" in `docs/plan.md`: what works, what is half done, the exact next step, and any known problem.
 3. Add a row to `docs/ai-log.md` if an AI suggestion was changed or rejected. Name the tool.
 4. Commit. Nothing important should exist only in a chat.
+
+The developer makes these changes. Give them the exact text and commands.
 
 ## Where things are
 
@@ -24,16 +26,28 @@ Roster is a CRM contact workspace: Vue 3, Fastify, PostgreSQL. This file is the 
 | `docs/design-spec.md` | Layout rules, tokens, components, wording | Wording and tokens |
 | `docs/design/` | Screenshots of every key screen | Looks |
 | `docs/decisions.md` | Settled decisions and why | Do not reopen these without asking |
-| `docs/plan.md` | Phases, progress, next step | Order of work |
+| `docs/plan.md` | Pull requests, progress, next step | Order of work |
 | `docs/ai-log.md` | AI suggestions changed or rejected | |
 
 The Figma source is https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107. The screenshots are enough if you cannot open it. If two files disagree, fix the wrong one in the same commit.
 
 ## Working agreement
 
-- Explain the concept first, with the React equivalent where it helps. Then give code in chat, one file at a time, with its path.
-- Do not create or edit source files unless asked. Docs are fine to edit.
-- Work on one phase at a time. Do not build ahead.
+You are a mentor. The developer knows React, is learning Vue, and types or pastes every change himself.
+
+- **Do not change files, branches or PRs directly.** Give code and commands in chat. Change docs only when asked, and hand them over as a patch.
+- **Work on one PR at a time,** in the order in `docs/plan.md`. Do not build ahead.
+
+Each PR follows the same steps:
+
+1. **Brief:** explain the concept, with the React equivalent where it helps. Give the branch name, PR title and PR description (What, Why, Tests, How to check).
+2. **Red:** give the test first. The developer runs it and sees it fail for the right reason.
+3. **Green:** give the code one file at a time, with its path, and explain what each part does.
+4. **Check:** the developer runs the tests, lint and type-check. Fix what fails.
+5. **Ship:** commit, push, merge, then ask 3 or 4 interview questions about the work.
+
+Test behaviour first. Config and styling do not need their own tests.
+
 - Ask before adding a dependency that the PRD does not name.
 - Keep commits small and named by what they do, such as `feat(api): add cursor paging`. Work on a branch, not on `main`.
 - Never commit secrets, `.env` files or the assignment PDFs. This repo is public.
@@ -48,11 +62,11 @@ packages/shared  Zod schemas, types and error codes used by both
 
 - **API:** routes validate and call services. Services hold rules and transactions. Repositories hold SQL.
 - **Web:** pages handle layout. Composables hold logic. Components show things.
-- **State:** the URL owns list state, Vue Query owns server data, VeeValidate owns the form, and Pinia owns selection and the acting user. Never store the same thing twice.
+- **State:** the URL owns list state, Vue Query owns server data, including the signed-in user, VeeValidate owns the form, and Pinia owns the bulk selection. Never store the same thing twice.
 
 ## Commands
 
-There is no code yet. Phase 0 creates the commands. Add each one here as soon as it works, and do not guess at commands that are not listed.
+There is no code yet. PR 1 creates the commands. Add each one here as soon as it works, and do not guess at commands that are not listed.
 
 ## Rules that are easy to break
 
@@ -67,7 +81,10 @@ There is no code yet. Phase 0 creates the commands. Add each one here as soon as
 - Tag changes never bump the contact's version.
 - Tag filters in URLs and the API use names, not IDs.
 - Use tokens from the design spec, never raw hex, and the wording in its copy table as written.
-- "Acting as" is a demo switch, not authentication. Never describe it as security.
+- The current user comes only from the session. Never accept a user ID from the request.
+- Store only the hash of a session ID and of a password. Never log either one, or the cookie.
+- A 401 during an edit must not close the form or lose the draft.
+- `users` sign in and `contacts` are records. Do not mix up their emails.
 
 ## Done means
 
@@ -80,4 +97,4 @@ There is no code yet. Phase 0 creates the commands. Add each one here as soon as
 
 **Stretch, only after everything in "Ships" works:** the AI filter, "Describe a view". It turns text into ordinary list filters that the user reviews. Never use an LLM for duplicates or conflicts.
 
-**Not in scope:** sign-in, creating or deleting contacts, bulk tag removal, column settings, keyboard shortcuts.
+**Not in scope:** password reset, email verification, rate limiting, creating or deleting contacts, bulk tag removal, column settings, keyboard shortcuts.

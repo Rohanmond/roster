@@ -14,8 +14,13 @@ These are decided. Do not reopen one without asking, and update this table if on
 | 412 for a stale save, 409 for a duplicate email | The UI can tell the two apart | One status for both |
 | Field-by-field merge | Nobody loses work, and people choose only where both changed a field | Reload and lose the draft |
 | Tags save at once and never bump the version | A colleague adding a tag should not cause a conflict | Tags inside the edit form |
-| Email is optional, and unique when present | The brief says so | Required email |
-| "Acting as" switch, stored per browser tab | Shows two users in two tabs without building sign-in | Sign-up and sessions |
+| Contact email is optional, and unique when present | The brief says so | Required email |
+| Real accounts: sign up, sign in, sign out | Validators will test concurrent edits by signing in as different users | An "Acting as" switch with no sign-in |
+| Everyone joins one shared workspace | Two new users must be able to edit the same contact | A workspace for each user |
+| Session in Postgres, ID in an `HttpOnly` cookie | Signing out really ends the session, and page scripts cannot read the ID | A JWT in `localStorage` |
+| Node's built-in `scrypt` for passwords | Strong, with no native package to install | `argon2` or `bcrypt` packages |
+| Company filter is a typed exact match | Two filters meet the brief | Suggestions with their own endpoint, until time allows |
+| Test first, one small PR per feature | Each step is checked and easy to explain | Writing tests at the end |
 | `account_id` on business tables, one fixed value | The schema is ready for many accounts | Adding it later |
 | Sidebar with quick views | Every item leads somewhere real | Top bar with tabs |
 | AI filter is a stretch goal | The core comes first | Building AI features early |

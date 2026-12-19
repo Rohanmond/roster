@@ -11,7 +11,7 @@ The chosen look is warm neutrals, near-black buttons, one violet accent, tinted 
 | Gap in v1 | Why it mattered | v2 rule |
 | --- | --- | --- |
 | About 20 Figma screens came before any code | Figma is not a deliverable, and three rounds had already been rejected | Agree a small set of key screens, then adjust in the browser |
-| Screens existed for features outside the scope: sign-in, “New contact”, AI | Time spent on screens that never ship | Removed |
+| Screens existed for features outside the core scope: sign-in, “New contact”, AI | Time spent on screens that may never ship | Removed. The AI filter is a stretch goal and needs only one text box in the Filter menu |
 | A VIP tab combined with a Customer tag filter widened the list | Users expect a filter to narrow it | Quick views are presets, highlighted only on an exact match |
 | Company filter said “contains” while the PRD said exact | Two different features | “Company is Acme Corp”, picked from suggestions |
 | The bulk bar was inline in one doc and floating in the other | Nobody could build it, and a floating bar hides rows | It replaces the toolbar while contacts are selected |

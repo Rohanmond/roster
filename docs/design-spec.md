@@ -1,0 +1,233 @@
+# Roster design spec v2
+
+Dec 19, 2026 · Rohan Mondal
+
+Roster is one screen: a contact table with quick views on the left and a contact panel on the right. The screens live in [the Figma file](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107); this spec holds the rules behind them. Scope and API rules live in the Roster PRD v2.
+
+## What version 1 was missing
+
+The chosen look is warm neutrals, near-black buttons, one violet accent, tinted tags and avatars. These gaps are closed.
+
+| Gap in v1 | Why it mattered | v2 rule |
+| --- | --- | --- |
+| About 20 Figma screens came before any code | Figma is not a deliverable, and three rounds had already been rejected | Agree a small set of key screens, then adjust in the browser |
+| Screens existed for features outside the scope: sign-in, “New contact”, AI | Time spent on screens that never ship | Removed |
+| A VIP tab combined with a Customer tag filter widened the list | Users expect a filter to narrow it | Quick views are presets, highlighted only on an exact match |
+| Company filter said “contains” while the PRD said exact | Two different features | “Company is Acme Corp”, picked from suggestions |
+| The bulk bar was inline in one doc and floating in the other | Nobody could build it, and a floating bar hides rows | It replaces the toolbar while contacts are selected |
+| Row checkboxes appeared on hover | No hover on touch screens | Always visible in the table; a Select button shows them on mobile |
+| Conflict review listed tags as “merged automatically” | Tag changes never cause a conflict | Only contact fields appear |
+| Conflict choices were mine or theirs only | Sometimes the right value is a third one | “Enter a different value” lets the user type it |
+| Previous had no state for a shared link | A dead button on page 3 | It becomes “First page” |
+| Bulk tagging promised Undo | The API had no way to do it safely | The result message gives exact counts instead |
+| Light tertiary text was 4.36:1 on the subtle surface | Fails the 4.5:1 minimum | Darker value, rechecked |
+
+## Desktop layout
+
+Screens: [contacts](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-173), [contact open](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-775), [edit](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-1576), [bulk tagging](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-3073) and [quick view with filters](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-3970).
+
+| Width | Quick views | List | Contact |
+| --- | --- | --- | --- |
+| 1280 px and up | 232 px sidebar | Table. It narrows and hides Email and Phone while a contact is open. | 440 px panel on the right |
+| 768–1279 px | Drawer behind a menu button | Table | Sheet over the list, up to 480 px wide |
+| Under 768 px | Drawer behind a menu button | Cards | Full page with a Back button |
+
+The sidebar holds only real destinations: All contacts and four quick views. The theme switch and the “Acting as” menu sit at its foot. If dark theme is cut, remove the theme switch too.
+
+All three use the same address, `/contacts/:id`, with the list state in the query string. The open contact stays highlighted in the table.
+
+**Sizes:** page header 56, toolbar 52, table header 36, rows 40, pager 44. The table runs edge to edge with hairline dividers.
+
+## Conflict review
+
+This is the screen to get right first, because it answers the brief’s hardest requirement.
+
+Screens: [review changes](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-1564) and [saved after a merge](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-2279).
+
+- It replaces the form inside the panel, so there is no extra dialog.
+- Each contested field shows the old value, your edit and the other person’s edit with its time. “Enter a different value” opens an input with the same validation as the form.
+- Nothing is preselected. “Save merged contact” stays off until every field has a choice, and the progress line counts them.
+- If nothing is contested, skip the choices: show what was merged and the save button.
+- “Discard my edits” is the only action that drops the draft, and it asks first.
+- Use the person’s name, never “theirs” or “server version”.
+- Focus moves to the banner when it appears, and the banner is announced to screen readers.
+
+## Mobile layout
+
+Screens: [all mobile frames](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-108), M1 to M6.
+
+- The menu button opens the quick views drawer. The filter button opens a bottom sheet that also holds sort.
+- “Select” turns on checkboxes. While contacts are selected, the Add tag button sticks to the bottom of the screen and replaces the pager.
+- Inputs use 16 px text so iOS does not zoom in. Inputs, buttons and icon buttons have a touch area of at least 44 px, even where the drawing is smaller.
+- In edit mode, Save and Cancel stick to the bottom.
+
+## Tokens
+
+Define these once as CSS variables and map them in Tailwind’s `@theme`. Names match the Figma variables, with a dash for the slash. Components use token names, never raw hex. Light ships first; the dark values are ready if time allows.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `surface-canvas` | `#FDFDFC` | `#111110` | Page |
+| `surface-default` | `#FFFFFF` | `#191918` | Table, panel, inputs |
+| `surface-subtle` | `#F9F9F8` | `#191918` | Sidebar, table header |
+| `surface-raised` | `#FFFFFF` | `#222221` | Menus, sheets, dialogs |
+| `state-hover` | `#F1F0EF` | `#2A2A28` | Row and menu hover |
+| `state-pressed` | `#E9E8E6` | `#31312E` | Active quick view |
+| `state-selected` | `#F0F1FE` | `#202248` | Open and selected rows |
+| `border-subtle` | `#E2E1DE` | `#2A2A28` | Row dividers |
+| `border-default` | `#DAD9D6` | `#3B3A37` | Buttons, panel edge |
+| `border-strong` | `#8A8982` | `#7C7A73` | Inputs, checkboxes, radios |
+| `text-fg` | `#21201C` | `#EEEEEC` | Main text |
+| `text-muted` | `#63635E` | `#B5B3AD` | Secondary text |
+| `text-faint` | `#6B6A64` | `#9A9891` | Placeholders, times |
+| `action-primary` | `#21201C` | `#EEEEEC` | Primary button |
+| `action-primary-fg` | `#FFFFFF` | `#111110` | Text on the primary button |
+| `accent-default` | `#5B5BD6` | `#6E6ADE` | Focus, checked controls, progress |
+| `accent-fg` | `#5753C6` | `#B1A9FF` | Links, open contact name |
+| `danger-fg` / `danger-bg` | `#CE2C31` / `#FEEBEC` | `#FF9592` / `#3B1219` | Errors |
+| `warning-fg` / `warning-bg` | `#4F3422` / `#FFF7C2` | `#FFCA16` / `#302008` | Conflict banner |
+| `success-fg` / `success-bg` | `#2A7E3B` / `#E9F6E9` | `#71D083` / `#1B2A1E` | Saved, merged |
+
+Each tag has a text colour, a background and a dot.
+
+| Tag | Light text / background | Dark text / background | Dot |
+| --- | --- | --- | --- |
+| Lead (purple) | `#402060` / `#F7EDFE` | `#D19DFF` / `#301C3B` | `#8E4EC6` |
+| Customer (grass) | `#203C25` / `#E9F6E9` | `#71D083` / `#1B2A1E` | `#46A758` |
+| Prospect (teal) | `#0D3D38` / `#E0F8F3` | `#0BD8B6` / `#0D2D2A` | `#12A594` |
+| VIP (amber) | `#4F3422` / `#FFF7C2` | `#FFCA16` / `#302008` | `#FFC53D` |
+| Any other (sand) | `#21201C` / `#F1F0EF` | `#B5B3AD` / `#222221` | `#8D8D86` |
+
+`text-fg`, `text-muted` and `text-faint` reach at least 4.5:1 on every surface, hover and selected row, and tag text does on its own background. On the pressed state, use only the first two. `border-strong` and `accent-default` reach at least 3:1 on every surface and on hover and selected rows.
+
+**Type.** Geist for the interface, Geist Mono for times and request IDs, and Instrument Serif for the wordmark only. Self-host all three.
+
+| Style | Size / line | Weight |
+| --- | --- | --- |
+| Contact name | 24 / 32 | 600 |
+| Page title | 18 / 28 | 600 |
+| Section heading | 15 / 20 | 600 |
+| Body, table | 13 / 20 | 400 |
+| Names, labels, buttons | 13 / 20 | 500 |
+| Small text, tags | 12 / 16 | 400 or 500 |
+| Mobile inputs | 16 / 24 | 400 |
+
+- **Spacing and radius:** 4 px base. Take exact values from the Scale variables in Figma.
+- **Depth:** hairline borders separate surfaces. Only buttons and floating layers get a shadow.
+- **Avatars:** initials on a tint picked from the contact’s ID, so a contact always keeps the same colour.
+- **Icons:** Lucide, 16 px, on toolbar buttons, contact fields and activity.
+- **Motion:** 150 ms for menus, 200 ms for the panel, off under reduced motion.
+
+## Components
+
+Build the base set first, then compose features from it.
+
+| Base component | Variants and states |
+| --- | --- |
+| Button | Primary, secondary, text, danger · disabled, loading |
+| Input and Field | Label, hint, error, required mark |
+| Checkbox | Off, on, mixed |
+| Tag | Plain, removable |
+| Combobox | Search, loading, empty, “Create” row |
+| Dialog and Sheet | Focus trapped inside, returned on close |
+| Banner | Warning, error |
+| Toast | Success, error |
+| Skeleton | Table row, panel |
+
+| Feature component | Built from | Logic lives in |
+| --- | --- | --- |
+| `ContactsPage` | Everything below, layout only | — |
+| `ContactsToolbar` | Input, Button, Combobox | `useListQuery` (URL state, debounce) |
+| `ContactsTable`, `ContactCards` | Checkbox, Tag | `useContacts` (Vue Query) |
+| `Pager` | Button | `useCursorHistory` |
+| `BulkTagBar` | Button, Combobox | `useSelection`, `useBulkTag` |
+| `ContactPanel` | Button, Tag, Banner | `useContact` |
+| `ContactForm` | Field, Input | `useContactForm` (frozen base, validation, dirty guard) |
+| `ConflictReview` | Banner, Field, Input | `mergeContact`, a plain tested function |
+| `TagEditor` | Tag, Combobox | `useContactTags` |
+| `ActivityList` | — | `useActivity` |
+| `ActingAsMenu` | Button, menu | `useActor` |
+
+Keep page components to layout. If a component needs both fetching and more than one piece of local state, move the logic to a composable.
+
+## Behaviour
+
+**Quick views (All contacts, Leads, Customers, Prospects, VIP)**
+
+- A quick view sets the tag filter to exactly that tag and leaves the other filters alone. All contacts clears the tag filter.
+- A quick view is highlighted only when the tag filter matches it exactly. With two tags chosen, none is highlighted and the chip shows both.
+
+**Search and filters**
+
+- Typing updates the URL without adding history entries. Paging and filter changes do add them, so Back works.
+- Active filters show as chips that read as sentences: “Tag is VIP or Lead”, “Company is Acme Corp”, “Created Dec 1–31, 2026”. Each has a remove button, and “Clear filters” appears at two or more.
+- While new results load, the old rows stay, dimmed, with a thin accent line under the toolbar.
+
+**Paging**
+
+- Previous and Next sit under the table. Previous is disabled on page 1.
+- On a shared link to a later page, Previous becomes “First page”.
+
+**Selection and bulk tagging**
+
+- While anything is selected, the toolbar becomes “12 selected · Add tag · Clear”. Nothing shifts and no row is covered.
+- The header checkbox selects the visible page. Selection carries across pages and stops at 500.
+- Changing search, filters or sort clears the selection.
+- After a failed bulk tag, the selection stays so the user can retry.
+
+**Viewing and editing**
+
+- Edit turns the fields into inputs in place, with Save and Cancel at the bottom of the panel.
+- A field is checked when the user leaves it, then on every keystroke once it has an error. A failed save moves focus to the first invalid field.
+- Tags and activity are hidden while editing. Tags are changed from the contact view and save immediately.
+- Closing, opening another contact, switching user, navigating or reloading with unsaved edits asks first.
+
+**Acting as**
+
+- The menu lists Dana and Rohan. The choice applies to this tab only, so a reviewer can open two tabs as two people.
+
+## States and copy
+
+Use this wording as written. Sentence case, name the object, offer one way forward.
+
+| State | What shows | Copy |
+| --- | --- | --- |
+| First load | Static skeleton rows, with quick views and toolbar already usable | — |
+| Refreshing | Old rows dimmed, thin accent line | — |
+| Search too short | Hint under the search box | Type at least 2 characters to search name, email or phone. |
+| No results | Message in the table area | No contacts match “acme” with 2 filters. Try a different spelling, or clear filters. Buttons: Clear search, **Clear filters** |
+| List failed | Message in the table area, request ID below | Couldn’t load contacts. **Try again** |
+| Contact not found | Message in the panel | This contact doesn’t exist. **Back to contacts** |
+| Required field | Under the field | Enter a first name |
+| Invalid email | Under the field | Enter an email like name@company.com |
+| Invalid phone | Under the field | Enter 7 to 15 digits |
+| Duplicate email | Under the email field | Another contact already uses this email |
+| Saving | Save button, disabled | Saving… |
+| Saved | Toast | Maya Patel saved |
+| Save failed | Banner in the panel, form unchanged | Couldn’t save changes. Network error. Your edits are still here. **Try again** |
+| Conflict | Conflict review replaces the form | Dana updated this contact while you were editing. Your draft is safe. Choose what to keep for the fields you both changed. |
+| Merged and saved | Toast | Changes saved. We also kept Dana’s update to Phone. |
+| Unsaved edits | Dialog, focus on the safe choice | Discard changes? You changed Company and Email on Maya Patel. Leaving now loses those edits. **Keep editing** · **Discard** |
+| Bulk tag done | Toast | Added VIP to 9 contacts. 3 already had it. |
+| Bulk tag failed | Toast, selection kept | Couldn’t add tag. Network error, with the request ID. Retrying is safe, because adding a tag twice changes nothing. **Try again** |
+| No tags | Panel | No tags yet. **Add tag** |
+| No activity | Panel | No activity yet. Edits and tag changes appear here. |
+| Offline | Banner above the table, Save disabled | You’re offline. Showing the last loaded contacts; saving is paused. |
+
+An activity entry reads “Dana updated 2 fields”, with one line per field showing old → new, or “You added a tag” and “You removed a tag” with the tag beneath. Hovering the time shows the exact date. An empty old or new value reads “blank”.
+
+An empty database shows “No contacts yet. Run the seed script to load sample contacts.” Dates read “Dec 18, 2026” everywhere.
+
+## Accessibility checklist
+
+- [ ] The list is a real `<table>` with a caption. Sortable headers are buttons, and the sorted one has `aria-sort`.
+- [ ] The contact name is a link, so rows open from the keyboard. The whole row is not the only target.
+- [ ] Every input has a visible label, and its error is tied to it with `aria-describedby`.
+- [ ] Each row checkbox has a name, such as “Select Maya Patel”.
+- [ ] Opening the panel moves focus to the contact name. Closing it returns focus to the row.
+- [ ] Dialogs and sheets trap focus, close on Esc and return focus.
+- [ ] Conflict choices are one radio group per field, labelled with the field name.
+- [ ] Result counts, saves and bulk results are announced politely.
+- [ ] Focus is always visible: a 2 px accent border on inputs, and a 2 px accent ring with a 2 px gap on everything else.
+- [ ] Colour is never the only signal. Tags have names and errors have text.
+- [ ] The whole flow works by keyboard, at 360 px wide and at 200% zoom.

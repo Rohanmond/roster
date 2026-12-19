@@ -63,7 +63,28 @@ Both are `STORED`. A `VIRTUAL` generated column cannot be indexed.
 
 Two of these are worth explaining in an interview.
 
-**`contact_tags_tag_idx` looks redundant and is not.** The primary key `(contact_id, tag_id)` answers "what tags does this contact have". It cannot efficiently answer "which contacts have this tag", because `tag_id` is the second column. Filtering the list by tag asks the second question, so it needs its own index with the columns the other way round.
+**`contact_tags_tag_idx` looks redundant and is not — but only if the query lets it work.** The primary key `(contact_id, tag_id)` answers "what tags does this contact have". It cannot answer "which contacts have this tag", because `tag_id` is the second column. The tag filter asks the second question, so it needs the columns the other way round.
+
+The catch, measured on 50,000 contacts and 30,000 tag rows: the obvious query does **not** use this index. Joining `contacts`, `contact_tags` and `tags` and ordering by `sort_name` with a `LIMIT` makes the planner walk the sort index and probe `contact_tags` per contact instead. Dropping `contact_tags_tag_idx` changed nothing in that plan. For a rare tag it was worse: 50,000 contacts probed to return 20 rows.
+
+The tag filter must therefore ask the tag question first, in the same shape as search:
+
+```sql
+WITH tagged AS MATERIALIZED (
+  SELECT ct.contact_id
+  FROM contact_tags ct
+  JOIN tags t ON t.id = ct.tag_id
+  WHERE t.account_id = $1 AND lower(t.name) = lower($2)
+)
+SELECT c.* FROM contacts c
+JOIN tagged ON tagged.contact_id = c.id
+ORDER BY c.sort_name, c.id
+LIMIT 51;
+```
+
+With the index that reads 20 rows from `contact_tags`. Without it, 29,920. `MATERIALIZED` is what stops the planner folding the CTE back into the join and reverting to the first plan.
+
+The general lesson, and the reason every plan in this file is checked with `EXPLAIN ANALYZE` rather than assumed: **an index is not used because it exists, but because a query asks a question it can answer.** An unused index gives no error and no warning. It just quietly stops mattering.
 
 **`text_pattern_ops` on company** is there for prefix matching. Exact match works without it. Company suggestions are on the if-time list, and they need `lower(company) LIKE 'acm%'`, which a default-collation index cannot serve.
 
@@ -147,6 +168,7 @@ Tick a box when the code is true, not when it is planned.
 - [ ] Both list queries use their index with no sort step. *Check:* `EXPLAIN ANALYZE` shows an index scan and no `Sort` node. (PR 4)
 - [ ] Paging 200 rows inserted in one transaction has no gaps and no repeats, in both sorts. *Check:* test 3. (PR 4)
 - [ ] `%`, `_` and `\` are literal, and a typed phone number matches. *Check:* test 8. (PR 5)
+- [ ] The tag filter uses the `MATERIALIZED` CTE shape above. *Check:* `EXPLAIN` shows a Bitmap Index Scan on `contact_tags_tag_idx`, not a Seq Scan on `contact_tags`. (PR 4)
 - [ ] Name-sorted search limits ids before joining tags. *Check:* read the query, and `EXPLAIN` shows the join above the limit. (PR 5)
 - [ ] No query against `contacts`, `tags` or `contact_activity` omits `account_id`. *Check:* `grep -c account_id` in each repository equals its query count. (PR 4)
 - [ ] The version check is in the `UPDATE`, and zero rows becomes 412. *Check:* test 1. (PR 6)

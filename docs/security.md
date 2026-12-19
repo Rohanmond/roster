@@ -107,7 +107,7 @@ Tick a box when the code is true, not when it is planned.
 - [ ] An unknown email and a wrong password take the same work and return the same 401. *Check:* test 12. (PR 3)
 - [ ] The session cookie is `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` in production. *Check:* read the `Set-Cookie` in the sign-in test. (PR 3)
 - [ ] Only the session ID's hash reaches the database. *Check:* `sessions` has `id_hash` and no plain column. (PR 2)
-- [ ] `pino` redacts the cookie, the authorization header and any password field. *Check:* read the `redact` list in `app.ts`. (PR 1)
+- [x] `pino` redacts the cookie, the authorization header and any password field. *Check:* read the `redact` list in `app.ts`. (PR 1)
 - [ ] No route that changes state answers `GET`. *Check:* `grep -rn "router.get" apps/api/src/modules` lists reads only. (PR 4, again PR 7)
 - [ ] `Access-Control-Allow-Origin` is one exact origin read from `APP_ORIGIN`, never `*`. *Check:* `grep -rn "Allow-Origin" apps/api/src` shows no literal `*`. (PR 3)
 - [ ] An `OPTIONS` preflight is answered before the session check, and a preflight with no cookie gets 204. *Check:* a `supertest` case. (PR 3)
@@ -117,12 +117,13 @@ Tick a box when the code is true, not when it is planned.
 - [ ] A write with a wrong `Origin` returns 403. *Check:* a `supertest` case. (PR 3)
 - [ ] `v-html` appears nowhere. *Check:* `grep -rn "v-html" apps/web/src` finds nothing. (PR 8)
 - [ ] `innerHTML` and `eval` appear nowhere. *Check:* `grep -rn "innerHTML\|eval(" apps/web/src` finds nothing. (PR 8)
-- [ ] Security headers are set on every response. *Check:* a `supertest` case asserting all three. (PR 1)
+- [x] Security headers are set on every response. *Check:* a `supertest` case asserting all three. (PR 1)
+- [x] `x-powered-by` is not sent. *Check:* the headers test asserts it is undefined. (PR 1)
 - [ ] No raw SQL interpolates a value. *Check:* `grep -rn "sql.raw\|\${" apps/api/src/modules/*/repository.ts` finds no user input. (PR 4)
 - [ ] `%`, `_` and `\` are literal in search. *Check:* test 8. (PR 5)
 - [ ] No user ID is read from a body, query or parameter. *Check:* `grep -rn "userId" apps/api/src/modules` shows only session-derived values. (PR 3)
-- [ ] A 500 returns a generic message plus a request ID, and never a stack. *Check:* the error-handler test. (PR 1)
-- [ ] No `.env` file and no secret is committed. *Check:* `git log --all --name-only | grep -c "\.env$"` is 0. (every PR)
+- [x] A 500 returns a generic message plus a request ID, and never a stack. *Check:* the error-handler test. (PR 1)
+- [x] No `.env` file and no secret is committed. *Check:* `git log --all --name-only | grep -c "\.env$"` is 0. (every PR)
 
 ## Deliberately not here
 

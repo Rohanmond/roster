@@ -121,13 +121,13 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [ ] No route file imports from `db/` or contains SQL. *Check:* `grep -rn "kysely\|SELECT\|INSERT" apps/api/src/modules/*/routes.ts` finds nothing. (PR 3)
 - [ ] No service file mentions `req`, `res`, `status` or a header. *Check:* `grep -rn "req\.\|res\.\|status(" apps/api/src/modules/*/service.ts` finds nothing. (PR 3)
 - [ ] Every repository function takes arguments and returns rows, with no branching on business rules. *Check:* read them. (PR 4)
-- [ ] `app.ts` exports a function that builds the app and never calls `listen`. *Check:* `grep -n listen apps/api/src/app.ts` finds nothing. (PR 1)
+- [x] `app.ts` exports a function that builds the app and never calls `listen`. *Check:* `grep -n listen apps/api/src/app.ts` finds nothing. (PR 1)
 
 ### Pipeline
 
 - [ ] Middleware is added in the ten steps above, and the error handler is last. *Check:* read `app.ts` top to bottom. (PR 1, finished PR 3)
 - [ ] A contact route with no cookie returns 401, not 500. *Check:* test 13. (PR 3)
-- [ ] Every response carries a request ID, errors included. *Check:* the error-handler test. (PR 1)
+- [x] Every response carries a request ID, errors included. *Check:* the error-handler test. (PR 1)
 
 ### Data
 
@@ -144,4 +144,5 @@ Password, session, CSRF and header checks live in `docs/security.md`.
 ### Shape of answers
 
 - [ ] Every error response is `{ code, message, fieldErrors?, requestId }`. *Check:* the error-handler test. (PR 1)
+  Not yet true: unknown routes still fall to Express's HTML 404. A JSON 404 handler lands in PR 3.
 - [ ] Error codes are imported from `packages/shared`, with no string literals in routes. *Check:* `grep -rn "'VERSION_CONFLICT'" apps/api/src/modules` finds only the import. (PR 6)

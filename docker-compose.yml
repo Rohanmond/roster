@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: roster-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: roster
+      POSTGRES_PASSWORD: roster
+      POSTGRES_DB: roster
+    ports:
+      - '5432:5432'
+    volumes:
+      - roster-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U roster -d roster']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  roster-pgdata:

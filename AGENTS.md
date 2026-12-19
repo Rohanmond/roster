@@ -13,7 +13,7 @@ Roster is a CRM contact workspace: Vue 3, Express, PostgreSQL. This file is the 
 
 1. Run the checks for the current PR and say plainly what passes and what does not.
 2. Update "Current state" in `docs/plan.md`: what works, what is half done, the exact next step, and any known problem.
-3. Tick the boxes in `docs/architecture-backend.md`, `docs/architecture-frontend.md` and `docs/security.md` that this PR made true. Run the `grep` checks rather than guessing. Leave the rest unticked.
+3. Tick the boxes in `docs/architecture-backend.md`, `docs/architecture-frontend.md`, `docs/database.md` and `docs/security.md` that this PR made true. Run the `grep` checks rather than guessing. Leave the rest unticked.
 4. Add a row to `docs/ai-log.md` if an AI suggestion was changed or rejected. Name the tool.
 5. Commit. Nothing important should exist only in a chat.
 
@@ -27,6 +27,7 @@ The developer makes these changes. Give them the exact text and commands.
 | `docs/design-spec.md` | Layout rules, tokens, components, wording | Wording and tokens |
 | `docs/architecture-backend.md` | API layers, request pipeline, file map, and a checklist | Backend structure |
 | `docs/architecture-frontend.md` | Web layers, state ownership, file map, and a checklist | Frontend structure |
+| `docs/database.md` | Indexes, paging and search plans, transactions, migrations, and a checklist | Query and index design |
 | `docs/security.md` | Threat model, defenses, and a checklist | Security |
 | `docs/design/` | Screenshots of every key screen | Looks |
 | `docs/decisions.md` | Settled decisions and why | Do not reopen these without asking |

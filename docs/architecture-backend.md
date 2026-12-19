@@ -82,6 +82,8 @@ Order matters. The session check must come before any route that needs a user, a
 
 ## Rules the database enforces, not the code
 
+Why they live there is below. Which index serves which query, and how paging and search use them, is in `docs/database.md`.
+
 | Rule | Where it lives |
 | --- | --- |
 | No two contacts share an email, in any letter case | `contacts_email_uq`, caught as 409 `EMAIL_TAKEN` |
@@ -126,13 +128,9 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 ### Data
 
-- [ ] `schema_migrations` exists and a second migration run applies nothing. *Check:* tests 16 and 17. (PR 2)
-- [ ] No service runs a `SELECT` to check uniqueness before an `INSERT` or `UPDATE`. *Check:* read the save path, and test 2. (PR 6)
-- [ ] The version check sits inside the `UPDATE`, and 0 rows becomes 412. *Check:* test 1. (PR 6)
-- [ ] A field edit and its activity row share one transaction. *Check:* test 7. (PR 6)
-- [ ] A save that changes nothing writes nothing, and the version does not move. *Check:* test 7. (PR 6)
-- [ ] A tag change does not bump the contact's version. *Check:* test 6. (PR 7)
-- [ ] Timestamps are `timestamptz(3)`. *Check:* `grep -n timestamptz apps/api/migrations/0001_init.sql` shows `(3)` on every one. (PR 2)
+- [ ] No service runs a `SELECT` to check uniqueness or a version before an `INSERT` or `UPDATE`. *Check:* read the save path, and tests 1 and 2. (PR 6)
+
+Index, paging, transaction and migration checks live in `docs/database.md`.
 
 ### Accounts
 

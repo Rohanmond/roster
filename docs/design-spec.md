@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · Rohan Mondal
 
-Roster is one screen: a contact table with quick views on the left and a contact panel on the right. The screens live in [the Figma file](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107); this spec holds the rules behind them. Scope and API rules live in the Roster PRD v2.
+Roster is one screen: a contact table with quick views on the left and a contact panel on the right. The screens live in [the Figma file](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107); this spec holds the rules behind them. Screenshots of the key screens are in `docs/design/`. Scope and API rules live in the Roster PRD v2.
 
 ## What version 1 was missing
 

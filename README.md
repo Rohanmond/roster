@@ -6,7 +6,9 @@ This README will be replaced with the full submission README (run instructions, 
 
 Until then:
 
+- `docs/plan.md`: phases, progress and the next step
 - `docs/prd.md`: scope, requirements, data model, API, conflict rules, tests
-- `docs/design-spec.md`: layout, tokens, components, behaviour, wording
+- `docs/design-spec.md` and `docs/design/`: design rules and screenshots
+- `docs/decisions.md`: settled decisions and why
 - `docs/ai-log.md`: AI suggestions that were changed or rejected
-- `CLAUDE.md`: context for AI-assisted sessions
+- `AGENTS.md`: instructions for any AI tool working in this repo

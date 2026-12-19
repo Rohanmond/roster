@@ -1,6 +1,6 @@
 # Roster: instructions for AI agents
 
-Roster is a CRM contact workspace: Vue 3, Fastify, PostgreSQL. This file is the single set of instructions for every AI tool. `CLAUDE.md` and `.gemini/settings.json` only point here, so change this file and not those.
+Roster is a CRM contact workspace: Vue 3, Express, PostgreSQL. This file is the single set of instructions for every AI tool. `CLAUDE.md` and `.gemini/settings.json` only point here, so change this file and not those.
 
 ## Start of every session
 
@@ -56,7 +56,7 @@ Test behaviour first. Config and styling do not need their own tests.
 
 ```
 apps/web         Vue 3 app
-apps/api         Fastify API, SQL migrations, seed
+apps/api         Express API, SQL migrations, seed
 packages/shared  Zod schemas, types and error codes used by both
 ```
 

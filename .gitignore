@@ -3,3 +3,9 @@ dist/
 .env
 *.local
 .DS_Store
+
+# Local only. Never commit: the assignment brief, research notes, or the schedule.
+docs/context/
+docs/research/
+docs/plan.md
+*.pdf

@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · Rohan Mondal
 
-Roster is a CRM contact workspace for HighLevel’s full-stack take-home, due Dec 20, 2026 at 19:30 IST. Version 2 puts the brief first, adds accounts so two people can test concurrent edits, and fixes the gaps found in version 1.
+Roster is a CRM contact workspace. Version 2 puts the brief first, adds accounts so two people can test concurrent edits, and fixes the gaps found in version 1.
 
 ## What version 1 was missing
 

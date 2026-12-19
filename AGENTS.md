@@ -4,7 +4,7 @@ Roster is a CRM contact workspace: Vue 3, Express, PostgreSQL. This file is the 
 
 ## Start of every session
 
-1. Read `docs/plan.md`. It says which pull request (PR) is current and what to do next.
+1. Read `docs/plan.md`. It says which pull request (PR) is current and what to do next. It is local only and git-ignored, along with `docs/context/` and `docs/research/`; none of them is ever committed.
 2. Read the parts of `docs/prd.md` and `docs/design-spec.md` that the current PR needs, and the architecture file for the side you are working on.
 3. Run `git status` and `git log --oneline -5`. If the code and `docs/plan.md` disagree, trust the code and correct the plan.
 4. Say in two or three lines where the project stands and what comes next. Then start.
@@ -32,7 +32,7 @@ The developer makes these changes. Give them the exact text and commands.
 | `docs/deployment.md` | Topology, environment variables, and the Lightsail steps | Deployment |
 | `docs/design/` | Screenshots of every key screen | Looks |
 | `docs/decisions.md` | Settled decisions and why | Do not reopen these without asking |
-| `docs/plan.md` | Pull requests, progress, next step | Order of work |
+| `docs/plan.md` | Pull requests, progress, next step. **Local only, git-ignored** | Order of work |
 | `docs/ai-log.md` | AI suggestions changed or rejected | |
 
 The Figma source is https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107. The screenshots are enough if you cannot open it. If two files disagree, fix the wrong one in the same commit.
@@ -56,7 +56,7 @@ Test behaviour first. Config and styling do not need their own tests.
 
 - Ask before adding a dependency that the PRD does not name.
 - Keep commits small and named by what they do, such as `feat(api): add cursor paging`. Work on a branch, not on `main`.
-- Never commit secrets, `.env` files or the assignment PDFs. This repo is public.
+- Never commit secrets, `.env` files, the assignment brief, research notes or `docs/plan.md`. They are git-ignored; keep them local.
 
 ## Code layout
 

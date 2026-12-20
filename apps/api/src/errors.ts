@@ -6,6 +6,8 @@ export class AppError extends Error {
     readonly code: ErrorCode,
     message: string,
     readonly fieldErrors?: Record<string, string>,
+    /** Extra fields for the response body, such as `current` and `changes` on a 412. */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "AppError";

@@ -104,3 +104,135 @@ export interface ContactListPage {
   nextCursor: string | null;
   total: { value: number; capped: boolean };
 }
+
+/* ---------- Editing a contact ---------- */
+
+/** Trims, and turns a blank string into null, so blank is stored as NULL. */
+const nullableText = (max: number) =>
+  z.preprocess(
+    (value) =>
+      typeof value === "string" && value.trim() === "" ? null : value,
+    trimmed.max(max).nullable(),
+  );
+
+/** Changed fields only. A field that is absent is left alone; null clears it. */
+export const updateContactSchema = z
+  .object({
+    firstName: trimmed.min(1, "Enter a first name").max(100),
+    lastName: nullableText(100),
+    email: nullableText(254).refine(
+      (value) => value === null || z.string().email().safeParse(value).success,
+      "Enter a valid email",
+    ),
+    phone: nullableText(40),
+    company: nullableText(200),
+  })
+  .partial()
+  .strict();
+
+export type UpdateContactInput = z.infer<typeof updateContactSchema>;
+
+/** The fields a person can edit, in the order the form shows them. */
+export const CONTACT_FIELDS = [
+  "firstName",
+  "lastName",
+  "email",
+  "phone",
+  "company",
+] as const;
+export type ContactField = (typeof CONTACT_FIELDS)[number];
+
+/** One contact. Same shape as a list row. */
+export type ContactDetail = ContactListItem;
+
+export interface Actor {
+  id: string;
+  name: string;
+}
+
+/** One field that changed after the version the client sent. Part of the 412 body. */
+export interface FieldChange {
+  field: ContactField;
+  from: string | null;
+  to: string | null;
+  actor: Actor;
+  at: string;
+}
+
+export interface VersionConflict extends ApiError {
+  current: ContactDetail;
+  changes: FieldChange[];
+}
+
+/* ---------- Tags ---------- */
+
+const tagName = trimmed.min(1, "Enter a tag name").max(40);
+
+/** A tag is picked by id, or created by name. Exactly one of the two. */
+const tagChoice = {
+  tagId: z.string().uuid().optional(),
+  name: tagName.optional(),
+};
+const oneTag = (value: { tagId?: string; name?: string }) =>
+  (value.tagId === undefined) !== (value.name === undefined);
+const oneTagMessage = {
+  message: "Pick a tag or type a new name",
+  path: ["name"],
+};
+
+export const addTagSchema = z
+  .object(tagChoice)
+  .strict()
+  .refine(oneTag, oneTagMessage);
+
+export const bulkAssignSchema = z
+  .object({
+    ...tagChoice,
+    contactIds: z
+      .array(z.string().uuid())
+      .min(1, "Select at least one contact")
+      .max(500, "Select at most 500 contacts"),
+  })
+  .strict()
+  .refine(oneTag, oneTagMessage);
+
+export type AddTagInput = z.infer<typeof addTagSchema>;
+export type BulkAssignInput = z.infer<typeof bulkAssignSchema>;
+
+export interface BulkAssignResult {
+  applied: number;
+  alreadyTagged: number;
+  notFound: number;
+}
+
+/* ---------- Activity ---------- */
+
+/** Same pattern as ErrorCode: one object for values, one type derived from it. */
+export const ActivityType = {
+  CONTACT_UPDATED: "CONTACT_UPDATED",
+  TAG_ADDED: "TAG_ADDED",
+  TAG_REMOVED: "TAG_REMOVED",
+} as const;
+
+export type ActivityType = (typeof ActivityType)[keyof typeof ActivityType];
+
+export interface ActivityItem {
+  id: string;
+  type: ActivityType;
+  payload:
+    | {
+        changes: Partial<
+          Record<ContactField, { from: string | null; to: string | null }>
+        >;
+      }
+    | { tagId: string; tagName: string };
+  /** The contact's version after a field edit. Null for tag changes. */
+  version: number | null;
+  actor: Actor;
+  createdAt: string;
+}
+
+export interface ActivityPage {
+  items: ActivityItem[];
+  nextCursor: string | null;
+}

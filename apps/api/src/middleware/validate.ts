@@ -1,4 +1,4 @@
-import type { ZodType, z } from "zod";
+import { z, type ZodType } from "zod";
 import { ErrorCode } from "@roster/shared";
 import { AppError } from "../errors.js";
 
@@ -20,4 +20,16 @@ export function validate<S extends ZodType>(
     "Check the highlighted fields.",
     fieldErrors,
   );
+}
+
+const uuid = z.string().uuid();
+
+/**
+ * An id from the URL. Anything that is not a uuid cannot name a row, so it is a
+ * 404, and it never reaches Postgres, which would reject it with a 500.
+ */
+export function parseId(value: unknown, what = "contact"): string {
+  const result = uuid.safeParse(value);
+  if (result.success) return result.data;
+  throw new AppError(ErrorCode.NOT_FOUND, `No such ${what}.`);
 }

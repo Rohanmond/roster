@@ -131,7 +131,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 ### Data
 
-- [ ] No service runs a `SELECT` to check uniqueness or a version before an `INSERT` or `UPDATE`. *Check:* read the save path, and tests 1 and 2. (PR 6)
+- [x] No service runs a `SELECT` to check uniqueness or a version before an `INSERT` or `UPDATE`. *Check:* read the save path, and tests 1 and 2. (PR 6)
 
 Index, paging, transaction and migration checks live in `docs/database.md`.
 
@@ -143,6 +143,5 @@ Password, session, CSRF and header checks live in `docs/security.md`.
 
 ### Shape of answers
 
-- [ ] Every error response is `{ code, message, fieldErrors?, requestId }`. *Check:* the error-handler test. (PR 1)
-  Not yet true: unknown routes still fall to Express's HTML 404. A JSON 404 handler lands in PR 3.
-- [ ] Error codes are imported from `packages/shared`, with no string literals in routes. *Check:* `grep -rn "'VERSION_CONFLICT'" apps/api/src/modules` finds only the import. (PR 6)
+- [x] Every error response is `{ code, message, fieldErrors?, requestId }`. *Check:* the error-handler test. (PR 1)
+- [x] Error codes are imported from `packages/shared`, with no string literals in routes. *Check:* `grep -rn "'VERSION_CONFLICT'" apps/api/src/modules` finds only the import. (PR 6)

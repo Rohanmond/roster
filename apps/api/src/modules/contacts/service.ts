@@ -1,15 +1,35 @@
 import type { Db } from "../../db/connection.js";
-import type { ContactListPage, ListContactsQuery } from "@roster/shared";
+import {
+  ActivityType,
+  CONTACT_FIELDS,
+  ErrorCode,
+  type ActivityPage,
+  type ContactDetail,
+  type ContactListPage,
+  type CurrentUser,
+  type ListContactsQuery,
+  type UpdateContactInput,
+} from "@roster/shared";
+import { AppError } from "../../errors.js";
+import {
+  fieldChangesSince,
+  insertActivity,
+  listActivity,
+} from "../activity/repository.js";
 import { decodeCursor, encodeCursor, filterHash } from "./cursor.js";
 import {
+  contactExists,
   countContacts,
+  findContactById,
   findContactPage,
+  updateContactFields,
   type ListFilters,
 } from "./repository.js";
 import { toSearchPattern } from "./search.js";
 
 /** Above this the UI shows "1,000+". We count one more to know the cap was reached. */
 const COUNT_CAP = 1000;
+const ACTIVITY_PAGE = 20;
 
 export async function listContacts(
   db: Db,
@@ -66,5 +86,123 @@ export async function listContacts(
     items: page.map((row) => row.item),
     nextCursor,
     total: { value: Math.min(total, COUNT_CAP), capped: total > COUNT_CAP },
+  };
+}
+
+function notFound(): AppError {
+  return new AppError(ErrorCode.NOT_FOUND, "No such contact.");
+}
+
+export async function getContact(
+  db: Db,
+  accountId: string,
+  id: string,
+): Promise<ContactDetail> {
+  const contact = await findContactById(db, accountId, id);
+  if (!contact) throw notFound();
+  return contact;
+}
+
+/**
+ * Saves the changed fields if `version` is still current.
+ *
+ * - Something changed: one UPDATE and one activity row, in one transaction.
+ * - Nothing changed: nothing is written, and the version does not move.
+ * - Someone saved first: 412 with the latest contact and every field change since.
+ */
+export async function updateContact(
+  db: Db,
+  user: CurrentUser,
+  id: string,
+  version: number,
+  input: UpdateContactInput,
+): Promise<ContactDetail> {
+  let saved: ContactDetail | null;
+  try {
+    // One transaction: the UPDATE and its activity row commit together, or neither
+    // does. Kysely commits when the callback returns and rolls back if it throws.
+    saved = await db.transaction().execute(async (trx) => {
+      const result = await updateContactFields(trx, {
+        accountId: user.accountId,
+        id,
+        version,
+        fields: input,
+      });
+      if (!result) return null; // nothing written
+
+      const changes: Record<
+        string,
+        { from: string | null; to: string | null }
+      > = {};
+      for (const field of CONTACT_FIELDS) {
+        const to = input[field];
+        if (to !== undefined && to !== result.before[field]) {
+          changes[field] = { from: result.before[field], to };
+        }
+      }
+      await insertActivity(trx, {
+        accountId: user.accountId,
+        contactId: id,
+        type: ActivityType.CONTACT_UPDATED,
+        payload: { changes },
+        version: result.version,
+        actorId: user.id,
+      });
+      return findContactById(trx, user.accountId, id);
+    });
+  } catch (error) {
+    // No "is this email free?" check first. The unique index decides.
+    if ((error as { code?: string }).code === "23505") {
+      throw new AppError(
+        ErrorCode.EMAIL_TAKEN,
+        "That email is already in use.",
+        {
+          email: "Another contact already uses this email.",
+        },
+      );
+    }
+    throw error;
+  }
+  if (saved) return saved;
+
+  // Nothing was updated. Reading now, after the fact, only explains why: the
+  // decision was already made atomically by the UPDATE.
+  const current = await findContactById(db, user.accountId, id);
+  if (!current) throw notFound();
+  if (current.version !== version) {
+    const changes = await fieldChangesSince(db, {
+      accountId: user.accountId,
+      contactId: id,
+      version,
+    });
+    throw new AppError(
+      ErrorCode.VERSION_CONFLICT,
+      "Someone else saved this contact first.",
+      undefined,
+      { current, changes },
+    );
+  }
+  return current; // the save changed nothing
+}
+
+export async function listContactActivity(
+  db: Db,
+  accountId: string,
+  contactId: string,
+  cursor: string | undefined,
+): Promise<ActivityPage> {
+  if (!(await contactExists(db, accountId, contactId))) throw notFound();
+
+  const rows = await listActivity(db, {
+    accountId,
+    contactId,
+    beforeId: cursor,
+    limit: ACTIVITY_PAGE + 1,
+  });
+  const items = rows.slice(0, ACTIVITY_PAGE);
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor: rows.length > ACTIVITY_PAGE && last ? last.id : null,
   };
 }

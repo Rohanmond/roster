@@ -23,15 +23,25 @@ export interface ApiError {
 /** Trim every field. A blank optional field is NULL, never an empty string. */
 const trimmed = z.string().trim();
 
+/** Shown under the password on sign-up before any error, and used as its rule. */
+export const PASSWORD_MIN = 10;
+
 export const signUpSchema = z.object({
-  name: trimmed.min(1, "Enter a name").max(120),
-  email: trimmed.min(1, "Enter an email").max(254).email("Enter a valid email"),
-  password: z.string().min(12, "Use at least 12 characters").max(200),
+  name: trimmed.min(1, "Enter your name").max(120),
+  email: trimmed
+    .min(1, "Enter your email")
+    .max(254)
+    .email("Enter an email like name@company.com"),
+  password: z
+    .string()
+    .min(1, "Enter your password")
+    .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`)
+    .max(200),
 });
 
 export const signInSchema = z.object({
-  email: trimmed.min(1, "Enter an email").max(254),
-  password: z.string().min(1, "Enter a password").max(200),
+  email: trimmed.min(1, "Enter your email").max(254),
+  password: z.string().min(1, "Enter your password").max(200),
 });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;

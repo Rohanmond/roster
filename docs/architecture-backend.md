@@ -10,7 +10,7 @@ The checklist at the end is ticked as each PR lands. An unticked box is honest, 
 HTTP request
    │
    ▼
-plugins/        logging, request ID, security headers, CORS and preflight,
+middleware/        logging, request ID, security headers, CORS and preflight,
                 body and cookie parsing, origin check, session check
                                                       (middleware, in order)
    │
@@ -27,7 +27,7 @@ modules/*/repository.ts  SQL, through Kysely
 PostgreSQL               unique indexes and the version check
    │
    ▼
-plugins/error-handler.ts last middleware, turns any throw into one JSON shape
+middleware/error-handler.ts last middleware, turns any throw into one JSON shape
 ```
 
 ## Layers, and what each may touch
@@ -38,7 +38,7 @@ plugins/error-handler.ts last middleware, turns any throw into one JSON shape
 | Service | Repositories, other services, the transaction | Know about `req`, `res`, headers or status codes |
 | Repository | Kysely and SQL | Decide anything. It takes arguments and returns rows |
 
-A route is thin on purpose: validate, call one service, map the result or error to a status. That is why swapping Express for another framework would touch only `app.ts`, `plugins/` and `routes.ts`.
+A route is thin on purpose: validate, call one service, map the result or error to a status. That is why swapping Express for another framework would touch only `app.ts`, `middleware/` and `routes.ts`.
 
 ## Files
 
@@ -53,7 +53,7 @@ apps/api/
       connection.ts     the Kysely instance and the pg pool
       migrate.ts        the runner that uses schema_migrations
       seed.ts           5,000 contacts, four tags, two users
-    plugins/
+    middleware/
       session.ts        reads the cookie, loads the user, or 401
       cors.ts           one allowed origin, and answers OPTIONS
       origin.ts         rejects a write whose Origin is not ours

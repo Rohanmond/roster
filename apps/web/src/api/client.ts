@@ -1,5 +1,5 @@
 import type { ApiError as ApiErrorBody, ErrorCode } from "@roster/shared";
-import axios, { type AxiosResponse, isAxiosError } from "axios";
+import axios, { type AxiosRequestConfig, isAxiosError } from "axios";
 
 /** Not an API code: the request never got an answer (offline, DNS, CORS). */
 export const NETWORK_ERROR = "NETWORK" as const;
@@ -35,12 +35,15 @@ export class RequestError extends Error {
  *
  * - `baseURL` is VITE_API_URL, because the API is another origin.
  * - `withCredentials` sends the session cookie on that cross-origin call.
+ * - `indexes: null` writes an array as `?tag=VIP&tag=Lead`, the form the API
+ *   reads. Axios's default, `tag[]=VIP`, would arrive as a key named "tag[]".
  */
 export const http = axios.create({
   baseURL: `${import.meta.env.VITE_API_URL}/api`,
   withCredentials: true,
   timeout: 15_000,
   headers: { Accept: "application/json" },
+  paramsSerializer: { indexes: null },
 });
 
 // One place turns every failure into our own error type, so no caller ever
@@ -59,9 +62,8 @@ http.interceptors.response.use(undefined, (error: unknown) => {
 
 /** Shorthands for the common case where only the body matters. */
 export const api = {
-  get: async <T>(path: string) => (await http.get<T>(path)).data,
+  get: async <T>(path: string, config?: AxiosRequestConfig) =>
+    (await http.get<T>(path, config)).data,
   post: async <T>(path: string, body?: unknown) =>
     (await http.post<T>(path, body)).data,
 };
-
-export type ApiResponse<T> = AxiosResponse<T>;

@@ -1,35 +1,19 @@
 import js from "@eslint/js";
-import pluginVue from "eslint-plugin-vue";
+import { defineConfig, globalIgnores } from "eslint/config";
+import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**"] },
+export default defineConfig(
+  globalIgnores(["**/dist/**", "**/node_modules/**"]),
   js.configs.recommended,
-  ...tseslint.configs.recommended,
-  ...pluginVue.configs["flat/recommended"],
+  tseslint.configs.recommended,
   {
-    files: ["**/*.vue"],
-    languageOptions: { parserOptions: { parser: tseslint.parser } },
-  },
-  {
-    files: ["apps/web/**/*.{ts,vue}"],
+    files: ["apps/web/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
-    rules: {
-      // Single-file components never meet in-DOM templates, so a one-word name
-      // cannot clash with an HTML element. These names come from the file map.
-      "vue/multi-word-component-names": [
-        "error",
-        { ignores: ["Contacts", "Button", "Banner"] },
-      ],
-      // Layout of template attributes is formatting, not correctness.
-      "vue/max-attributes-per-line": "off",
-      "vue/singleline-html-element-content-newline": "off",
-      "vue/html-self-closing": "off",
-      "vue/html-indent": "off",
-      "vue/html-closing-bracket-newline": "off",
-      "vue/multiline-html-element-content-newline": "off",
-    },
+    // The Rules of Hooks, exhaustive deps, and the React Compiler's checks
+    // (no setState in an effect, no impure render, no ref read in render).
+    extends: [reactHooks.configs.flat["recommended-latest"]],
   },
   {
     rules: {

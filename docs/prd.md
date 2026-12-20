@@ -293,15 +293,15 @@ A pnpm monorepo: `apps/web`, `apps/api` and `packages/shared`, which holds the Z
 
 | Layer | Choice | Pin |
 | --- | --- | --- |
-| Language | TypeScript | **\~5.9**. 7.1 crashes `vue-tsc`, and `typescript-eslint` needs below 6.1. |
-| Validation | Zod | **^3.25**. VeeValidate’s adapter officially supports Zod 3 only. |
-| Frontend | Vue and Vite | Vue 3.5 |
-| Forms | VeeValidate with `@vee-validate/zod` | 4.15 |
-| Server state | TanStack Vue Query | 5 |
-| Routing | vue-router | 4.6 |
+| Language | TypeScript | **\~5.9**. `typescript-eslint` needs below 6.1. |
+| Validation | Zod | **^3.25**. The shared schemas and the API are built on it, and `@hookform/resolvers` 5 supports it. |
+| Frontend | React and Vite | React 19, Vite 7 |
+| Forms | React Hook Form with `zodResolver` from `@hookform/resolvers` | 7 |
+| Server state | TanStack Query for React | 5 |
+| Routing | React Router in declarative mode, with `RequireAuth` and `GuestOnly` layout routes | 7 |
 | HTTP client | axios, one instance in `api/client.ts` | ^1.22 |
-| UI state | Pinia, for bulk selection only | Latest |
-| Components | Tailwind v4 with hand-written base components on the tokens. shadcn-vue waits until a screen needs a dialog or menu it would save time on | Tailwind 4 |
+| UI state | React state. One `useSelection` hook holds the bulk selection | — |
+| Components | Tailwind v4 with hand-written components on the design tokens, following the Figma file | Tailwind 4 |
 | Backend | Node and Express | Node 22, Express 5 |
 | Request logs | `pino-http`, which also gives each request its ID | Latest |
 | Sessions | `cookie-parser`, with Node’s own `crypto` for hashing | Latest |
@@ -309,9 +309,9 @@ A pnpm monorepo: `apps/web`, `apps/api` and `packages/shared`, which holds the Z
 | Deployment, if time allows | Two Lightsail resources, `app.` and `api.` of one domain | — |
 | Database | PostgreSQL and Kysely | Postgres 16 |
 | Migrations | Our own small runner for plain SQL files, tracked in `schema_migrations` | None to install |
-| Tests | Vitest, Vue Testing Library, MSW, and `supertest` with real Postgres | Latest |
+| Tests | Vitest, React Testing Library, MSW, and `supertest` with real Postgres | Latest |
 
-**Who owns which state:** the URL owns list state, Vue Query owns server data, including the signed-in user, VeeValidate owns the form, and Pinia owns the bulk selection. Nothing is stored twice.
+**Who owns which state:** the URL owns list state, TanStack Query owns server data, including the signed-in user, React Hook Form owns the form, and one `useSelection` hook owns the bulk selection. Nothing is stored twice.
 
 ## Tests
 
@@ -337,4 +337,4 @@ Each test is written first, in the PR that builds its feature. Never cut tests 1
 | 16 | Migrations run once | A run on an empty database creates the tables and records each file (`0001`, `0002`), and a second run applies nothing | API |
 | 17 | Migrations are not edited | Changing an applied file makes the runner stop with a checksum error | API |
 
-CI runs ESLint (Vue, accessibility and Vue Query rules), `vue-tsc` and all tests on every push.
+CI runs ESLint (TypeScript and React Hooks rules), `tsc` and all tests on every push.

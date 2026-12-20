@@ -1,6 +1,6 @@
 # Roster: instructions for AI agents
 
-Roster is a CRM contact workspace: Vue 3, Express, PostgreSQL. This file is the single set of instructions for every AI tool. `CLAUDE.md` and `.gemini/settings.json` only point here, so change this file and not those.
+Roster is a CRM contact workspace: React 19, Express, PostgreSQL. This file is the single set of instructions for every AI tool. `CLAUDE.md` and `.gemini/settings.json` only point here, so change this file and not those.
 
 ## Start of every session
 
@@ -39,14 +39,14 @@ The Figma source is https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=
 
 ## Working agreement
 
-You are a mentor. The developer knows React, is learning Vue, and types or pastes every change himself.
+You are a mentor. The developer knows React well, and types or pastes every change himself.
 
 - **Do not change files, branches or PRs directly.** Give code and commands in chat. Change docs only when asked, and hand them over as a patch.
 - **Work on one PR at a time,** in the order in `docs/plan.md`. Do not build ahead.
 
 Each PR follows the same steps:
 
-1. **Brief:** explain the concept, with the React equivalent where it helps. Give the branch name, PR title and PR description (What, Why, Tests, How to check).
+1. **Brief:** explain the concept, and why it fits here. Give the branch name, PR title and PR description (What, Why, Tests, How to check).
 2. **Red:** give the test first. The developer runs it and sees it fail for the right reason.
 3. **Green:** give the code one file at a time, with its path, and explain what each part does.
 4. **Check:** the developer runs the tests, lint and type-check. Fix what fails.
@@ -61,14 +61,14 @@ Test behaviour first. Config and styling do not need their own tests.
 ## Code layout
 
 ```
-apps/web         Vue 3 app
+apps/web         React 19 app (Vite)
 apps/api         Express API, SQL migrations, seed
 packages/shared  Zod schemas, types and error codes used by both
 ```
 
 - **API:** routes validate and call services. Services hold rules and transactions. Repositories hold SQL.
-- **Web:** pages handle layout. Composables hold logic. Components show things.
-- **State:** the URL owns list state, Vue Query owns server data, including the signed-in user, VeeValidate owns the form, and Pinia owns the bulk selection. Never store the same thing twice.
+- **Web:** pages handle layout. Each feature has `api.ts` for calls, `hooks.ts` for TanStack Query and custom hooks, and its components. `components/ui/` holds base components that only take props. Two layout routes, `RequireAuth` and `GuestOnly`, decide access.
+- **State:** the URL owns list state, TanStack Query owns server data, including the signed-in user, React Hook Form owns the form, and one `useSelection` hook owns the bulk selection. Never store the same thing twice.
 
 ## Commands
 
@@ -82,8 +82,8 @@ Run from the repo root.
 | `pnpm --filter @roster/api db:seed`    | Loads 5,000 contacts, 4 tags and the two demo users. A second run adds nothing                    |
 | `pnpm dev`                             | Runs the API on `localhost:3000`                                                                  |
 | `pnpm --filter @roster/web dev`        | Runs the web app on `localhost:5173`. It must be that port, because the API's CORS allows only it |
-| `pnpm lint`                            | ESLint for TypeScript and `.vue` files                                                            |
-| `pnpm typecheck`                       | `tsc` for the API, `vue-tsc` for the web app                                                      |
+| `pnpm lint`                            | ESLint for TypeScript, plus the React Hooks rules on the web app                                  |
+| `pnpm typecheck`                       | `tsc` for the API and the web app                                                                 |
 | `pnpm test`                            | API tests against real Postgres (`roster_test`), and web tests with MSW                           |
 | `pnpm --filter @roster/web build`      | Type-checks and builds the web app into `apps/web/dist`                                           |
 
@@ -105,7 +105,7 @@ Environment: copy `.env.example` to `.env` at the root (API) and `apps/web/.env.
 - The current user comes only from the session. Never accept a user ID from the request.
 - Store only the hash of a session ID and of a password. Never log either one, or the cookie.
 - Passwords are argon2id at m = 64 MiB, t = 3, p = 1. Never `scrypt` or `bcrypt`.
-- No `GET` changes state, and `v-html` is never used.
+- No `GET` changes state, and `dangerouslySetInnerHTML` is never used.
 - The app and the API are two origins of one site. CORS allows one origin from `APP_ORIGIN`, the preflight is answered before the session check, and only `Origin` is checked, never `Referer`.
 - A 401 during an edit must not close the form or lose the draft.
 - `users` sign in and `contacts` are records. Do not mix up their emails.

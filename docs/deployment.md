@@ -8,7 +8,7 @@ Two origins of one site:
 
 | | Host | Serves |
 | --- | --- | --- |
-| Web | `app.<domain>` | the built Vue app, static files only |
+| Web | `app.<domain>` | the built React app, static files only |
 | API | `api.<domain>` | Express |
 | Database | private | Postgres 16 |
 

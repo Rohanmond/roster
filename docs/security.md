@@ -14,7 +14,7 @@ This is a take-home with real sign-in, not a production deployment. The last sec
 | Session ID read on the wire | `Secure` in production | `auth/service.ts` |
 | Another site posting as the user (CSRF) | `SameSite=Lax`, plus an `Origin` check on writes | `middleware/origin.ts` |
 | A cookie reaching an origin it was not meant for | No `Domain` attribute, and one allowed origin in CORS | `middleware/cors.ts` |
-| Script injected through a contact's name | Vue escapes text, and `v-html` is never used | the web app |
+| Script injected through a contact's name | React escapes text, and `dangerouslySetInnerHTML` is never used | the web app |
 | Script injected through a response | Content Security Policy, and `nosniff` | `middleware/security-headers.ts` |
 | SQL injection | Kysely parameterizes, and `%`, `_`, `\` are escaped in search | repositories |
 | Acting as another user | The user comes from the session row only | `middleware/session.ts` |
@@ -79,9 +79,9 @@ Development runs cross-origin too, with the app on `localhost:5173` and the API 
 
 ## XSS
 
-Vue escapes everything in `{{ }}`, so a contact named `<script>alert(1)</script>` renders as those characters. The rules exist to keep it that way:
+React escapes every value placed in JSX with `{ }`, so a contact named `<script>alert(1)</script>` renders as those characters. The rules exist to keep it that way:
 
-- **`v-html` is never used.** Not once, not for a "safe" string. It is the one way to get injected markup back.
+- **`dangerouslySetInnerHTML` is never used.** Not once, not for a "safe" string. It is the one way to get injected markup back.
 - **Data is escaped on output, never sanitized on input.** Stripping characters on the way in corrupts real names and companies: `O'Brien`, `A & B Ltd`, `Smith <smith@x.com>`.
 - **Model output is never rendered as markup.** The AI filter returns `q`, `tag`, `company`, `sort` and `dir`. They are validated with the same Zod schema as a typed filter, applied as filters, and shown as text.
 - **No `innerHTML` and no `eval`.**
@@ -115,7 +115,7 @@ Tick a box when the code is true, not when it is planned.
 - [x] The session cookie sets no `Domain` attribute. *Check:* read the `Set-Cookie` in the sign-in test. (PR 3)
 - [x] A write with no `Origin` header is rejected, and `Referer` is never read. *Check:* `grep -rn "referer\|referrer" apps/api/src` finds nothing, plus a `supertest` case. (PR 3)
 - [x] A write with a wrong `Origin` returns 403. *Check:* a `supertest` case. (PR 3)
-- [x] `v-html` appears nowhere. *Check:* `grep -rn "v-html" apps/web/src` finds nothing. (PR 8)
+- [x] `dangerouslySetInnerHTML` appears nowhere. *Check:* `grep -rn "dangerouslySetInnerHTML" apps/web/src` finds nothing. (PR 8)
 - [x] `innerHTML` and `eval` appear nowhere. *Check:* `grep -rn "innerHTML\|eval(" apps/web/src` finds nothing. (PR 8)
 - [x] Security headers are set on every response. *Check:* a `supertest` case asserting all three. (PR 1)
 - [x] `x-powered-by` is not sent. *Check:* the headers test asserts it is undefined. (PR 1)

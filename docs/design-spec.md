@@ -149,7 +149,7 @@ Build the base set first, then compose features from it.
 | --- | --- | --- |
 | `ContactsPage` | Everything below, layout only | — |
 | `ContactsToolbar` | Input, Button, Combobox | `useListQuery` (URL state, debounce) |
-| `ContactsTable`, `ContactCards` | Checkbox, Tag | `useContacts` (Vue Query) |
+| `ContactsTable`, `ContactCards` | Checkbox, Tag | `useContacts` (TanStack Query) |
 | `Pager` | Button | `useCursorHistory` |
 | `BulkTagBar` | Button, Combobox | `useSelection`, `useBulkTag` |
 | `ContactPanel` | Button, Tag, Banner | `useContact` |
@@ -160,7 +160,7 @@ Build the base set first, then compose features from it.
 | `AccountMenu` | Button, menu | `useSession` |
 | `SignInPage`, `SignUpPage` | Field, Input, Button, Banner | `useSession` |
 
-Keep page components to layout. If a component needs both fetching and more than one piece of local state, move the logic to a composable.
+Keep page components to layout. If a component needs both fetching and more than one piece of local state, move the logic to a custom hook in the feature's `hooks.ts`.
 
 ## Behaviour
 

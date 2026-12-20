@@ -29,5 +29,8 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Own SQL migration runner with checksums, tracked in `schema_migrations` | Plain SQL stays visible and the logic is easy to explain | Kysely Migrator, Prisma |
 | AI filter is a stretch goal | The core comes first | Building AI features early |
 | axios for HTTP, one instance in `api/client.ts` | One interceptor maps every failure to the API's error code, and credentials and a timeout are set once. The developer already uses it in production | `fetch` with a small wrapper |
-| Hand-written base components for now | Three small components on the tokens cost less than setting up shadcn-vue for two sign-in screens | shadcn-vue from the start |
+| Hand-written Tailwind components on the design tokens, no component library | The screens follow the Figma file and the design spec exactly, with no library styles to override, and every line of focus and Escape handling can be explained | shadcn/ui |
+| React 19 for the web app | The brief accepts any modern framework. React is the stack the developer knows in depth, so every line can be defended in review | Vue 3 |
+| React Router in declarative mode, with `RequireAuth` and `GuestOnly` layout routes | Access rules are plain components that read `useSession()`, so they are easy to read and to test with `MemoryRouter` | Data-router loaders |
+| Each feature has `api.ts` and `hooks.ts` | Calls, cache keys and hooks for one feature sit together, and a component only calls a hook | Queries written inside components |
 | API paths, query keys and route paths as constant objects | One place to change each, and a typo fails the type check | String literals at each call |

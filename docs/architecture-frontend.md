@@ -81,7 +81,7 @@ apps/web/src/
     SignInPage.tsx  SignUpPage.tsx  ContactsPage.tsx
   features/
     auth/      api.ts, hooks.ts (useSession, useSignIn, useSignUp, useSignOut),
-               returnPath.ts, SignInForm, SignUpForm, AccountMenu
+               returnPath.ts, serverErrors.ts, SignInForm, SignUpForm, AccountMenu
     contacts/  api.ts, hooks.ts, listQuery.ts (pure URL functions), mergeContact.ts,
                ContactsTable, SearchBox, FilterMenu, ContactPanel, ContactForm,
                ConflictReview, BulkTagBar
@@ -115,8 +115,8 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 - [x] `api/client.ts` is the only file that imports axios. *Check:* `grep -rln "axios" apps/web/src` names that file only. (PR 8)
 - [x] Every request sets `withCredentials: true` and goes through `VITE_API_URL`. *Check:* read `api/client.ts`; no other file builds a URL. (PR 8)
-- [ ] Query keys and fetchers live only in `hooks.ts` files. *Check:* `grep -rln "queryFn" apps/web/src` names `hooks.ts` files only. (PR 8)
-- [ ] Base components never fetch. *Check:* `grep -rln "useQuery\|useMutation" apps/web/src/components` finds nothing. (PR 8)
+- [x] Query keys and fetchers live only in `hooks.ts` files. *Check:* `grep -rln "queryFn" apps/web/src` names `hooks.ts` files only. (PR 8)
+- [x] Base components never fetch. *Check:* `grep -rln "useQuery\|useMutation" apps/web/src/components` finds nothing. (PR 8)
 - [ ] Pages hold no rules: no filtering, sorting or merging in a page. *Check:* read the files in `pages/`. (PR 9)
 - [ ] `mergeContact.ts` imports nothing from React. *Check:* `grep -n "from \"react\"" apps/web/src/features/contacts/mergeContact.ts` finds nothing. (PR 11)
 - [x] The React Hooks lint rules pass. *Check:* `pnpm lint`. (PR 8)
@@ -128,18 +128,18 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [ ] A slow response for an earlier search never replaces a newer one. *Check:* test 9. (PR 9)
 - [ ] The open edit form keeps its base contact and version through a background refetch. *Check:* a component test with a refetch mid-edit. (PR 10)
 - [ ] The bulk selection is a set of IDs in `useSelection`, and nothing else. *Check:* read it; it holds IDs only. (PR 12)
-- [ ] The signed-in user comes from TanStack Query, not a context or a prop chain. *Check:* `grep -rn "useSession" apps/web/src` shows every reader calling it. (PR 8)
+- [x] The signed-in user comes from TanStack Query, not a context or a prop chain. *Check:* `grep -rn "useSession" apps/web/src` shows every reader calling it. (PR 8)
 
 ### Accounts
 
-- [ ] A signed-out user reaches sign-in, then the page they asked for. An outside address is ignored. *Check:* test 14. (PR 8)
+- [x] A signed-out user reaches sign-in, then the page they asked for. An outside address is ignored. *Check:* test 14. (PR 8)
 - [ ] A 401 on save keeps the draft and the form open. *Check:* test 15. (PR 10)
-- [ ] No password or session ID is ever kept outside the form, or put in the URL or a log. *Check:* read `features/auth/`. (PR 8)
+- [x] No password or session ID is ever kept outside the form, or put in the URL or a log. *Check:* read `features/auth/`. (PR 8)
 
 ### Form and errors
 
 - [ ] An invalid email and a 409 both land on the email field. *Check:* test 11. (PR 10)
-- [ ] The app branches on error codes from `packages/shared`, never on message text. *Check:* `grep -rn "message ===\|message.includes" apps/web/src` finds nothing. (PR 8)
+- [x] The app branches on error codes from `packages/shared`, never on message text. *Check:* `grep -rn "message ===\|message.includes" apps/web/src` finds nothing. (PR 8)
 - [ ] A 412 shows only contested fields, then saves with the new version. *Check:* tests 4 and 5. (PR 11)
 
 ### Looks

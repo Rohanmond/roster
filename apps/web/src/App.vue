@@ -1,5 +1,14 @@
+<script setup lang="ts">
+import { useRoute } from "vue-router";
+import AppShell from "@/components/AppShell.vue";
+
+const route = useRoute();
+</script>
+
 <template>
-  <main class="p-4">
-    <p class="font-serif text-3xl">Roster</p>
-  </main>
+  <!-- Sign-in and sign-up stand alone. Every other page sits in the shell. -->
+  <RouterView v-if="route.meta.public" />
+  <AppShell v-else>
+    <RouterView />
+  </AppShell>
 </template>

@@ -1,5 +1,5 @@
 import { hash, verify } from "@node-rs/argon2";
-import type { Pool } from "pg";
+import type { Db } from "../../db/connection.js";
 import {
   ErrorCode,
   type CurrentUser,
@@ -41,7 +41,7 @@ const toCurrentUser = (row: {
 });
 
 export async function signUp(
-  pool: Pool,
+  db: Db,
   input: SignUpInput,
 ): Promise<SignedIn> {
   const passwordHash = await hash(input.password, ARGON2);
@@ -50,7 +50,7 @@ export async function signUp(
   try {
     // No "is this email free?" query first: two requests can both pass that check.
     // The unique index on lower(email) is the only thing that can decide.
-    row = await insertUser(pool, {
+    row = await insertUser(db, {
       accountId: ACCOUNT_ID,
       name: input.name,
       email: input.email,
@@ -70,15 +70,15 @@ export async function signUp(
   }
 
   const sessionId = newSessionId();
-  const expiresAt = await insertSession(pool, sessionId, row.id);
+  const expiresAt = await insertSession(db, sessionId, row.id);
   return { user: toCurrentUser(row), sessionId, expiresAt };
 }
 
 export async function signIn(
-  pool: Pool,
+  db: Db,
   input: SignInInput,
 ): Promise<SignedIn> {
-  const row = await findUserByEmail(pool, input.email);
+  const row = await findUserByEmail(db, input.email);
   const ok = await verify(
     row?.password_hash ?? DUMMY_HASH,
     input.password,
@@ -94,13 +94,13 @@ export async function signIn(
   }
 
   const sessionId = newSessionId();
-  const expiresAt = await insertSession(pool, sessionId, row.id);
+  const expiresAt = await insertSession(db, sessionId, row.id);
   return { user: toCurrentUser(row), sessionId, expiresAt };
 }
 
 export async function signOut(
-  pool: Pool,
+  db: Db,
   sessionId: string | undefined,
 ): Promise<void> {
-  if (sessionId) await deleteSession(pool, sessionId);
+  if (sessionId) await deleteSession(db, sessionId);
 }

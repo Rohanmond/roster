@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser";
 import { randomUUID } from "node:crypto";
 import { pinoHttp } from "pino-http";
 import type { Pool } from "pg";
+import { createDb } from "./db/connection.js";
 import { ErrorCode } from "@roster/shared";
 import { AppError } from "./errors.js";
 import { authRoutes } from "./modules/auth/routes.js";
@@ -30,6 +31,7 @@ export const requestLogger = pinoHttp({
 
 /** The order is the behaviour. See docs/architecture-backend.md. */
 export function buildApp(pool: Pool): Express {
+  const db = createDb(pool);
   const app = express();
   app.disable("x-powered-by");
 
@@ -39,13 +41,13 @@ export function buildApp(pool: Pool): Express {
   app.use(express.json()); // 4. parse body
   app.use(cookieParser()); //    and cookies
   app.use(originCheck); // 5. refuse a write from another origin
-  app.use(sessionGuard(pool)); // 6. load the user, or 401
+  app.use(sessionGuard(db)); // 6. load the user, or 401
 
   app.get("/api/healthz", (_req, res) => {
     res.json({ status: "ok" });
   });
-  app.use("/api/auth", authRoutes(pool));
-  app.use("/api/contacts", contactRoutes(pool));
+  app.use("/api/auth", authRoutes(db));
+  app.use("/api/contacts", contactRoutes(db));
 
   // Unknown routes answer in the same shape as everything else.
   app.use((_req, _res, next) => {

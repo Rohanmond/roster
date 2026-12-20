@@ -25,7 +25,7 @@ afterAll(async () => {
 describe("the migration runner", () => {
   it("creates the tables and records the version, then does nothing on a second run", async () => {
     const first = await migrate(pool, MIGRATIONS);
-    expect(first).toEqual(["0001"]);
+    expect(first).toEqual(["0001", "0002"]);
 
     const { rows: tables } = await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables

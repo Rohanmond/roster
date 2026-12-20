@@ -157,7 +157,7 @@ CREATE TABLE contact_activity (
   contact_id uuid NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
   type       text NOT NULL CHECK (type IN ('CONTACT_UPDATED', 'TAG_ADDED', 'TAG_REMOVED')),
   payload    jsonb NOT NULL,
-  version    integer,
+  contact_version integer,
   actor_id   uuid NOT NULL REFERENCES users(id),
   created_at timestamptz(3) NOT NULL DEFAULT now()
 );
@@ -174,7 +174,7 @@ CREATE TABLE schema_migrations (
 - **`users` are people who sign in, and `contacts` are the records they edit.** Their emails are separate and follow separate rules.
 - **Blank is `NULL`.** The API trims every field and turns an empty optional field into `NULL`. A unique index allows any number of `NULL` emails.
 - **`version` and `updated_at` move together**, on field edits only. Tagging is a separate event, so a colleague adding a tag never causes a conflict.
-- **`contact_activity.version`** is the contact’s version after a field edit. It lets the API list everything that changed since a given version.
+- **`contact_activity.contact_version`** is the contact’s version after a field edit. It lets the API list everything that changed since a given version.
 - **`schema_migrations` records which SQL files have run.** `version` is the file prefix (`0001`), and `checksum` is the SHA-256 of the file. The runner takes an advisory lock, skips applied versions, and runs each new file and its row in one transaction. If an applied file was edited, it stops with an error. The fix is a new migration, never an edit.
 - **Payloads** are `{"changes": {"company": {"from": "Acme", "to": "Acme Corp"}}}` for edits and `{"tagId": "…", "tagName": "VIP"}` for tags.
 
@@ -331,7 +331,7 @@ Each test is written first, in the PR that builds its feature. Never cut tests 1
 | 13 | Protected API | Contact routes return 401 without a session, and a cookie stops working after sign-out | API |
 | 14 | Return address | A signed-out user goes to sign-in, then back to the page they asked for. An outside address is ignored | Component |
 | 15 | Session ends mid-edit | A 401 on save keeps the draft and asks the user to sign in again | Component |
-| 16 | Migrations run once | A run on an empty database creates the tables and records `0001`, and a second run applies nothing | API |
+| 16 | Migrations run once | A run on an empty database creates the tables and records each file (`0001`, `0002`), and a second run applies nothing | API |
 | 17 | Migrations are not edited | Changing an applied file makes the runner stop with a checksum error | API |
 
 CI runs ESLint (Vue, accessibility and Vue Query rules), `vue-tsc` and all tests on every push.

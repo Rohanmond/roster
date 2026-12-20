@@ -68,7 +68,7 @@ export async function addTagToContact(
         contactId,
         type: ActivityType.TAG_ADDED,
         payload: { tagId: tag.id, tagName: tag.name },
-        version: null,
+        contactVersion: null,
         actorId: user.id,
       });
     }
@@ -95,7 +95,7 @@ export async function removeTagFromContact(
         contactId,
         type: ActivityType.TAG_REMOVED,
         payload: { tagId: tag.id, tagName: tag.name },
-        version: null,
+        contactVersion: null,
         actorId: user.id,
       });
     }

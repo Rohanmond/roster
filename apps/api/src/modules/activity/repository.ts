@@ -11,7 +11,7 @@ export interface NewActivity {
   contactId: string;
   type: ActivityType;
   payload: unknown;
-  version: number | null;
+  contactVersion: number | null;
   actorId: string;
 }
 
@@ -27,7 +27,7 @@ export async function insertActivity(
       contact_id: entry.contactId,
       type: entry.type,
       payload: JSON.stringify(entry.payload),
-      version: entry.version,
+      contact_version: entry.contactVersion,
       actor_id: entry.actorId,
     })
     .execute();
@@ -79,7 +79,7 @@ export async function listActivity(
       "a.id",
       "a.type",
       "a.payload",
-      "a.version",
+      "a.contact_version",
       "a.created_at",
       "u.id as actor_id",
       "u.name as actor_name",
@@ -97,7 +97,7 @@ export async function listActivity(
     id: String(row.id),
     type: row.type,
     payload: row.payload as ActivityItem["payload"],
-    version: row.version,
+    contactVersion: row.contact_version,
     actor: { id: row.actor_id, name: row.actor_name },
     createdAt: row.created_at.toISOString(),
   }));
@@ -129,7 +129,7 @@ export async function fieldChangesSince(
     JOIN users u ON u.id = a.actor_id
     CROSS JOIN LATERAL jsonb_each(a.payload->'changes') AS ch
     WHERE a.account_id = ${input.accountId} AND a.contact_id = ${input.contactId}
-       AND a.type = ${ActivityType.CONTACT_UPDATED} AND a.version > ${input.version}
+       AND a.type = ${ActivityType.CONTACT_UPDATED} AND a.contact_version > ${input.version}
     ORDER BY a.id, ch.key
   `.execute(db);
 

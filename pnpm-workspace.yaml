@@ -3,6 +3,10 @@ packages:
   - "packages/*"
 
 # pnpm blocks dependency build scripts unless they are allowed here.
-# esbuild (via Vite, via Vitest) needs its own to link its platform binary.
 allowBuilds:
+  # esbuild (via Vite, via Vitest) needs its own to link its platform binary.
   esbuild: true
+  # msw's script copies a browser worker we do not use (tests run in Node).
+  msw: false
+  # vue-demi's script picks Vue 2 or 3, and its default is already Vue 3.
+  vue-demi: false

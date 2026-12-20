@@ -1,6 +1,5 @@
 import type { ColumnType, Generated } from "kysely";
-
-type ActivityType = "CONTACT_UPDATED" | "TAG_ADDED" | "TAG_REMOVED";
+import type { ActivityType } from "@roster/shared";
 
 /**
  * The tables as Kysely sees them, matching migrations/0001_init.sql. This is what

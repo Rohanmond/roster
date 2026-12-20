@@ -1,0 +1,108 @@
+import { sql } from "kysely";
+import type { TagRef } from "@roster/shared";
+import type { Db } from "../../db/connection.js";
+
+export async function listTags(db: Db, accountId: string): Promise<TagRef[]> {
+  return db
+    .selectFrom("tags")
+    .select(["id", "name"])
+    .where("account_id", "=", accountId)
+    .orderBy(sql`lower(name)`)
+    .execute();
+}
+
+export async function findTagById(
+  db: Db,
+  accountId: string,
+  id: string,
+): Promise<TagRef | null> {
+  const tag = await db
+    .selectFrom("tags")
+    .select(["id", "name"])
+    .where("id", "=", id)
+    .where("account_id", "=", accountId)
+    .executeTakeFirst();
+  return tag ?? null;
+}
+
+/**
+ * The tag with this name in any letter case, created if it does not exist.
+ * The unique index on lower(name) decides, so two people creating "VIP" and
+ * "vip" at the same moment end up with one tag.
+ */
+export async function findOrCreateTag(
+  db: Db,
+  accountId: string,
+  name: string,
+): Promise<TagRef> {
+  const inserted = await db
+    .insertInto("tags")
+    .values({ account_id: accountId, name })
+    .onConflict((oc) => oc.expression(sql`account_id, lower(name)`).doNothing())
+    .returning(["id", "name"])
+    .executeTakeFirst();
+  if (inserted) return inserted;
+
+  return db
+    .selectFrom("tags")
+    .select(["id", "name"])
+    .where("account_id", "=", accountId)
+    .where((eb) =>
+      eb(eb.fn("lower", ["name"]), "=", eb.fn("lower", [eb.val(name)])),
+    )
+    .executeTakeFirstOrThrow();
+}
+
+/** True when the tag was added, false when the contact already had it. */
+export async function attachTag(
+  db: Db,
+  contactId: string,
+  tagId: string,
+): Promise<boolean> {
+  const result = await db
+    .insertInto("contact_tags")
+    .values({ contact_id: contactId, tag_id: tagId })
+    .onConflict((oc) => oc.doNothing())
+    .executeTakeFirst();
+  return result.numInsertedOrUpdatedRows === 1n;
+}
+
+/** True when the tag was removed, false when the contact did not have it. */
+export async function detachTag(
+  db: Db,
+  contactId: string,
+  tagId: string,
+): Promise<boolean> {
+  const result = await db
+    .deleteFrom("contact_tags")
+    .where("contact_id", "=", contactId)
+    .where("tag_id", "=", tagId)
+    .executeTakeFirst();
+  return result.numDeletedRows === 1n;
+}
+
+/**
+ * Tags every contact in `contactIds` that belongs to the account.
+ * `found` counts the contacts that exist; `added` lists the ones that were not
+ * already tagged. Running it twice adds N, then 0.
+ */
+export async function attachTagMany(
+  db: Db,
+  input: { accountId: string; contactIds: string[]; tagId: string },
+): Promise<{ found: number; added: string[] }> {
+  const found = await db
+    .selectFrom("contacts")
+    .select("id")
+    .where("account_id", "=", input.accountId)
+    .where("id", "in", input.contactIds)
+    .execute();
+  if (found.length === 0) return { found: 0, added: [] };
+
+  const added = await db
+    .insertInto("contact_tags")
+    .values(found.map((c) => ({ contact_id: c.id, tag_id: input.tagId })))
+    .onConflict((oc) => oc.doNothing())
+    .returning("contact_id")
+    .execute();
+  return { found: found.length, added: added.map((row) => row.contact_id) };
+}

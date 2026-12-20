@@ -9,6 +9,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
       code: error.code,
       message: error.message,
       ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
+      ...error.details,
       requestId: req.id,
     });
     return;

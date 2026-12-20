@@ -1,5 +1,11 @@
 import { sql, type RawBuilder } from "kysely";
-import type { ContactListItem, TagRef } from "@roster/shared";
+import type {
+  ContactDetail,
+  ContactField,
+  ContactListItem,
+  TagRef,
+  UpdateContactInput,
+} from "@roster/shared";
 import type { Db } from "../../db/connection.js";
 import type { CursorKey } from "./cursor.js";
 
@@ -170,4 +176,126 @@ export async function countContacts(
     FROM (SELECT 1 FROM ${from} WHERE ${where} LIMIT ${cap}) capped
   `.execute(db);
   return rows[0]?.n ?? 0;
+}
+
+export async function findContactById(
+  db: Db,
+  accountId: string,
+  id: string,
+): Promise<ContactDetail | null> {
+  const row = await db
+    .selectFrom("contacts as c")
+    .select([
+      "c.id",
+      "c.first_name",
+      "c.last_name",
+      "c.email",
+      "c.phone",
+      "c.company",
+      "c.version",
+      "c.created_at",
+      "c.updated_at",
+      "c.sort_name",
+      TAGS_JSON.as("tags"),
+    ])
+    .where("c.id", "=", id)
+    .where("c.account_id", "=", accountId)
+    .executeTakeFirst();
+  return row ? toItem(row) : null;
+}
+
+export async function contactExists(
+  db: Db,
+  accountId: string,
+  id: string,
+): Promise<boolean> {
+  const row = await db
+    .selectFrom("contacts")
+    .select("id")
+    .where("id", "=", id)
+    .where("account_id", "=", accountId)
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+const COLUMN: Record<ContactField, string> = {
+  firstName: "first_name",
+  lastName: "last_name",
+  email: "email",
+  phone: "phone",
+  company: "company",
+};
+
+export type FieldValues = Record<ContactField, string | null>;
+
+interface UpdatedRow {
+  version: number;
+  first_name: string;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+}
+
+/**
+ * Writes the given fields, but only if the version still matches and at least one
+ * value really changes. The version check is inside the statement, so two saves
+ * with the same version cannot both succeed: the second waits for the first's row
+ * lock, then finds the version has moved and updates nothing.
+ *
+ * Returns the values from before the update and the new version, or null when no
+ * row was updated. The caller works out why.
+ */
+export async function updateContactFields(
+  db: Db,
+  input: {
+    accountId: string;
+    id: string;
+    version: number;
+    fields: UpdateContactInput;
+  },
+): Promise<{ before: FieldValues; version: number } | null> {
+  const names = (Object.keys(COLUMN) as ContactField[]).filter(
+    (field) => input.fields[field] !== undefined,
+  );
+  if (names.length === 0) return null;
+
+  // Column names come from COLUMN above, never from the request.
+  const sets = names.map(
+    (field) => sql`${sql.raw(COLUMN[field])} = ${input.fields[field]}::text`,
+  );
+  const differs = names.map(
+    (field) =>
+      sql`c.${sql.raw(COLUMN[field])} IS DISTINCT FROM ${input.fields[field]}::text`,
+  );
+
+  // `old` reads and locks the row only if the version matches. The UPDATE then
+  // returns the old values beside the new version, for the activity record.
+  const { rows } = await sql<UpdatedRow>`
+    WITH old AS (
+      SELECT id, first_name, last_name, email, phone, company
+      FROM contacts
+      WHERE id = ${input.id} AND account_id = ${input.accountId}
+        AND version = ${input.version}
+      FOR UPDATE
+    )
+    UPDATE contacts c
+    SET ${sql.join(sets)}, version = c.version + 1, updated_at = now()
+    FROM old
+    WHERE c.id = old.id AND (${sql.join(differs, sql` OR `)})
+    RETURNING c.version, old.first_name, old.last_name, old.email, old.phone, old.company
+  `.execute(db);
+
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    version: row.version,
+    before: {
+      firstName: row.first_name,
+      lastName: row.last_name,
+      email: row.email,
+      phone: row.phone,
+      company: row.company,
+    },
+  };
 }

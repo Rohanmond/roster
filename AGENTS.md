@@ -21,19 +21,19 @@ The developer makes these changes. Give them the exact text and commands.
 
 ## Where things are
 
-| File | Holds | Wins on |
-| --- | --- | --- |
-| `docs/prd.md` | Scope, requirements, data model, API, conflict rules, tests | Behaviour |
-| `docs/design-spec.md` | Layout rules, tokens, components, wording | Wording and tokens |
-| `docs/architecture-backend.md` | API layers, request pipeline, file map, and a checklist | Backend structure |
-| `docs/architecture-frontend.md` | Web layers, state ownership, file map, and a checklist | Frontend structure |
-| `docs/database.md` | Indexes, paging and search plans, transactions, migrations, and a checklist | Query and index design |
-| `docs/security.md` | Threat model, defenses, and a checklist | Security |
-| `docs/deployment.md` | Topology, environment variables, and the Lightsail steps | Deployment |
-| `docs/design/` | Screenshots of every key screen | Looks |
-| `docs/decisions.md` | Settled decisions and why | Do not reopen these without asking |
-| `docs/plan.md` | Pull requests, progress, next step. **Local only, git-ignored** | Order of work |
-| `docs/ai-log.md` | AI suggestions changed or rejected | |
+| File                            | Holds                                                                       | Wins on                            |
+| ------------------------------- | --------------------------------------------------------------------------- | ---------------------------------- |
+| `docs/prd.md`                   | Scope, requirements, data model, API, conflict rules, tests                 | Behaviour                          |
+| `docs/design-spec.md`           | Layout rules, tokens, components, wording                                   | Wording and tokens                 |
+| `docs/architecture-backend.md`  | API layers, request pipeline, file map, and a checklist                     | Backend structure                  |
+| `docs/architecture-frontend.md` | Web layers, state ownership, file map, and a checklist                      | Frontend structure                 |
+| `docs/database.md`              | Indexes, paging and search plans, transactions, migrations, and a checklist | Query and index design             |
+| `docs/security.md`              | Threat model, defenses, and a checklist                                     | Security                           |
+| `docs/deployment.md`            | Topology, environment variables, and the Lightsail steps                    | Deployment                         |
+| `docs/design/`                  | Screenshots of every key screen                                             | Looks                              |
+| `docs/decisions.md`             | Settled decisions and why                                                   | Do not reopen these without asking |
+| `docs/plan.md`                  | Pull requests, progress, next step. **Local only, git-ignored**             | Order of work                      |
+| `docs/ai-log.md`                | AI suggestions changed or rejected                                          |                                    |
 
 The Figma source is https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107. The screenshots are enough if you cannot open it. If two files disagree, fix the wrong one in the same commit.
 
@@ -50,7 +50,7 @@ Each PR follows the same steps:
 2. **Red:** give the test first. The developer runs it and sees it fail for the right reason.
 3. **Green:** give the code one file at a time, with its path, and explain what each part does.
 4. **Check:** the developer runs the tests, lint and type-check. Fix what fails.
-5. **Ship:** commit, push, merge, then ask 3 or 4 interview questions about the work.
+5. **Ship:** update the docs in the same PR (tick the checklist boxes this PR made true, add AI-log rows, list new commands, fix any doc the code now contradicts), then commit, push, merge, and ask 3 or 4 interview questions about the work. A PR without its doc updates is not done.
 
 Test behaviour first. Config and styling do not need their own tests.
 
@@ -72,7 +72,22 @@ packages/shared  Zod schemas, types and error codes used by both
 
 ## Commands
 
-There is no code yet. PR 1 creates the commands. Add each one here as soon as it works, and do not guess at commands that are not listed.
+Run from the repo root.
+
+| Command                                | Does                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `pnpm install`                         | Installs every workspace                                                                          |
+| `pnpm db:up` / `pnpm db:down`          | Starts or stops Postgres 16 in Docker, on port 5433                                               |
+| `pnpm --filter @roster/api db:migrate` | Applies new SQL migrations to the dev database                                                    |
+| `pnpm --filter @roster/api db:seed`    | Loads 5,000 contacts, 4 tags and the two demo users. A second run adds nothing                    |
+| `pnpm dev`                             | Runs the API on `localhost:3000`                                                                  |
+| `pnpm --filter @roster/web dev`        | Runs the web app on `localhost:5173`. It must be that port, because the API's CORS allows only it |
+| `pnpm lint`                            | ESLint for TypeScript and `.vue` files                                                            |
+| `pnpm typecheck`                       | `tsc` for the API, `vue-tsc` for the web app                                                      |
+| `pnpm test`                            | API tests against real Postgres (`roster_test`), and web tests with MSW                           |
+| `pnpm --filter @roster/web build`      | Type-checks and builds the web app into `apps/web/dist`                                           |
+
+Environment: copy `.env.example` to `.env` at the root (API) and `apps/web/.env.example` to `apps/web/.env` (web).
 
 ## Rules that are easy to break
 

@@ -1,8 +1,15 @@
-import type { Pool, PoolClient } from "pg";
+import { sql, type RawBuilder } from "kysely";
 import type { ContactListItem, TagRef } from "@roster/shared";
+import type { Db } from "../../db/connection.js";
 import type { CursorKey } from "./cursor.js";
 
-type Db = Pool | PoolClient;
+/*
+ * The list query needs Postgres features Kysely's builder has no words for (row
+ * comparison for keyset paging, MATERIALIZED CTEs), so it uses Kysely's `sql`
+ * template. Every `${value}` in it is sent as a parameter. Only `sql.raw` pastes
+ * text, and it is used for fixed words chosen in this file, never for anything
+ * from a request.
+ */
 
 export interface ListFilters {
   accountId: string;
@@ -35,47 +42,69 @@ interface ContactRow {
   tags: TagRef[];
 }
 
+/** A contact's tags as a JSON array, sorted by name. `[]` when it has none. */
+const TAGS_JSON = sql<TagRef[]>`(
+  SELECT coalesce(
+           json_agg(json_build_object('id', t.id, 'name', t.name) ORDER BY t.name),
+           '[]'::json)
+  FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
+  WHERE ct.contact_id = c.id
+)`;
+
+const CONTACT_COLUMNS = sql`c.id, c.first_name, c.last_name, c.email, c.phone, c.company,
+  c.version, c.created_at, c.updated_at, c.sort_name, ${TAGS_JSON} AS tags`;
+
+/** Snake case in, camel case out. Nothing above this file sees a column name. */
+function toItem(row: ContactRow): ContactListItem {
+  return {
+    id: row.id,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    email: row.email,
+    phone: row.phone,
+    company: row.company,
+    tags: row.tags,
+    version: row.version,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
+  };
+}
+
 interface FilterSql {
   /** CTEs the filter needs. They go first in the WITH list. */
-  ctes: string[];
-  from: string;
-  where: string;
+  ctes: RawBuilder<unknown>[];
+  from: RawBuilder<unknown>;
+  where: RawBuilder<unknown>;
 }
 
 /**
- * Builds the filter part of the query. Every value is a parameter; nothing typed
- * is pasted into SQL. `$1` is always the account.
+ * The filter part of the list and count queries.
  *
  * The tag filter finds tagged contacts first, in a MATERIALIZED CTE, so it reads
  * `contact_tags_tag_idx`. Written as EXISTS or a plain join, the planner walks the
  * sort index and probes contact_tags once per contact instead (docs/database.md).
  */
-function filterSql(filters: ListFilters, params: unknown[]): FilterSql {
-  params.push(filters.accountId);
-  const ctes: string[] = [];
-  let from = "contacts c";
-  const where = ["c.account_id = $1"];
+function filterSql(filters: ListFilters): FilterSql {
+  const ctes: RawBuilder<unknown>[] = [];
+  let from = sql`contacts c`;
+  const where = [sql`c.account_id = ${filters.accountId}`];
 
   if (filters.tags.length > 0) {
-    params.push(filters.tags);
-    ctes.push(
-      `tagged AS MATERIALIZED (
-         SELECT DISTINCT ct.contact_id
-         FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
-         WHERE t.account_id = $1 AND lower(t.name) = ANY($${params.length}::text[])
-       )`,
-    );
-    from = "contacts c JOIN tagged ON tagged.contact_id = c.id";
+    ctes.push(sql`tagged AS MATERIALIZED (
+      SELECT DISTINCT ct.contact_id
+      FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
+      WHERE t.account_id = ${filters.accountId}
+        AND lower(t.name) = ANY(${filters.tags}::text[])
+    )`);
+    from = sql`contacts c JOIN tagged ON tagged.contact_id = c.id`;
   }
   if (filters.pattern) {
-    params.push(filters.pattern);
-    where.push(`c.search_text LIKE $${params.length} ESCAPE '\\'`);
+    where.push(sql`c.search_text LIKE ${filters.pattern} ESCAPE '\\'`);
   }
   if (filters.company) {
-    params.push(filters.company);
-    where.push(`lower(c.company) = $${params.length}`);
+    where.push(sql`lower(c.company) = ${filters.company}`);
   }
-  return { ctes, from, where: where.join(" AND ") };
+  return { ctes, from, where: sql.join(where, sql` AND `) };
 }
 
 /**
@@ -84,74 +113,47 @@ function filterSql(filters: ListFilters, params: unknown[]): FilterSql {
  * Name sort with a search finds matches first, then sorts and limits: the trigram
  * index and the name index cannot both be used at once. Everything else is a plain
  * keyset query that walks its sort index and stops early. Either way the LIMIT
- * applies to ids before tags are joined.
+ * applies to ids before tags are fetched.
  */
 export async function findContactPage(
   db: Db,
   filters: ListFilters,
   order: ListOrder,
 ): Promise<{ item: ContactListItem; sortName: string }[]> {
-  const params: unknown[] = [];
-  const { ctes, from, where } = filterSql(filters, params);
+  const { ctes, from, where } = filterSql(filters);
 
-  const key = order.sort === "name" ? "c.sort_name" : "c.created_at";
-  const dir = order.dir === "asc" ? "ASC" : "DESC";
-  const op = order.dir === "asc" ? ">" : "<";
+  const key = sql.raw(order.sort === "name" ? "c.sort_name" : "c.created_at");
+  const dir = sql.raw(order.dir === "asc" ? "ASC" : "DESC");
+  const op = sql.raw(order.dir === "asc" ? ">" : "<");
 
-  let keyset = "";
-  if (order.after) {
-    params.push(order.after.value, order.after.id);
-    const cast = order.sort === "created" ? "::timestamptz" : "";
-    keyset = `AND (${key}, c.id) ${op} ($${params.length - 1}${cast}, $${params.length}::uuid)`;
-  }
-
-  params.push(order.limit);
-  const limit = `$${params.length}`;
+  const keyset = order.after
+    ? order.sort === "created"
+      ? sql`AND (${key}, c.id) ${op} (${order.after.value}::timestamptz, ${order.after.id}::uuid)`
+      : sql`AND (${key}, c.id) ${op} (${order.after.value}, ${order.after.id}::uuid)`
+    : sql``;
 
   const page =
     order.sort === "name" && filters.pattern
-      ? `matches AS MATERIALIZED (
-           SELECT c.id, c.sort_name FROM ${from} WHERE ${where} ${keyset}
-         ),
-         page AS (
-           SELECT c.id FROM matches c ORDER BY c.sort_name ${dir}, c.id ${dir} LIMIT ${limit}
-         )`
-      : `page AS (
-           SELECT c.id FROM ${from} WHERE ${where} ${keyset}
-           ORDER BY ${key} ${dir}, c.id ${dir} LIMIT ${limit}
-         )`;
+      ? sql`matches AS MATERIALIZED (
+              SELECT c.id, c.sort_name FROM ${from} WHERE ${where} ${keyset}
+            ),
+            page AS (
+              SELECT c.id FROM matches c
+              ORDER BY c.sort_name ${dir}, c.id ${dir} LIMIT ${order.limit}
+            )`
+      : sql`page AS (
+              SELECT c.id FROM ${from} WHERE ${where} ${keyset}
+              ORDER BY ${key} ${dir}, c.id ${dir} LIMIT ${order.limit}
+            )`;
 
-  const { rows } = await db.query<ContactRow>(
-    `WITH ${[...ctes, page].join(",\n")}
-     SELECT c.id, c.first_name, c.last_name, c.email, c.phone, c.company,
-            c.version, c.created_at, c.updated_at, c.sort_name, tg.tags
-     FROM page JOIN contacts c USING (id)
-     LEFT JOIN LATERAL (
-       SELECT coalesce(
-                json_agg(json_build_object('id', t.id, 'name', t.name) ORDER BY t.name),
-                '[]'::json) AS tags
-       FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
-       WHERE ct.contact_id = c.id
-     ) tg ON true
-     ORDER BY ${key} ${dir}, c.id ${dir}`,
-    params,
-  );
+  const { rows } = await sql<ContactRow>`
+    WITH ${sql.join([...ctes, page])}
+    SELECT ${CONTACT_COLUMNS}
+    FROM page JOIN contacts c USING (id)
+    ORDER BY ${key} ${dir}, c.id ${dir}
+  `.execute(db);
 
-  return rows.map((row) => ({
-    sortName: row.sort_name,
-    item: {
-      id: row.id,
-      firstName: row.first_name,
-      lastName: row.last_name,
-      email: row.email,
-      phone: row.phone,
-      company: row.company,
-      tags: row.tags,
-      version: row.version,
-      createdAt: row.created_at.toISOString(),
-      updatedAt: row.updated_at.toISOString(),
-    },
-  }));
+  return rows.map((row) => ({ sortName: row.sort_name, item: toItem(row) }));
 }
 
 /** Counts matches, but stops at `cap`. Counting 1M rows for a "1,000+" label is waste. */
@@ -160,15 +162,12 @@ export async function countContacts(
   filters: ListFilters,
   cap: number,
 ): Promise<number> {
-  const params: unknown[] = [];
-  const { ctes, from, where } = filterSql(filters, params);
-  params.push(cap);
-  const withList = ctes.length > 0 ? `WITH ${ctes.join(",\n")}` : "";
-  const { rows } = await db.query<{ n: number }>(
-    `${withList}
-     SELECT count(*)::int AS n
-     FROM (SELECT 1 FROM ${from} WHERE ${where} LIMIT $${params.length}) capped`,
-    params,
-  );
+  const { ctes, from, where } = filterSql(filters);
+  const withList = ctes.length > 0 ? sql`WITH ${sql.join(ctes)}` : sql``;
+  const { rows } = await sql<{ n: number }>`
+    ${withList}
+    SELECT count(*)::int AS n
+    FROM (SELECT 1 FROM ${from} WHERE ${where} LIMIT ${cap}) capped
+  `.execute(db);
   return rows[0]?.n ?? 0;
 }

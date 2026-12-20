@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Db } from "../../db/connection.js";
 import type { ContactListPage, ListContactsQuery } from "@roster/shared";
 import { decodeCursor, encodeCursor, filterHash } from "./cursor.js";
 import {
@@ -12,7 +12,7 @@ import { toSearchPattern } from "./search.js";
 const COUNT_CAP = 1000;
 
 export async function listContacts(
-  pool: Pool,
+  db: Db,
   accountId: string,
   query: ListContactsQuery,
 ): Promise<ContactListPage> {
@@ -38,13 +38,13 @@ export async function listContacts(
     : undefined;
 
   const [rows, total] = await Promise.all([
-    findContactPage(pool, filters, {
+    findContactPage(db, filters, {
       sort: query.sort,
       dir: query.dir,
       after,
       limit: query.limit + 1,
     }),
-    countContacts(pool, filters, COUNT_CAP + 1),
+    countContacts(db, filters, COUNT_CAP + 1),
   ]);
 
   const hasMore = rows.length > query.limit;

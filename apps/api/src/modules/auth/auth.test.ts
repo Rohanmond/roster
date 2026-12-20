@@ -112,6 +112,28 @@ describe("signing up", () => {
     expect(res.body.code).toBe("VALIDATION_FAILED");
     expect(res.body.fieldErrors.password).toBeTruthy();
   });
+  it("accepts exactly 10 characters and refuses 9, as the PRD says", async () => {
+    const nine = await request(app())
+      .post("/api/auth/sign-up")
+      .set("Origin", APP_ORIGIN)
+      .send({
+        name: "New Person",
+        email: "nine@roster.app",
+        password: "123456789",
+      });
+    expect(nine.status).toBe(400);
+    expect(nine.body.fieldErrors.password).toBe("Use at least 10 characters");
+
+    const ten = await request(app())
+      .post("/api/auth/sign-up")
+      .set("Origin", APP_ORIGIN)
+      .send({
+        name: "New Person",
+        email: "ten@roster.app",
+        password: "1234567890",
+      });
+    expect(ten.status).toBe(201);
+  });
 });
 
 describe("the session guard", () => {

@@ -2,11 +2,18 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 import express from "express";
 import { buildApp, requestLogger } from "./app.js";
-import { errorHandler } from "./plugins/error-handler.js";
+import { errorHandler } from "./middleware/error-handler.js";
+import { Pool } from "pg";
+
+const pool = new Pool({
+  connectionString:
+    process.env["TEST_DATABASE_URL"] ??
+    "postgres://roster:roster@localhost:5433/roster_test",
+});
 
 describe("GET /api/healthz", () => {
   it("answers 200 with a status of ok", async () => {
-    const response = await request(buildApp()).get("/api/healthz");
+    const response = await request(buildApp(pool)).get("/api/healthz");
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: "ok" });
@@ -15,7 +22,7 @@ describe("GET /api/healthz", () => {
 
 describe("every response", () => {
   it("carries the security headers and a request id", async () => {
-    const response = await request(buildApp()).get("/api/healthz");
+    const response = await request(buildApp(pool)).get("/api/healthz");
 
     expect(response.headers["x-content-type-options"]).toBe("nosniff");
     expect(response.headers["referrer-policy"]).toBe("same-origin");

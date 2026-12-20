@@ -12,15 +12,15 @@ This is a take-home with real sign-in, not a production deployment. The last sec
 | Stolen database, sessions replayed | Only the SHA-256 of the session ID is stored | `sessions.id_hash` |
 | Session ID read by page scripts | `HttpOnly` cookie | `auth/service.ts` |
 | Session ID read on the wire | `Secure` in production | `auth/service.ts` |
-| Another site posting as the user (CSRF) | `SameSite=Lax`, plus an `Origin` check on writes | `plugins/origin.ts` |
-| A cookie reaching an origin it was not meant for | No `Domain` attribute, and one allowed origin in CORS | `plugins/cors.ts` |
+| Another site posting as the user (CSRF) | `SameSite=Lax`, plus an `Origin` check on writes | `middleware/origin.ts` |
+| A cookie reaching an origin it was not meant for | No `Domain` attribute, and one allowed origin in CORS | `middleware/cors.ts` |
 | Script injected through a contact's name | Vue escapes text, and `v-html` is never used | the web app |
-| Script injected through a response | Content Security Policy, and `nosniff` | `plugins/security-headers.ts` |
+| Script injected through a response | Content Security Policy, and `nosniff` | `middleware/security-headers.ts` |
 | SQL injection | Kysely parameterizes, and `%`, `_`, `\` are escaped in search | repositories |
-| Acting as another user | The user comes from the session row only | `plugins/session.ts` |
+| Acting as another user | The user comes from the session row only | `middleware/session.ts` |
 | Learning which emails exist | The same hashing work and the same 401 either way | `auth/service.ts` |
 | Secrets in logs or in the repo | `pino` redacts, and `.env` is never committed | `app.ts`, `.gitignore` |
-| Internals leaked in an error | 500 returns a generic message and a request ID | `plugins/error-handler.ts` |
+| Internals leaked in an error | 500 returns a generic message and a request ID | `middleware/error-handler.ts` |
 
 ## Passwords
 
@@ -86,7 +86,7 @@ Vue escapes everything in `{{ }}`, so a contact named `<script>alert(1)</script>
 - **Model output is never rendered as markup.** The AI filter returns `q`, `tag`, `company`, `sort` and `dir`. They are validated with the same Zod schema as a typed filter, applied as filters, and shown as text.
 - **No `innerHTML` and no `eval`.**
 
-`plugins/security-headers.ts` is about ten lines and needs no dependency:
+`middleware/security-headers.ts` is about ten lines and needs no dependency:
 
 | Header | Value |
 | --- | --- |

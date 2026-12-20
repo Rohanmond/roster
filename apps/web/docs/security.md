@@ -1,0 +1,141 @@
+# Security
+
+What this app defends against, how, and where each defense lives. `docs/prd.md` owns behaviour and the two architecture files own structure. This file owns the threat model and points at them.
+
+This is a take-home with real sign-in, not a production deployment. The last section names what is deliberately missing.
+
+## Threats and defenses
+
+| Threat | Defense | Where it lives |
+| --- | --- | --- |
+| Stolen database, passwords cracked offline | argon2id, memory-hard, per-user salt | `auth/service.ts` |
+| Stolen database, sessions replayed | Only the SHA-256 of the session ID is stored | `sessions.id_hash` |
+| Session ID read by page scripts | `HttpOnly` cookie | `auth/service.ts` |
+| Session ID read on the wire | `Secure` in production | `auth/service.ts` |
+| Another site posting as the user (CSRF) | `SameSite=Lax`, plus an `Origin` check on writes | `middleware/origin.ts` |
+| A cookie reaching an origin it was not meant for | No `Domain` attribute, and one allowed origin in CORS | `middleware/cors.ts` |
+| Script injected through a contact's name | React escapes text, and `dangerouslySetInnerHTML` is never used | the web app |
+| Script injected through a response | Content Security Policy, and `nosniff` | `middleware/security-headers.ts` |
+| SQL injection | Kysely parameterizes, and `%`, `_`, `\` are escaped in search | repositories |
+| Acting as another user | The user comes from the session row only | `middleware/session.ts` |
+| Learning which emails exist | The same hashing work and the same 401 either way | `auth/service.ts` |
+| Secrets in logs or in the repo | `pino` redacts cookies, `Set-Cookie` and bad-JSON bodies, logs paths without the query string, and `.env` is never committed | `middleware/request-logger.ts`, `.gitignore` |
+| Internals leaked in an error | 500 returns a generic message and a request ID | `middleware/error-handler.ts` |
+
+## Passwords
+
+argon2id through `@node-rs/argon2`, with **m = 64 MiB, t = 3, p = 1**. That is above the OWASP minimum of 19 MiB and t = 2, and it measures about 80 ms per hash on two cores, which a sign-in can afford.
+
+The package ships prebuilt binaries for macOS arm64 and Linux x64, so there is no `node-gyp` build in CI. It is the one dependency added for this.
+
+The stored value is a PHC string:
+
+```
+$argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>
+```
+
+The salt and the parameters live inside it, so `password_hash` needs no second column, and the cost can be raised later while old hashes still verify. A hash below the current cost is replaced on the user's next sign-in.
+
+## Sessions and CSRF
+
+`SameSite=Lax` and the `Origin` check are two layers against the same attack, and neither depends on a token:
+
+- **`SameSite=Lax`** means the browser sends the cookie on a top-level navigation and withholds it from a cross-site `POST`. An attacker's form submitted from their page arrives with no cookie and gets a 401.
+- **The `Origin` check** catches what `SameSite` misses: an old browser, or a request shaped to look same-site. A write whose `Origin` is not ours gets 403.
+
+Three rules follow, and all three are easy to break later:
+
+- **No `GET` ever changes state.** `Lax` does send the cookie on a top-level `GET`, so a state-changing `GET` would be reachable from a link in an email. Every write is `POST`, `PATCH` or `DELETE`.
+- **`Origin` is checked, `Referer` is never used as a fallback.** `Referrer-Policy: same-origin` strips `Referer` from every cross-origin request, so the usual "fall back to `Referer`" pattern would silently pass everything. A write with no `Origin` header is rejected.
+- **The cookie carries no `Domain` attribute,** so it stays host-only to the API. A `Domain=.roster.dev` cookie would be sent to every subdomain, including any future one.
+
+A CSRF token would be a third layer. With `Lax` plus the `Origin` check it is not needed here, because the app and the API are the same **site** even when they are different origins. The next section explains why that distinction is the one that matters.
+
+## Same site, two origins
+
+The app and the API are deployed as `app.roster.dev` and `api.roster.dev`. That is **cross-origin** but **same-site**, and the two words mean different things:
+
+| | Origin | Site |
+| --- | --- | --- |
+| Defined by | scheme, host and port | the registrable domain |
+| `app.roster.dev` vs `api.roster.dev` | different | **same** |
+| `roster-app.com` vs `roster-api.com` | different | different |
+
+`SameSite=Lax` is about the second column. Across subdomains of one domain the cookie is still sent, so `Lax` keeps working and keeps protecting. Two separate registrable domains would force `SameSite=None; Secure`, which makes the cookie a third-party cookie: Safari blocks those by default and Firefox partitions them, so sign-in would silently fail for some browsers. That is why this app uses two subdomains rather than two domains.
+
+Being cross-origin means CORS is on, with exactly one allowed origin:
+
+| Header | Value |
+| --- | --- |
+| `Access-Control-Allow-Origin` | the app's exact origin, from `APP_ORIGIN`. Never `*`, which is illegal with credentials |
+| `Access-Control-Allow-Credentials` | `true` |
+| `Access-Control-Allow-Methods` | `GET, POST, PATCH, DELETE, OPTIONS` |
+| `Access-Control-Allow-Headers` | `Content-Type, If-Match` |
+| `Access-Control-Max-Age` | `600`, so preflights are not repeated for every edit |
+
+`If-Match` is not a CORS-safelisted request header, so **every save sends an `OPTIONS` preflight first**. A preflight carries no cookie, so the `OPTIONS` handler has to answer before the session check or every save would fail with a 401. The pipeline order in `docs/architecture-backend.md` puts it there.
+
+Development runs cross-origin too, with the app on `localhost:5173` and the API on `localhost:3000`. A different port does not change the site, so `Lax` behaves exactly as it will in production, and a CORS mistake shows up locally instead of only after a deploy.
+
+## XSS
+
+React escapes every value placed in JSX with `{ }`, so a contact named `<script>alert(1)</script>` renders as those characters. The rules exist to keep it that way:
+
+- **`dangerouslySetInnerHTML` is never used.** Not once, not for a "safe" string. It is the one way to get injected markup back.
+- **Data is escaped on output, never sanitized on input.** Stripping characters on the way in corrupts real names and companies: `O'Brien`, `A & B Ltd`, `Smith <smith@x.com>`.
+- **Model output is never rendered as markup.** The AI filter returns `q`, `tag`, `company`, `sort` and `dir`. They are validated with the same Zod schema as a typed filter, applied as filters, and shown as text.
+- **No `innerHTML` and no `eval`.**
+
+`middleware/security-headers.ts` is about ten lines and needs no dependency:
+
+| Header | Value |
+| --- | --- |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' <the API's origin>; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `same-origin` |
+
+The built web app has no inline script, so that policy needs no `unsafe-inline`. Vite's dev server does inject inline script for hot reload, so the policy is enforced in production only.
+
+There are two header sets, because the app and the API are served by different things. The app's response carries the CSP above, with `connect-src` naming the API. The API's own responses carry `nosniff` and `Referrer-Policy` and a minimal `default-src 'none'`, since nothing it returns is ever rendered as a page.
+
+## Checklist
+
+Tick a box when the code is true, not when it is planned.
+
+- [x] Passwords are argon2id at m = 64 MiB, t = 3, p = 1. *Check:* read `auth/service.ts`. (PR 3)
+- [x] No plain password is logged, returned or stored. *Check:* `grep -rn "password" apps/api/src` shows only hashing and validation. (PR 3)
+- [x] An unknown email and a wrong password take the same work and return the same 401. *Check:* test 12. (PR 3)
+- [x] The session cookie is `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` in production. *Check:* read the `Set-Cookie` in the sign-in test. (PR 3)
+- [x] Only the session ID's hash reaches the database. *Check:* `sessions` has `id_hash` and no plain column. (PR 2)
+- [x] The log holds no session id, password or search term: the cookie, `Set-Cookie`, the authorization header and bad-JSON bodies are redacted, and paths are logged without the query string. *Check:* the three log tests in `review.test.ts`. (PR 1, again after review)
+- [x] No route that changes state answers `GET`. *Check:* `grep -rn "router.get" apps/api/src/modules` lists reads only. (PR 4, again PR 7)
+- [x] `Access-Control-Allow-Origin` is one exact origin read from `APP_ORIGIN`, never `*`. *Check:* `grep -rn "Allow-Origin" apps/api/src` shows no literal `*`. (PR 3)
+- [x] An `OPTIONS` preflight is answered before the session check, and a preflight with no cookie gets 204. *Check:* a `supertest` case. (PR 3)
+- [ ] A request from an origin that is not `APP_ORIGIN` gets no CORS headers back. *Check:* a `supertest` case. (PR 3)
+- [x] The session cookie sets no `Domain` attribute. *Check:* read the `Set-Cookie` in the sign-in test. (PR 3)
+- [x] A write with no `Origin` header is rejected, and `Referer` is never read. *Check:* `grep -rn "referer\|referrer" apps/api/src` finds nothing, plus a `supertest` case. (PR 3)
+- [x] A write with a wrong `Origin` returns 403. *Check:* a `supertest` case. (PR 3)
+- [x] `dangerouslySetInnerHTML` appears nowhere. *Check:* `grep -rn "dangerouslySetInnerHTML" apps/web/src` finds nothing. (PR 8)
+- [x] `innerHTML` and `eval` appear nowhere. *Check:* `grep -rn "innerHTML\|eval(" apps/web/src` finds nothing. (PR 8)
+- [x] Security headers are set on every response. *Check:* a `supertest` case asserting all three. (PR 1)
+- [x] `x-powered-by` is not sent. *Check:* the headers test asserts it is undefined. (PR 1)
+- [x] No raw SQL interpolates a value. *Check:* `grep -rn "sql.raw\|\${" apps/api/src/modules/*/repository.ts` finds no user input. (PR 4)
+- [x] `%`, `_` and `\` are literal in search. *Check:* test 8. (PR 5)
+- [x] No user ID is read from a body, query or parameter. *Check:* `grep -rn "userId" apps/api/src/modules` shows only session-derived values. (PR 3)
+- [x] A 500 returns a generic message plus a request ID, and never a stack. *Check:* the error-handler test. (PR 1)
+- [x] No `.env` file and no secret is committed. *Check:* `git log --all --name-only | grep -c "\.env$"` is 0. (every PR)
+
+## Deliberately not here
+
+Named so a reviewer does not have to guess whether they were forgotten:
+
+| Missing | What production would do |
+| --- | --- |
+| Rate limiting | A per-IP and per-email limit on sign-in and sign-up, with a lockout after repeated failures |
+| Password reset and email verification | A signed single-use token sent by email, and an unverified state until it is used |
+| Breached-password check | Reject passwords found in a public breach list, by range query |
+| Multi-factor sign-in | TOTP, or a passkey |
+| Audit of reads | `contact_activity` records changes only, not who viewed what |
+| Rotating session IDs | A new ID periodically during a long session, not only at sign-in |
+
+Password strength today is a minimum length only, which is what the brief needs. The brief does not ask for any of the rows above, and `docs/prd.md` lists the first two as out of scope.

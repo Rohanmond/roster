@@ -1,0 +1,36 @@
+# Settled decisions
+
+These are decided. Do not reopen one without asking, and update this table if one changes.
+
+| Decision | Why | Instead of |
+| --- | --- | --- |
+| PostgreSQL 16 with `pg_trgm` | Case-insensitive unique email, substring search and same-transaction activity, all in one database | SQLite, MongoDB |
+| Express 5 | Widely known and easy to explain. Routes stay thin, so the rules do not depend on it | Fastify, NestJS |
+| Kysely and plain SQL migrations | The SQL stays visible and easy to explain | A full ORM |
+| Cursor paging on `(sort value, id)` | Stays correct and fast on large tables | `OFFSET` |
+| Count capped at 1,001, shown as "1,000+" | An exact count gets slow as matches grow | `COUNT(*)` on every request |
+| `timestamptz(3)` | JavaScript dates keep milliseconds. With microseconds, paging reached 50 of 5,000 rows seeded in one transaction | Plain `timestamptz` |
+| Integer `version` with `If-Match` | The check is atomic inside the `UPDATE` | Comparing `updated_at` |
+| 412 for a stale save, 409 for a duplicate email | The UI can tell the two apart | One status for both |
+| Field-by-field merge | Nobody loses work, and people choose only where both changed a field | Reload and lose the draft |
+| Tags save at once and never bump the version | A colleague adding a tag should not cause a conflict | Tags inside the edit form |
+| Contact email is optional, and unique when present | The brief says so | Required email |
+| Real accounts: sign up, sign in, sign out | Validators will test concurrent edits by signing in as different users | An "Acting as" switch with no sign-in |
+| Everyone joins one shared workspace | Two new users must be able to edit the same contact | A workspace for each user |
+| Session in Postgres, ID in an `HttpOnly` cookie | Signing out really ends the session, and page scripts cannot read the ID | A JWT in `localStorage` |
+| argon2id for passwords, through `@node-rs/argon2` | The OWASP first choice, and the package ships prebuilt binaries so CI needs no compiler | Node's own `scrypt`, `bcrypt` |
+| Two subdomains of one domain, not two separate domains | `SameSite` is about site, so the cookie keeps working. Two registrable domains would need `SameSite=None`, which Safari blocks as a third-party cookie | One origin behind a reverse proxy, two separate domains |
+| `SameSite=Lax` and an `Origin` check, with no CSRF token | Two layers that need no token, and the app is same-origin | A synchronizer or double-submit token |
+| Security headers written by hand | Ten lines, no dependency, and every value can be explained | `helmet` |
+| Company filter is a typed exact match | Two filters meet the brief | Suggestions with their own endpoint, until time allows |
+| Test first, one small PR per feature | Each step is checked and easy to explain | Writing tests at the end |
+| `account_id` on business tables, one fixed value | The schema is ready for many accounts | Adding it later |
+| Sidebar with quick views | Every item leads somewhere real | Top bar with tabs |
+| Own SQL migration runner with checksums, tracked in `schema_migrations` | Plain SQL stays visible and the logic is easy to explain | Kysely Migrator, Prisma |
+| AI filter is a stretch goal | The core comes first | Building AI features early |
+| axios for HTTP, one instance in `api/client.ts` | One interceptor maps every failure to the API's error code, and credentials and a timeout are set once. The developer already uses it in production | `fetch` with a small wrapper |
+| Hand-written Tailwind components on the design tokens, no component library | The screens follow the Figma file and the design spec exactly, with no library styles to override, and every line of focus and Escape handling can be explained | shadcn/ui |
+| API paths, query keys and route paths as constant objects | One place to change each, and a typo fails the type check | String literals at each call |
+| React 19 for the web app | The brief accepts any modern framework. React is the stack the developer knows in depth, so every line can be defended in review | Vue 3 |
+| React Router loaders check the session before a page renders | A signed-out visitor never sees the shell flash, and the check sits in one place | A guard component with `useEffect` |
+| One `queryOptions` per query, shared by loaders and components | The route loader and `useSession` read the same cache entry, and key, fetcher and `staleTime` are written once. The list will prefetch the same way | A key and fetcher written at each call |

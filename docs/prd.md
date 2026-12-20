@@ -174,7 +174,7 @@ CREATE TABLE schema_migrations (
 - **`users` are people who sign in, and `contacts` are the records they edit.** Their emails are separate and follow separate rules.
 - **Blank is `NULL`.** The API trims every field and turns an empty optional field into `NULL`. A unique index allows any number of `NULL` emails.
 - **`version` and `updated_at` move together**, on field edits only. Tagging is a separate event, so a colleague adding a tag never causes a conflict.
-- **`contact_activity.version`** is the contact’s version after a field edit. It lets the API list everything that changed since a given version.
+- **`contact_activity.contact_version`** is the contact’s version after a field edit. It lets the API list everything that changed since a given version.
 - **`schema_migrations` records which SQL files have run.** `version` is the file prefix (`0001`), and `checksum` is the SHA-256 of the file. The runner takes an advisory lock, skips applied versions, and runs each new file and its row in one transaction. If an applied file was edited, it stops with an error. The fix is a new migration, never an edit.
 - **Payloads** are `{"changes": {"company": {"from": "Acme", "to": "Acme Corp"}}}` for edits and `{"tagId": "…", "tagName": "VIP"}` for tags.
 

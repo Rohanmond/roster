@@ -73,7 +73,7 @@ describe("PATCH /api/contacts/:id", () => {
     expect(res.body).toMatchObject({
       company: "Acme Corp",
       phone: null,
-      version: 2,
+      contactVersion: 2,
     });
 
     const activity = (await agent.get(`/api/contacts/${id}/activity`))
@@ -81,7 +81,7 @@ describe("PATCH /api/contacts/:id", () => {
     expect(activity.items).toHaveLength(1);
     expect(activity.items[0]).toMatchObject({
       type: "CONTACT_UPDATED",
-      version: 2,
+      contactVersion: 2,
       actor: { name: "Rohan Mondal" },
       // phone was already null, so only company really changed
       payload: { changes: { company: { from: "Acme", to: "Acme Corp" } } },
@@ -108,7 +108,7 @@ describe("PATCH /api/contacts/:id", () => {
     expect(body.current).toMatchObject({
       company: "Globex",
       phone: null,
-      version: 2,
+      contactVersion: 2,
     });
     expect(body.changes).toEqual([
       {
@@ -242,13 +242,13 @@ describe("GET /api/contacts/:id/activity", () => {
     const first = (await agent.get(`/api/contacts/${id}/activity`))
       .body as ActivityPage;
     expect(first.items).toHaveLength(20);
-    expect(first.items[0]!.version).toBe(23);
+    expect(first.items[0]!.contactVersion).toBe(23);
     expect(first.nextCursor).toBeTruthy();
 
     const second = (
       await agent.get(`/api/contacts/${id}/activity?cursor=${first.nextCursor}`)
     ).body as ActivityPage;
-    expect(second.items.map((i) => i.version)).toEqual([3, 2]);
+    expect(second.items.map((i) => i.contactVersion)).toEqual([3, 2]);
     expect(second.nextCursor).toBeNull();
   });
 });

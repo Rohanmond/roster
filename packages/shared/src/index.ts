@@ -227,7 +227,7 @@ export interface ActivityItem {
       }
     | { tagId: string; tagName: string };
   /** The contact's version after a field edit. Null for tag changes. */
-  version: number | null;
+  contactVersion: number | null;
   actor: Actor;
   createdAt: string;
 }

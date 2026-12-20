@@ -59,7 +59,8 @@ export interface ContactActivityTable {
   type: ActivityType;
   /** jsonb: read back as an object, written as a JSON string. */
   payload: ColumnType<unknown, string, string>;
-  version: number | null;
+  /** The contact's version after a field edit. Null for tag changes. */
+  contact_version: number | null;
   actor_id: string;
   created_at: Generated<Date>;
 }

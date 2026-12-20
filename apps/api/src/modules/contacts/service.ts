@@ -145,7 +145,7 @@ export async function updateContact(
         contactId: id,
         type: ActivityType.CONTACT_UPDATED,
         payload: { changes },
-        version: result.version,
+        contactVersion: result.version,
         actorId: user.id,
       });
       return findContactById(trx, user.accountId, id);

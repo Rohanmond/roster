@@ -297,8 +297,9 @@ A pnpm monorepo: `apps/web`, `apps/api` and `packages/shared`, which holds the Z
 | Forms | VeeValidate with `@vee-validate/zod` | 4.15 |
 | Server state | TanStack Vue Query | 5 |
 | Routing | vue-router | 4.6 |
+| HTTP client | axios, one instance in `api/client.ts` | ^1.22 |
 | UI state | Pinia, for bulk selection only | Latest |
-| Components | Tailwind v4 and shadcn-vue, restyled through tokens | Latest |
+| Components | Tailwind v4 with hand-written base components on the tokens. shadcn-vue waits until a screen needs a dialog or menu it would save time on | Tailwind 4 |
 | Backend | Node and Express | Node 22, Express 5 |
 | Request logs | `pino-http`, which also gives each request its ID | Latest |
 | Sessions | `cookie-parser`, with Node’s own `crypto` for hashing | Latest |

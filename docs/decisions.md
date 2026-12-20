@@ -28,3 +28,6 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Sidebar with quick views | Every item leads somewhere real | Top bar with tabs |
 | Own SQL migration runner with checksums, tracked in `schema_migrations` | Plain SQL stays visible and the logic is easy to explain | Kysely Migrator, Prisma |
 | AI filter is a stretch goal | The core comes first | Building AI features early |
+| axios for HTTP, one instance in `api/client.ts` | One interceptor maps every failure to the API's error code, and credentials and a timeout are set once. The developer already uses it in production | `fetch` with a small wrapper |
+| Hand-written base components for now | Three small components on the tokens cost less than setting up shadcn-vue for two sign-in screens | shadcn-vue from the start |
+| API paths, query keys and route paths as constant objects | One place to change each, and a typo fails the type check | String literals at each call |

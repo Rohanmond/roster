@@ -1,7 +1,7 @@
 import { ErrorCode, signInSchema, signUpSchema } from "@roster/shared";
 import { toTypedSchema } from "@vee-validate/zod";
 import { useForm } from "vee-validate";
-import { ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { RequestError } from "@/api/client";
 import { safeReturnPath } from "./returnPath";
@@ -16,6 +16,9 @@ const lazyThenEager = (state: { errors: string[] }) => ({
   validateOnBlur: true,
   validateOnModelUpdate: state.errors.length > 0,
 });
+
+/** The design spec's wording for a taken email. */
+const EMAIL_TAKEN_TEXT = "An account with this email already exists.";
 
 /** After either form succeeds: back to the page the user asked for, if it is safe. */
 function useGoBack() {
@@ -87,14 +90,18 @@ export function useSignUpForm() {
 
   const signUp = useSignUp();
   const goBack = useGoBack();
-  /** True when the email belongs to an account, so the form can offer "Sign in". */
-  const emailTaken = ref(false);
+  /**
+   * The email the API answered EMAIL_TAKEN for. "Taken" is derived from the
+   * error code and the current value, never from the message text: once the
+   * user types a different email, the "Sign in" link goes away on its own.
+   */
+  const takenEmail = ref<string | null>(null);
+  const emailTaken = computed(
+    () => takenEmail.value !== null && takenEmail.value === email.value,
+  );
   const failed = ref(false);
-  // A new email is a new question, so drop the "already exists" link.
-  watch(email, () => (emailTaken.value = false));
 
   const submit = handleSubmit(async (values) => {
-    emailTaken.value = false;
     failed.value = false;
     try {
       await signUp.mutateAsync(values);
@@ -102,8 +109,8 @@ export function useSignUpForm() {
     } catch (error) {
       if (!(error instanceof RequestError)) throw error;
       if (error.code === ErrorCode.EMAIL_TAKEN) {
-        emailTaken.value = true;
-        setFieldError("email", "An account with this email already exists.");
+        takenEmail.value = email.value ?? null; // as typed, before any trimming
+        setFieldError("email", EMAIL_TAKEN_TEXT);
       } else if (error.code === ErrorCode.VALIDATION_FAILED) {
         setErrors(error.fieldErrors);
       } else {

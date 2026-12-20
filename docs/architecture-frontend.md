@@ -66,10 +66,11 @@ Consequences worth knowing:
 
 ```
 apps/web/src/
-  main.tsx           creates the QueryClient, renders the providers and App
+  main.tsx           renders the providers (TanStack Query, BrowserRouter) and App
   App.tsx            the route table
   routePaths.ts      every route path, as constants
   styles.css         Tailwind and the design tokens
+  lib/queryClient.ts one QueryClient factory, shared by main.tsx and the tests
   api/
     client.ts        axios instance: base URL, credentials, timeout, RequestError
     paths.ts         every API path, as constants
@@ -112,13 +113,13 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 ### Layering
 
-- [ ] `api/client.ts` is the only file that imports axios. *Check:* `grep -rln "axios" apps/web/src` names that file only. (PR 8)
-- [ ] Every request sets `withCredentials: true` and goes through `VITE_API_URL`. *Check:* read `api/client.ts`; no other file builds a URL. (PR 8)
+- [x] `api/client.ts` is the only file that imports axios. *Check:* `grep -rln "axios" apps/web/src` names that file only. (PR 8)
+- [x] Every request sets `withCredentials: true` and goes through `VITE_API_URL`. *Check:* read `api/client.ts`; no other file builds a URL. (PR 8)
 - [ ] Query keys and fetchers live only in `hooks.ts` files. *Check:* `grep -rln "queryFn" apps/web/src` names `hooks.ts` files only. (PR 8)
 - [ ] Base components never fetch. *Check:* `grep -rln "useQuery\|useMutation" apps/web/src/components` finds nothing. (PR 8)
 - [ ] Pages hold no rules: no filtering, sorting or merging in a page. *Check:* read the files in `pages/`. (PR 9)
 - [ ] `mergeContact.ts` imports nothing from React. *Check:* `grep -n "from \"react\"" apps/web/src/features/contacts/mergeContact.ts` finds nothing. (PR 11)
-- [ ] The React Hooks lint rules pass. *Check:* `pnpm lint`. (PR 8)
+- [x] The React Hooks lint rules pass. *Check:* `pnpm lint`. (PR 8)
 
 ### State
 
@@ -143,7 +144,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 ### Looks
 
-- [ ] No raw hex or ad-hoc pixel value in a component. *Check:* `grep -rn "#[0-9a-fA-F]\{6\}" apps/web/src --include='*.tsx'` finds nothing. Token values live only in `styles.css`. (PR 8)
+- [x] No raw hex or ad-hoc pixel value in a component. *Check:* `grep -rn "#[0-9a-fA-F]\{6\}" apps/web/src --include='*.tsx'` finds nothing. Token values live only in `styles.css`. (PR 8)
 - [ ] Visible words match the design spec's copy table. *Check:* read the table against the screens. (PR 9, again PR 13)
 - [ ] Every screen is usable by keyboard, with a visible focus ring. *Check:* tab through each one. (PR 13)
 - [ ] Every screen holds together at 360 px. *Check:* resize the browser. (PR 13)

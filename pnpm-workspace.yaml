@@ -8,5 +8,3 @@ allowBuilds:
   esbuild: true
   # msw's script copies a browser worker we do not use (tests run in Node).
   msw: false
-  # vue-demi's script picks Vue 2 or 3, and its default is already Vue 3.
-  vue-demi: false

@@ -43,3 +43,64 @@ export interface CurrentUser {
   name: string;
   email: string;
 }
+
+/* ---------- Contacts list ---------- */
+
+/** `?tag=VIP` arrives as a string and `?tag=VIP&tag=Lead` as an array. Both become an array. */
+const oneOrMany = z.preprocess(
+  (value) =>
+    value === undefined ? [] : Array.isArray(value) ? value : [value],
+  z.array(trimmed.min(1).max(60)).max(20, "Pick at most 20 tags"),
+);
+
+/** A blank optional query param means "not set". */
+const optionalText = (max: number) =>
+  trimmed
+    .max(max)
+    .optional()
+    .transform((value) => (value ? value : undefined));
+
+export const listContactsQuerySchema = z
+  .object({
+    q: optionalText(100).refine(
+      (value) => value === undefined || value.length >= 2,
+      "Type at least 2 characters",
+    ),
+    tag: oneOrMany,
+    company: optionalText(200),
+    sort: z.enum(["created", "name"]).default("created"),
+    dir: z.enum(["asc", "desc"]).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    cursor: z.string().max(500).optional(),
+  })
+  // Newest first and A–Z are the natural defaults for each sort.
+  .transform((query) => ({
+    ...query,
+    dir: query.dir ?? (query.sort === "created" ? "desc" : "asc"),
+  }));
+
+export type ListContactsQuery = z.infer<typeof listContactsQuerySchema>;
+
+export interface TagRef {
+  id: string;
+  name: string;
+}
+
+export interface ContactListItem {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  tags: TagRef[];
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContactListPage {
+  items: ContactListItem[];
+  nextCursor: string | null;
+  total: { value: number; capped: boolean };
+}

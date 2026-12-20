@@ -11,6 +11,7 @@ import { errorHandler } from "./middleware/error-handler.js";
 import { originCheck } from "./middleware/origin.js";
 import { securityHeaders } from "./middleware/security-headers.js";
 import { sessionGuard } from "./middleware/session.js";
+import { contactRoutes } from "./modules/contacts/routes.js";
 
 /** Gives every request an id, echoes it to the client, and keeps secrets out of the log. */
 export const requestLogger = pinoHttp({
@@ -44,6 +45,7 @@ export function buildApp(pool: Pool): Express {
     res.json({ status: "ok" });
   });
   app.use("/api/auth", authRoutes(pool));
+  app.use("/api/contacts", contactRoutes(pool));
 
   // Unknown routes answer in the same shape as everything else.
   app.use((_req, _res, next) => {

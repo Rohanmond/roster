@@ -23,7 +23,7 @@ erDiagram
 | `tags` | The label list | 4 |
 | `contact_tags` | Which contact has which tag | varies with the seed |
 | `contact_activity` | What changed, who did it, when | 0, then one row per change |
-| `schema_migrations` | Which SQL files have run | 1 |
+| `schema_migrations` | Which SQL files have run | 2 |
 
 `contact_tags` is a join table because a contact has many tags and a tag is on many contacts. Its primary key is both columns together, so the same pair cannot be inserted twice. That is what makes bulk tagging idempotent: `ON CONFLICT DO NOTHING` returns the count that was actually new, which is test 6's "N, then 0".
 
@@ -138,6 +138,7 @@ These are the intended plans. PR 5 confirms them with `EXPLAIN ANALYZE` rather t
 - **The version check is inside the `UPDATE`**, not a `SELECT` before it: `WHERE id = $1 AND account_id = $2 AND version = $3`. Zero rows updated means someone else saved first, which is 412. A check-then-write would let two requests both pass the check. Test 1.
 - **A save that changes nothing writes nothing.** No `UPDATE`, no activity row, and the version does not move.
 - **Tag changes do not touch `version` or `updated_at`.** A colleague adding a tag must never cause an edit conflict.
+- **Each edit's activity row stores `contact_version`**, the contact version that edit produced. A 412 lists the edits whose `contact_version` is greater than the client's. Tag rows store `NULL`, as they produce no version.
 - **Bulk tagging** is one transaction: `INSERT … ON CONFLICT DO NOTHING`, then one activity row per contact that actually changed.
 
 ## Migrations
@@ -163,7 +164,7 @@ Tick a box when the code is true, not when it is planned.
 - [x] Every timestamp column is `timestamptz(3)`. *Check:* `grep -c "timestamptz(3)" apps/api/migrations/0001_init.sql` equals the number of `timestamptz` occurrences. (PR 2)
 - [x] `sort_name` and `search_text` are `STORED`, and the API never writes them. *Check:* read `0001_init.sql` and the contacts repository. (PR 2)
 - [x] All nine named indexes in the table above exist. *Check:* `\di` in `psql`, counting the named ones rather than the primary keys it also lists. (PR 2)
-- [x] The migration runner records `0001`, and a second run applies nothing. *Check:* tests 16 and 17. (PR 2)
+- [x] The migration runner records each file (`0001`, `0002`), and a second run applies nothing. *Check:* tests 16 and 17. (PR 2)
 - [x] The seed creates exactly four tags and two users. *Check:* count them after running it. (PR 2)
 - [x] Both list queries use their index with no sort step. *Check:* `EXPLAIN ANALYZE` shows an index scan and no `Sort` node. (PR 4)
 - [x] Paging 200 rows inserted in one transaction has no gaps and no repeats, in both sorts. *Check:* test 3. (PR 4)

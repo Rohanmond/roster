@@ -157,7 +157,7 @@ CREATE TABLE contact_activity (
   contact_id uuid NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
   type       text NOT NULL CHECK (type IN ('CONTACT_UPDATED', 'TAG_ADDED', 'TAG_REMOVED')),
   payload    jsonb NOT NULL,
-  version    integer,
+  contact_version integer,
   actor_id   uuid NOT NULL REFERENCES users(id),
   created_at timestamptz(3) NOT NULL DEFAULT now()
 );
@@ -331,7 +331,7 @@ Each test is written first, in the PR that builds its feature. Never cut tests 1
 | 13 | Protected API | Contact routes return 401 without a session, and a cookie stops working after sign-out | API |
 | 14 | Return address | A signed-out user goes to sign-in, then back to the page they asked for. An outside address is ignored | Component |
 | 15 | Session ends mid-edit | A 401 on save keeps the draft and asks the user to sign in again | Component |
-| 16 | Migrations run once | A run on an empty database creates the tables and records `0001`, and a second run applies nothing | API |
+| 16 | Migrations run once | A run on an empty database creates the tables and records each file (`0001`, `0002`), and a second run applies nothing | API |
 | 17 | Migrations are not edited | Changing an applied file makes the runner stop with a checksum error | API |
 
 CI runs ESLint (Vue, accessibility and Vue Query rules), `vue-tsc` and all tests on every push.

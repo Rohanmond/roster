@@ -73,7 +73,7 @@ describe("PATCH /api/contacts/:id", () => {
     expect(res.body).toMatchObject({
       company: "Acme Corp",
       phone: null,
-      contactVersion: 2,
+      version: 2,
     });
 
     const activity = (await agent.get(`/api/contacts/${id}/activity`))
@@ -108,7 +108,7 @@ describe("PATCH /api/contacts/:id", () => {
     expect(body.current).toMatchObject({
       company: "Globex",
       phone: null,
-      contactVersion: 2,
+      version: 2,
     });
     expect(body.changes).toEqual([
       {

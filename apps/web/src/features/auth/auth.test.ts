@@ -1,7 +1,7 @@
 import type { CurrentUser } from "@roster/shared";
 import { screen, waitFor, within } from "@testing-library/vue";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { API, server } from "@/test/server";
 import { renderApp } from "@/test/renderApp";
@@ -129,6 +129,20 @@ describe("signing in", () => {
     expect(screen.getByText("Enter your password")).toBeInTheDocument();
     expect(signInCalls).toBe(0);
   });
+  it("locks the fields and the button while the request runs", async () => {
+    server.use(
+      http.post(`${API}${ApiPath.auth.signIn}`, async () => {
+        await delay("infinite"); // never answers, so the form stays pending
+        return HttpResponse.json(rohan);
+      }),
+    );
+    await renderApp("/sign-in");
+    await signInAs(rohan.email, "correct-horse");
+
+    await waitFor(() => expect(screen.getByLabelText("Email")).toBeDisabled());
+    expect(screen.getByLabelText("Password")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+  });
 });
 
 describe("signing up", () => {
@@ -155,7 +169,7 @@ describe("signing up", () => {
   });
 
   it("puts a taken email on the email field, with a way to sign in", async () => {
-    await renderApp("/sign-up");
+    await renderApp("/sign-up?redirect=%2Fcontacts%3Ftag%3DVIP");
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Name"), "Rohan");
     await user.type(screen.getByLabelText("Email"), "ROHAN@roster.dev");
@@ -172,9 +186,18 @@ describe("signing up", () => {
     expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
       /An account with this email already exists/,
     );
+    // The link keeps ?redirect, so signing in still returns to the VIP list.
     expect(
       within(message).getByRole("link", { name: "Sign in" }),
-    ).toHaveAttribute("href", "/sign-in");
+    ).toHaveAttribute("href", "/sign-in?redirect=/contacts?tag=VIP");
+
+    // A different email is a new question: the message and its link go.
+    await user.type(screen.getByLabelText("Email"), "x");
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/An account with this email already exists/),
+      ).not.toBeInTheDocument(),
+    );
   });
 });
 

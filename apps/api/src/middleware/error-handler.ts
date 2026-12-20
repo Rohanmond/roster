@@ -15,6 +15,17 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     return;
   }
 
+  // express.json() could not parse the body. That is the client's mistake, so
+  // 400, and the raw body (which may hold a password) is never logged.
+  if ((error as { type?: string }).type === "entity.parse.failed") {
+    res.status(400).json({
+      code: ErrorCode.VALIDATION_FAILED,
+      message: "The request body is not valid JSON.",
+      requestId: req.id,
+    });
+    return;
+  }
+
   req.log?.error({ err: error }, "request failed");
   res.status(500).json({
     code: ErrorCode.INTERNAL,

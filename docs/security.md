@@ -19,7 +19,7 @@ This is a take-home with real sign-in, not a production deployment. The last sec
 | SQL injection | Kysely parameterizes, and `%`, `_`, `\` are escaped in search | repositories |
 | Acting as another user | The user comes from the session row only | `middleware/session.ts` |
 | Learning which emails exist | The same hashing work and the same 401 either way | `auth/service.ts` |
-| Secrets in logs or in the repo | `pino` redacts, and `.env` is never committed | `app.ts`, `.gitignore` |
+| Secrets in logs or in the repo | `pino` redacts cookies, `Set-Cookie` and bad-JSON bodies, logs paths without the query string, and `.env` is never committed | `middleware/request-logger.ts`, `.gitignore` |
 | Internals leaked in an error | 500 returns a generic message and a request ID | `middleware/error-handler.ts` |
 
 ## Passwords
@@ -107,7 +107,7 @@ Tick a box when the code is true, not when it is planned.
 - [x] An unknown email and a wrong password take the same work and return the same 401. *Check:* test 12. (PR 3)
 - [x] The session cookie is `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` in production. *Check:* read the `Set-Cookie` in the sign-in test. (PR 3)
 - [x] Only the session ID's hash reaches the database. *Check:* `sessions` has `id_hash` and no plain column. (PR 2)
-- [x] `pino` redacts the cookie, the authorization header and any password field. *Check:* read the `redact` list in `app.ts`. (PR 1)
+- [x] The log holds no session id, password or search term: the cookie, `Set-Cookie`, the authorization header and bad-JSON bodies are redacted, and paths are logged without the query string. *Check:* the three log tests in `review.test.ts`. (PR 1, again after review)
 - [x] No route that changes state answers `GET`. *Check:* `grep -rn "router.get" apps/api/src/modules` lists reads only. (PR 4, again PR 7)
 - [x] `Access-Control-Allow-Origin` is one exact origin read from `APP_ORIGIN`, never `*`. *Check:* `grep -rn "Allow-Origin" apps/api/src` shows no literal `*`. (PR 3)
 - [x] An `OPTIONS` preflight is answered before the session check, and a preflight with no cookie gets 204. *Check:* a `supertest` case. (PR 3)

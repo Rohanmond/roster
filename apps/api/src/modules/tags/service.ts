@@ -16,6 +16,7 @@ import {
   attachTag,
   attachTagMany,
   detachTag,
+  existingContactIds,
   findOrCreateTag,
   findTagById,
   listTags,
@@ -109,10 +110,19 @@ export async function bulkAssignTag(
 ): Promise<BulkAssignResult> {
   const contactIds = [...new Set(input.contactIds)];
   return db.transaction().execute(async (trx) => {
-    const tag = await resolveTag(trx, user.accountId, input);
-    const { found, added } = await attachTagMany(trx, {
+    // Find the contacts first. With none to tag, stop before resolveTag, which
+    // would otherwise create a new tag by name that nothing uses.
+    const found = await existingContactIds(trx, {
       accountId: user.accountId,
       contactIds,
+    });
+    if (found.length === 0) {
+      return { applied: 0, alreadyTagged: 0, notFound: contactIds.length };
+    }
+
+    const tag = await resolveTag(trx, user.accountId, input);
+    const added = await attachTagMany(trx, {
+      contactIds: found,
       tagId: tag.id,
     });
     await insertTagAddedMany(trx, {
@@ -123,8 +133,8 @@ export async function bulkAssignTag(
     });
     return {
       applied: added.length,
-      alreadyTagged: found - added.length,
-      notFound: contactIds.length - found,
+      alreadyTagged: found.length - added.length,
+      notFound: contactIds.length - found.length,
     };
   });
 }

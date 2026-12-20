@@ -17,22 +17,34 @@ import {
   updateContact,
 } from "./service.js";
 
-/** `If-Match: "3"` becomes 3. Accepts a weak `W/"3"` too, as browsers may send one. */
+/** The largest value a Postgres `integer` column holds. */
+const MAX_VERSION = 2_147_483_647;
+
+/**
+ * `If-Match: "3"` becomes 3. Only one strong tag, exactly as we send it, is
+ * accepted: If-Match uses strong comparison, so a weak `W/"3"` never matches,
+ * and a half-written header is refused rather than guessed at.
+ */
 function versionFromIfMatch(header: string | undefined): number {
-  const match = /^(?:W\/)?"?(\d+)"?$/.exec(header?.trim() ?? "");
-  if (!match) {
+  const match = /^"([1-9]\d{0,9})"$/.exec(header?.trim() ?? "");
+  const version = match ? Number(match[1]) : NaN;
+  if (!(version <= MAX_VERSION)) {
     throw new AppError(
       ErrorCode.VERSION_REQUIRED,
-      "Send the version you edited in an If-Match header.",
+      'Send the version you edited in an If-Match header, like "3".',
     );
   }
-  return Number(match[1]);
+  return version;
 }
 
 const activityQuerySchema = z.object({
   cursor: z
     .string()
-    .regex(/^\d+$/, "This page link is out of date. Start from the first page.")
+    // Activity ids are bigint: at most 19 digits, and 18 keeps every value in range.
+    .regex(
+      /^\d{1,18}$/,
+      "This page link is out of date. Start from the first page.",
+    )
     .optional(),
 });
 

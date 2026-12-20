@@ -7,11 +7,10 @@ import { migrate } from "./migrate.js";
 
 const MIGRATIONS = path.join(import.meta.dirname, "..", "..", "migrations");
 
-const pool = new Pool({
-  connectionString:
-    process.env["TEST_DATABASE_URL"] ??
-    "postgres://roster:roster@localhost:5433/roster_test",
-});
+const URL =
+  process.env["TEST_DATABASE_URL"] ??
+  "postgres://roster:roster@localhost:5433/roster_test";
+const pool = new Pool({ connectionString: URL });
 
 async function resetSchema(): Promise<void> {
   await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
@@ -56,5 +55,30 @@ describe("the migration runner", () => {
     await expect(migrate(pool, dir)).rejects.toThrow(
       /changed after it was applied/,
     );
+  });
+});
+
+describe("five runners starting together on an empty database", () => {
+  it("all succeed, and each migration is applied once", async () => {
+    // Five pools, each already connected, so the runners really overlap in
+    // Postgres. One shared pool tends to run them one after another.
+    for (let round = 0; round < 3; round++) {
+      await resetSchema();
+      const pools = Array.from(
+        { length: 5 },
+        () => new Pool({ connectionString: URL }),
+      );
+      await Promise.all(pools.map((p) => p.query("SELECT 1")));
+      const results = await Promise.allSettled(
+        pools.map((p) => migrate(p, MIGRATIONS)),
+      );
+      await Promise.all(pools.map((p) => p.end()));
+
+      expect(results.map((r) => r.status)).toEqual(Array(5).fill("fulfilled"));
+      const applied = results.flatMap((r) =>
+        r.status === "fulfilled" ? r.value : [],
+      );
+      expect(applied.sort()).toEqual(["0001", "0002"]);
+    }
   });
 });

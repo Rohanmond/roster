@@ -165,16 +165,28 @@ export async function updateContact(
   }
   if (saved) return saved;
 
-  // Nothing was updated. Reading now, after the fact, only explains why: the
-  // decision was already made atomically by the UPDATE.
-  const current = await findContactById(db, user.accountId, id);
+  // Both reads run in one REPEATABLE READ transaction, so they see the same
+  // snapshot. Read separately, a third save landing between them would return
+  // `current` at version 2 with `changes` running to version 3.
+  const { current, changes } = await db
+    .transaction()
+    .setIsolationLevel("repeatable read")
+    .execute(async (trx) => {
+      const contact = await findContactById(trx, user.accountId, id);
+      if (!contact || contact.version === version) {
+        return { current: contact, changes: [] };
+      }
+      return {
+        current: contact,
+        changes: await fieldChangesSince(trx, {
+          accountId: user.accountId,
+          contactId: id,
+          version,
+        }),
+      };
+    });
   if (!current) throw notFound();
   if (current.version !== version) {
-    const changes = await fieldChangesSince(db, {
-      accountId: user.accountId,
-      contactId: id,
-      version,
-    });
     throw new AppError(
       ErrorCode.VERSION_CONFLICT,
       "Someone else saved this contact first.",

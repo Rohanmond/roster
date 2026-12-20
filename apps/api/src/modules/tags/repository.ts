@@ -81,28 +81,33 @@ export async function detachTag(
   return result.numDeletedRows === 1n;
 }
 
-/**
- * Tags every contact in `contactIds` that belongs to the account.
- * `found` counts the contacts that exist; `added` lists the ones that were not
- * already tagged. Running it twice adds N, then 0.
- */
-export async function attachTagMany(
+/** Which of these ids are contacts in this account. */
+export async function existingContactIds(
   db: Db,
-  input: { accountId: string; contactIds: string[]; tagId: string },
-): Promise<{ found: number; added: string[] }> {
-  const found = await db
+  input: { accountId: string; contactIds: string[] },
+): Promise<string[]> {
+  const rows = await db
     .selectFrom("contacts")
     .select("id")
     .where("account_id", "=", input.accountId)
     .where("id", "in", input.contactIds)
     .execute();
-  if (found.length === 0) return { found: 0, added: [] };
+  return rows.map((row) => row.id);
+}
 
+/** Tags contacts already known to exist. Returns the ids that were newly tagged. */
+export async function attachTagMany(
+  db: Db,
+  input: { contactIds: string[]; tagId: string },
+): Promise<string[]> {
+  if (input.contactIds.length === 0) return [];
   const added = await db
     .insertInto("contact_tags")
-    .values(found.map((c) => ({ contact_id: c.id, tag_id: input.tagId })))
+    .values(
+      input.contactIds.map((id) => ({ contact_id: id, tag_id: input.tagId })),
+    )
     .onConflict((oc) => oc.doNothing())
     .returning("contact_id")
     .execute();
-  return { found: found.length, added: added.map((row) => row.contact_id) };
+  return added.map((row) => row.contact_id);
 }

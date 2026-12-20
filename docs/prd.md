@@ -175,7 +175,7 @@ CREATE TABLE schema_migrations (
 - **Blank is `NULL`.** The API trims every field and turns an empty optional field into `NULL`. A unique index allows any number of `NULL` emails.
 - **`version` and `updated_at` move together**, on field edits only. Tagging is a separate event, so a colleague adding a tag never causes a conflict.
 - **`contact_activity.contact_version`** is the contact’s version after a field edit. It lets the API list everything that changed since a given version.
-- **`schema_migrations` records which SQL files have run.** `version` is the file prefix (`0001`), and `checksum` is the SHA-256 of the file. The runner takes an advisory lock, skips applied versions, and runs each new file and its row in one transaction. If an applied file was edited, it stops with an error. The fix is a new migration, never an edit.
+- **`schema_migrations` records which SQL files have run.** `version` is the file prefix (`0001`), and `checksum` is the SHA-256 of the file. The runner takes an advisory lock before anything else (even before creating its own table, because `CREATE TABLE IF NOT EXISTS` is not safe when two runners start together), skips applied versions, and runs each new file and its row in one transaction. If an applied file was edited, it stops with an error. The fix is a new migration, never an edit.
 - **Payloads** are `{"changes": {"company": {"from": "Acme", "to": "Acme Corp"}}}` for edits and `{"tagId": "…", "tagName": "VIP"}` for tags.
 
 ## Search, sort and paging
@@ -244,15 +244,17 @@ REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, reque
 | `GET /auth/me` | The signed-in user | 200 `{id, name, email}` · 401 |
 | `GET /contacts` | List: `q, tag, company, sort, dir, limit, cursor` | 200 `{items, nextCursor, total: {value, capped}}` · 400 |
 | `GET /contacts/:id` | One contact with tags | 200 with `ETag: "<version>"` · 404 |
-| `PATCH /contacts/:id` | Changed fields only, with `If-Match: "<version>"` | 200 · 400 · 404 · 409 `EMAIL_TAKEN` · 412 `VERSION_CONFLICT` · 428 no `If-Match` |
+| `PATCH /contacts/:id` | Changed fields only, with `If-Match: "<version>"` | 200 · 400 · 404 · 409 `EMAIL_TAKEN` · 412 `VERSION_CONFLICT` · 428 missing or malformed `If-Match` |
 | `GET /tags` | All tags | 200 |
 | `POST /contacts/:id/tags` | Add by `tagId` or `name` | 200 · 400 · 404 |
 | `DELETE /contacts/:id/tags/:tagId` | Remove a tag | 204 · 404 |
-| `POST /tags/bulk-assign` | `{tagId or name, contactIds}`, up to 500 | 200 `{applied, alreadyTagged, notFound}` · 400 |
+| `POST /tags/bulk-assign` | `{tagId or name, contactIds}`, up to 500. IDs are compared in lowercase, and a new tag is created only when at least one contact matches | 200 `{applied, alreadyTagged, notFound}` · 400 |
 | `GET /contacts/:id/activity` | Newest first, with `cursor` | 200 `{items, nextCursor}` |
 | `GET /healthz` | Is the API up | 200 |
 
-- **412 body:** `{ code, message, requestId, current, changes: [{ field, from, to, actor, at }] }`, where `changes` covers everything since the version sent and `actor` is `{ id, name }`. If the actor is the current user, they edited the contact in another tab.
+- **412 body:** `{ code, message, requestId, current, changes: [{ field, from, to, actor, at }] }`, where `changes` covers everything since the version sent and `actor` is `{ id, name }`. If the actor is the current user, they edited the contact in another tab. `current` and `changes` are read in one `REPEATABLE READ` transaction, so they always describe the same version.
+- **`If-Match` is exactly one strong tag**, `"3"`. A weak `W/"3"`, a half-written header or a version past the `integer` range gets 428.
+- **Every API response is `Cache-Control: no-store`, and `If-None-Match` is ignored.** The ETag is the version, which a tag change never bumps, so a 304 could hide a new tag.
 - **The version check lives in the `UPDATE` itself:** `WHERE id = $1 AND account_id = $2 AND version = $3`. Checking first in code leaves a gap for another save.
 - **409 comes from the unique index**, not a lookup beforehand, for the same reason.
 - **Each change and its activity record share one transaction.** A tag record is written only when a row was really added or removed.

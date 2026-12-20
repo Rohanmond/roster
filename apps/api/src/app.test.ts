@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import express from "express";
-import { buildApp, requestLogger } from "./app.js";
+import { buildApp } from "./app.js";
+import { requestLogger } from "./middleware/request-logger.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { Pool } from "pg";
 

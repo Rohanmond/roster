@@ -40,21 +40,25 @@ const toCurrentUser = (row: {
   email: row.email,
 });
 
-export async function signUp(
-  db: Db,
-  input: SignUpInput,
-): Promise<SignedIn> {
+export async function signUp(db: Db, input: SignUpInput): Promise<SignedIn> {
   const passwordHash = await hash(input.password, ARGON2);
 
-  let row;
+  // The user and their first session land together. Without the transaction, a
+  // failed session insert would leave an account the user was never told exists.
+  const sessionId = newSessionId();
+  let created;
   try {
-    // No "is this email free?" query first: two requests can both pass that check.
-    // The unique index on lower(email) is the only thing that can decide.
-    row = await insertUser(db, {
-      accountId: ACCOUNT_ID,
-      name: input.name,
-      email: input.email,
-      passwordHash,
+    created = await db.transaction().execute(async (trx) => {
+      // No "is this email free?" query first: two requests can both pass that check.
+      // The unique index on lower(email) is the only thing that can decide.
+      const row = await insertUser(trx, {
+        accountId: ACCOUNT_ID,
+        name: input.name,
+        email: input.email,
+        passwordHash,
+      });
+      const expiresAt = await insertSession(trx, sessionId, row.id);
+      return { row, expiresAt };
     });
   } catch (error) {
     if ((error as { code?: string }).code === "23505") {
@@ -69,15 +73,11 @@ export async function signUp(
     throw error;
   }
 
-  const sessionId = newSessionId();
-  const expiresAt = await insertSession(db, sessionId, row.id);
+  const { row, expiresAt } = created;
   return { user: toCurrentUser(row), sessionId, expiresAt };
 }
 
-export async function signIn(
-  db: Db,
-  input: SignInInput,
-): Promise<SignedIn> {
+export async function signIn(db: Db, input: SignInInput): Promise<SignedIn> {
   const row = await findUserByEmail(db, input.email);
   const ok = await verify(
     row?.password_hash ?? DUMMY_HASH,

@@ -49,8 +49,10 @@ export async function migrate(pool: Pool, dir: string): Promise<string[]> {
 
   const client = await pool.connect();
   try {
-    await client.query(TRACKING_TABLE);
+    // Lock first. CREATE TABLE IF NOT EXISTS is not safe when run concurrently:
+    // two sessions can both see "no table" and the second fails on pg_type.
     await client.query("SELECT pg_advisory_lock($1)", [LOCK_KEY]);
+    await client.query(TRACKING_TABLE);
 
     const { rows } = await client.query<{ version: string; checksum: string }>(
       "SELECT version, checksum FROM schema_migrations",

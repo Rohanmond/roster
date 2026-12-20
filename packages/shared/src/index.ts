@@ -81,7 +81,9 @@ export const listContactsQuerySchema = z
     sort: z.enum(["created", "name"]).default("created"),
     dir: z.enum(["asc", "desc"]).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(50),
-    cursor: z.string().max(500).optional(),
+    // A name-sort cursor carries the sort name: up to 201 characters of up to 3
+    // bytes each, base64 encoded, so about 850. 2,048 leaves room.
+    cursor: z.string().max(2048).optional(),
   })
   // Newest first and A–Z are the natural defaults for each sort.
   .transform((query) => ({
@@ -199,7 +201,13 @@ export const bulkAssignSchema = z
   .object({
     ...tagChoice,
     contactIds: z
-      .array(z.string().uuid())
+      // Lowercased, so the same id sent in two letter cases counts once.
+      .array(
+        z
+          .string()
+          .uuid()
+          .transform((id) => id.toLowerCase()),
+      )
       .min(1, "Select at least one contact")
       .max(500, "Select at most 500 contacts"),
   })

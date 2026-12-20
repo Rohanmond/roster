@@ -1,8 +1,7 @@
 import express, { type Express } from "express";
 import cookieParser from "cookie-parser";
-import { randomUUID } from "node:crypto";
-import { pinoHttp } from "pino-http";
 import type { Pool } from "pg";
+import { requestLogger } from "./middleware/request-logger.js";
 import { createDb } from "./db/connection.js";
 import { ErrorCode } from "@roster/shared";
 import { AppError } from "./errors.js";
@@ -14,21 +13,6 @@ import { securityHeaders } from "./middleware/security-headers.js";
 import { sessionGuard } from "./middleware/session.js";
 import { contactRoutes } from "./modules/contacts/routes.js";
 import { tagRoutes } from "./modules/tags/routes.js";
-
-/** Gives every request an id, echoes it to the client, and keeps secrets out of the log. */
-export const requestLogger = pinoHttp({
-  genReqId: (_req, res) => {
-    const id = randomUUID();
-    res.setHeader("X-Request-Id", id);
-    return id;
-  },
-  redact: [
-    "req.headers.cookie",
-    "req.headers.authorization",
-    "req.body.password",
-  ],
-  enabled: process.env["NODE_ENV"] !== "test",
-});
 
 /** The order is the behaviour. See docs/architecture-backend.md. */
 export function buildApp(pool: Pool): Express {

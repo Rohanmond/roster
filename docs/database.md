@@ -145,8 +145,8 @@ These are the intended plans. PR 5 confirms them with `EXPLAIN ANALYZE` rather t
 
 Plain SQL files in `apps/api/migrations`, named `0001_init.sql` and upward. The runner:
 
-1. Creates `schema_migrations` if it is missing.
-2. Takes a Postgres advisory lock, so two processes starting together cannot both migrate.
+1. Takes a Postgres advisory lock, so two processes starting together cannot both migrate.
+2. Creates `schema_migrations` if it is missing. This must come after the lock: `CREATE TABLE IF NOT EXISTS` run by two sessions at once can fail with a unique violation on `pg_type`.
 3. Skips any `version` already recorded.
 4. Runs each remaining file and inserts its row **in the same transaction**, so a failure leaves no half-applied schema.
 5. Compares the checksum of files already applied, and stops if one was edited.

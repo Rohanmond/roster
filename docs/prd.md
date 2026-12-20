@@ -220,7 +220,7 @@ ORDER BY p.sort_name, p.id;
 - **Passwords** are hashed with argon2id through `@node-rs/argon2` (m = 64 MiB, t = 3, p = 1), with a random salt for each user. The salt and the parameters live inside the stored PHC string, so the cost can be raised later while old hashes still verify.
 - **A session** is a random 32-byte ID. The browser gets the ID in a cookie, and the database stores only its SHA-256 hash. It lasts 7 days.
 - **The cookie** is `HttpOnly`, `SameSite=Lax` and `Path=/`, plus `Secure` in production.
-- **Writes** whose `Origin` header does not match the web app get 403. In development, Vite proxies `/api`, so the browser sees one origin.
+- **Writes** whose `Origin` header does not match the web app get 403. Development runs cross-origin too (`localhost:5173` to `localhost:3000`), so CORS and the `Origin` check behave as they will in production.
 - **No `GET` changes state.** `SameSite=Lax` does send the cookie on a top-level `GET`, so every write is `POST`, `PATCH` or `DELETE`.
 - **The app and the API are different origins of the same site**, `app.` and `api.` of one domain. `Lax` therefore still sends the cookie, and still blocks a cross-site write. CORS allows exactly one origin, read from `APP_ORIGIN`, with credentials. Because `If-Match` is not a safelisted header, every save sends an `OPTIONS` preflight, which is answered before the session check. The cookie carries no `Domain` attribute.
 - **Only `Origin` is checked.** `Referer` is never used as a fallback, because `Referrer-Policy: same-origin` strips it from cross-origin requests. A write with no `Origin` is rejected.
@@ -239,7 +239,7 @@ REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, reque
 | Endpoint | Purpose | Responses |
 | --- | --- | --- |
 | `POST /auth/sign-up` | `{name, email, password}`. Creates the user and signs in | 201 user · 400 · 409 `EMAIL_TAKEN` |
-| `POST /auth/sign-in` | `{email, password}` | 200 user · 400 · 401 `INVALID_CREDENTIALS` |
+| `POST /auth/sign-in` | `{email, password}` | 200 user · 400 · 401 `UNAUTHENTICATED`, the same answer for an unknown email and a wrong password |
 | `POST /auth/sign-out` | Ends the session | 204, even when already signed out |
 | `GET /auth/me` | The signed-in user | 200 `{id, name, email}` · 401 |
 | `GET /contacts` | List: `q, tag, company, sort, dir, limit, cursor` | 200 `{items, nextCursor, total: {value, capped}}` · 400 |

@@ -47,9 +47,9 @@ Three rules follow, and all three are easy to break later:
 
 - **No `GET` ever changes state.** `Lax` does send the cookie on a top-level `GET`, so a state-changing `GET` would be reachable from a link in an email. Every write is `POST`, `PATCH` or `DELETE`.
 - **`Origin` is checked, `Referer` is never used as a fallback.** `Referrer-Policy: same-origin` strips `Referer` from every cross-origin request, so the usual "fall back to `Referer`" pattern would silently pass everything. A write with no `Origin` header is rejected.
-- **The cookie carries no `Domain` attribute,** so it stays host-only to the API. A `Domain=.roster.dev` cookie would be sent to every subdomain, including any future one.
+- **The cookie carries no `Domain` attribute,** so it stays host-only to the host that set it (the Vercel origin in production, through the proxy). A `Domain=` cookie would be sent to every subdomain, including any future one.
 
-A CSRF token would be a third layer. With `Lax` plus the `Origin` check it is not needed here, because the app and the API are the same **site** even when they are different origins. The next section explains why that distinction is the one that matters.
+A CSRF token would be a third layer. With `Lax` plus the `Origin` check it is not needed here, because the app and the API are always the same **site**, and in production the same origin. The next section explains why that distinction is the one that matters.
 
 ### Why there is no CSRF token
 
@@ -76,19 +76,19 @@ A token would add a session-bound secret, an endpoint or cookie to deliver it, a
 
 In any of those cases the fix is a synchronizer token: a random value stored with the session row, sent to the app once (for example in the `GET /api/auth/me` response), returned by the app in an `X-CSRF-Token` header on every write, and compared in constant time in a middleware right after `originCheck`. A custom header also forces a preflight, so the CORS rule keeps blocking every other origin.
 
-## Same site, two origins
+## Origins and sites
 
-The app and the API are deployed as `app.roster.dev` and `api.roster.dev`. That is **cross-origin** but **same-site**, and the two words mean different things:
+In production the app is on Vercel and the API on Lightsail, and Vercel proxies `/api/*` to the API, so the browser sees **one origin** (`docs/deployment.md`). In development they are two origins, `localhost:5173` and `localhost:3000`. Origin and site mean different things:
 
 | | Origin | Site |
 | --- | --- | --- |
-| Defined by | scheme, host and port | the registrable domain |
-| `app.roster.dev` vs `api.roster.dev` | different | **same** |
-| `roster-app.com` vs `roster-api.com` | different | different |
+| Defined by | scheme, host and port | the registrable domain (or a Public Suffix List entry) |
+| `localhost:5173` vs `localhost:3000` | different | **same** |
+| `roster.vercel.app` vs `32-236-105-157.sslip.io` | different | different |
 
-`SameSite=Lax` is about the second column. Across subdomains of one domain the cookie is still sent, so `Lax` keeps working and keeps protecting. Two separate registrable domains would force `SameSite=None; Secure`, which makes the cookie a third-party cookie: Safari blocks those by default and Firefox partitions them, so sign-in would silently fail for some browsers. That is why this app uses two subdomains rather than two domains.
+`SameSite=Lax` is about the second column. Between two different sites the cookie would need `SameSite=None; Secure`, which makes it a third-party cookie: Safari blocks those by default and Firefox partitions them, so sign-in would silently fail for some browsers. That is why production goes through the proxy instead of calling the API host directly.
 
-Being cross-origin means CORS is on, with exactly one allowed origin:
+In development, CORS is on with exactly one allowed origin. In production it never comes into play, and the `Origin` check on writes still compares against `APP_ORIGIN`:
 
 | Header | Value |
 | --- | --- |
@@ -111,17 +111,17 @@ React escapes every value placed in JSX with `{ }`, so a contact named `<script>
 - **Model output is never rendered as markup.** The AI filter returns `q`, `tag`, `company`, `sort` and `dir`. They are validated with the same Zod schema as a typed filter, applied as filters, and shown as text.
 - **No `innerHTML` and no `eval`.**
 
-`middleware/security-headers.ts` is about ten lines and needs no dependency:
+The app's pages carry this policy, set in `apps/web/vercel.json`. The API's are set in `middleware/security-headers.ts`, about ten lines with no dependency:
 
 | Header | Value |
 | --- | --- |
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' <the API's origin>; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `same-origin` |
 
 The built web app has no inline script, so that policy needs no `unsafe-inline`. Vite's dev server does inject inline script for hot reload, so the policy is enforced in production only.
 
-There are two header sets, because the app and the API are served by different things. The app's response carries the CSP above, with `connect-src` naming the API. The API's own responses carry `nosniff` and `Referrer-Policy` and a minimal `default-src 'none'`, since nothing it returns is ever rendered as a page.
+There are two header sets, because the app and the API are served by different things. The app's pages carry the CSP above from Vercel; `connect-src 'self'` is enough because `/api` is on the same origin. The API's own responses carry `nosniff` and `Referrer-Policy` and a minimal `default-src 'none'`, since nothing it returns is ever rendered as a page.
 
 ## Checklist
 

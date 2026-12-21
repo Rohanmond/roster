@@ -2,7 +2,7 @@ import { Users } from "lucide-react";
 import { allContactsLink, tagViewLinks } from "./listQuery";
 import { useListQuery } from "./hooks/useListQuery";
 import { TagDot } from "@/features/tags/TagDot";
-import { useTags } from "@/features/tags/hooks/useTags";
+import { useTagsInUse } from "@/features/tags/hooks/useTags";
 import { ViewLink } from "./ViewLink";
 
 /**
@@ -12,7 +12,7 @@ import { ViewLink } from "./ViewLink";
  */
 export function QuickViews() {
   const { state } = useListQuery();
-  const { data: tags } = useTags();
+  const { data: tags } = useTagsInUse();
   const all = allContactsLink(state);
   const views = tagViewLinks(
     state,

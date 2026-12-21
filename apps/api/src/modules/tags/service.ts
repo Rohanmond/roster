@@ -7,6 +7,7 @@ import {
   type ContactDetail,
   type CurrentUser,
   type TagRef,
+  type WorkspaceTag,
 } from "@roster/shared";
 import type { Db } from "../../db/connection.js";
 import { AppError } from "../../errors.js";
@@ -22,7 +23,7 @@ import {
   listTags,
 } from "./repository.js";
 
-export function getTags(db: Db, accountId: string): Promise<TagRef[]> {
+export function getTags(db: Db, accountId: string): Promise<WorkspaceTag[]> {
   return listTags(db, accountId);
 }
 

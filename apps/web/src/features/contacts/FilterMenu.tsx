@@ -9,7 +9,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/Button";
 import { TagDot } from "@/features/tags/TagDot";
-import { useTags } from "@/features/tags/hooks/useTags";
+import { useTagsInUse } from "@/features/tags/hooks/useTags";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { CompanyField } from "./CompanyField";
 import { SortChoices } from "./SortChoices";
@@ -21,7 +21,7 @@ import { useListQuery } from "./hooks/useListQuery";
 export function FilterMenu() {
   const { state, setTags, setCompany, setSort, clearFilters } = useListQuery();
   const desktop = useMediaQuery(DESKTOP_QUERY);
-  const { data: allTags = [] } = useTags();
+  const { data: allTags = [] } = useTagsInUse();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);

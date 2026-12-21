@@ -121,6 +121,14 @@ export interface TagRef {
   name: string;
 }
 
+/**
+ * One tag from `GET /tags`. An unused tag is on no contact: the Add tag dialog
+ * still offers it, and the sidebar and Filter menu leave it out.
+ */
+export interface WorkspaceTag extends TagRef {
+  unused: boolean;
+}
+
 export interface ContactListItem {
   id: string;
   firstName: string;

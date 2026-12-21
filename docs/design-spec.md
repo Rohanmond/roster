@@ -180,7 +180,7 @@ Keep page components to layout. If a component needs both fetching and more than
 
 - A quick view sets the tag filter to exactly that tag and leaves the other filters alone. All contacts clears the tag filter.
 - A quick view is highlighted only when the tag filter matches it exactly. With two tags chosen, none is highlighted and the chip shows both.
-- Customer, Lead, Prospect and VIP stand in until the tags load. After that, only tags in use show.
+- Customer, Lead, Prospect and VIP stand in until the tags load. After that, only tags in use show, here and in the Filter menu. The Add tag dialog offers every tag, used or not.
 
 **Search and filters**
 

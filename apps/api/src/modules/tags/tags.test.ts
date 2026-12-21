@@ -1,5 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import type { ActivityPage, BulkAssignResult } from "@roster/shared";
+import type {
+  ActivityPage,
+  BulkAssignResult,
+  WorkspaceTag,
+} from "@roster/shared";
 import {
   APP_ORIGIN,
   OTHER_ACCOUNT,
@@ -25,14 +29,14 @@ async function versionOf(id: string) {
 }
 
 describe("GET /api/tags", () => {
-  it("lists only the tags on at least one contact, by name", async () => {
+  it("lists every tag by name, and marks the ones on no contact as unused", async () => {
     const maya = await insertContact(pool, { first: "Maya" });
     const dana = await insertContact(pool, { first: "Dana" });
     const agent = await signIn(pool);
-    const names = async () => {
-      const res = await agent.get("/api/tags").expect(200);
-      return res.body.map((t: { name: string }) => t.name);
-    };
+    const list = async () =>
+      (await agent.get("/api/tags").expect(200)).body as WorkspaceTag[];
+    const names = async (unused: boolean) =>
+      (await list()).filter((t) => t.unused === unused).map((t) => t.name);
     const add = (id: string, name: string) =>
       agent
         .post(`/api/contacts/${id}/tags`)
@@ -46,19 +50,25 @@ describe("GET /api/tags", () => {
         .expect(204);
 
     // The seed's four tags exist, but no contact has one.
-    expect(await names()).toEqual([]);
+    expect(await names(false)).toEqual([]);
 
     await add(maya, "VIP");
     await add(dana, "VIP");
     await add(maya, "partner");
-    expect(await names()).toEqual(["partner", "VIP"]);
+    expect(await names(false)).toEqual(["partner", "VIP"]);
 
     await remove(maya, "partner");
     await remove(maya, "VIP");
-    expect(await names()).toEqual(["VIP"]); // Dana still has it
+    expect(await names(false)).toEqual(["VIP"]); // Dana still has it
+    expect(await names(true)).toEqual([
+      "Customer",
+      "Lead",
+      "partner",
+      "Prospect",
+    ]);
 
     await add(maya, "partner"); // the same tag comes back
-    expect(await names()).toEqual(["partner", "VIP"]);
+    expect(await names(false)).toEqual(["partner", "VIP"]);
     const { rows } = await pool.query("SELECT count(*)::int AS n FROM tags");
     expect(rows[0].n).toBe(5);
   });

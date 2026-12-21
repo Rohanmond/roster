@@ -71,7 +71,7 @@ Use these IDs in commits, tests and the README.
 | --- | --- | --- |
 | R1 | List | Shows name, email, phone, company, tags and created date. Newest first, 50 per page. |
 | R2 | Search | Matches any part of name, email or phone. Waits 250 ms after typing. Under 2 characters shows a hint and sends nothing. |
-| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views are one-click tag filters, one for every tag on at least one contact. A new tag appears as soon as it is created, and a tag leaves the sidebar, the Filter menu and the tag picker when its last contact loses it. The sidebar labels each by its tag name and lists them A–Z, the same order as the Filter menu. |
+| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views are one-click tag filters, one for every tag on at least one contact. A new tag appears as soon as it is created, and a tag leaves the sidebar and the Filter menu when its last contact loses it. The Add tag dialog still offers it. The sidebar labels each by its tag name and lists them A–Z, the same order as the Filter menu. |
 | R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
 | R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
 | R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |
@@ -246,7 +246,7 @@ REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, reque
 | `GET /contacts/companies` | `prefix`. Up to 50 company names that start with it, ignoring letter case, A–Z, once each | 200 `string[]` · 400 |
 | `GET /contacts/:id` | One contact with tags | 200 with `ETag: "<version>"` · 404 |
 | `PATCH /contacts/:id` | Changed fields only, with `If-Match: "<version>"` | 200 · 400 · 404 · 409 `EMAIL_TAKEN` · 412 `VERSION_CONFLICT` · 428 missing or malformed `If-Match` |
-| `GET /tags` | Tags on at least one contact, A–Z | 200 |
+| `GET /tags` | Every tag, A–Z, each with `unused`: true when no contact has it | 200 |
 | `POST /contacts/:id/tags` | Add by `tagId` or `name` | 200 · 400 · 404 |
 | `DELETE /contacts/:id/tags/:tagId` | Remove a tag | 204 · 404 |
 | `POST /tags/bulk-assign` | `{tagId or name, contactIds}`, up to 500. IDs are compared in lowercase, and a new tag is created only when at least one contact matches | 200 `{applied, alreadyTagged, notFound}` · 400 |

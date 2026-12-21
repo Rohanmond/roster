@@ -16,8 +16,8 @@ const scopeFor = (contactId: string) => ({ id: `contact-tags:${contactId}` });
 
 /**
  * Adds a tag to one contact (R12). It saves at once, with no version check:
- * tags never conflict. The tag list holds only tags in use, and this one may
- * be new or back in use, so it refetches.
+ * tags never conflict. This tag may be new, or back in use, so the tag list
+ * refetches.
  */
 export function useAddTag(contactId: string) {
   const queryClient = useQueryClient();
@@ -34,7 +34,7 @@ export function useAddTag(contactId: string) {
 
 /**
  * Removes one tag from one contact (R12). The answer is a bare 204. This may
- * have been the tag's last contact, so the tag list refetches to drop it.
+ * have been the tag's last contact, so the tag list refetches to mark it unused.
  */
 export function useRemoveTag(contactId: string) {
   const queryClient = useQueryClient();

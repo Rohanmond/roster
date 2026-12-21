@@ -143,11 +143,21 @@ describe("tags in the panel (R12)", () => {
     );
   });
 
-  it("drops a tag from the sidebar and the filter once its last contact loses it", async () => {
-    // As the API does: only tags on a contact are listed. Maya is the only one.
+  it("drops an unused tag from the sidebar and the filter, but still offers it in the picker", async () => {
+    // As the API does: every tag, marked unused when no contact has it. Maya
+    // is the only contact.
     server.use(
       http.get(`${API}${ApiPath.tags.list}`, () =>
-        HttpResponse.json(current.tags),
+        HttpResponse.json(
+          tags.map((tag) => ({
+            ...tag,
+            unused: !current.tags.some((own) => own.id === tag.id),
+          })),
+        ),
+      ),
+      // The Filter menu asks for these; the contact route above would answer.
+      http.get(`${API}${ApiPath.contacts.companies}`, () =>
+        HttpResponse.json([]),
       ),
     );
     const { user, panel } = await openMaya();
@@ -158,14 +168,27 @@ describe("tags in the panel (R12)", () => {
       expect(within(nav).queryByRole("link", { name: "Lead" })).toBeNull(),
     );
 
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    const menu = screen.getByRole("group", { name: "Filters" });
+    expect(within(menu).getByRole("checkbox", { name: "VIP" })).toBeVisible();
+    expect(within(menu).queryByRole("checkbox", { name: "Lead" })).toBeNull();
+    await user.keyboard("{Escape}");
+
     await user.click(within(panel).getByRole("button", { name: "Remove VIP" }));
     await waitFor(() =>
       expect(within(nav).queryByRole("link", { name: "VIP" })).toBeNull(),
     );
     expect(within(nav).queryByText("Quick views")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Filter" }));
-    expect(screen.queryByRole("checkbox", { name: "VIP" })).toBeNull();
-    expect(screen.queryByRole("group", { name: "Tag" })).toBeNull();
+    const emptied = screen.getByRole("group", { name: "Filters" });
+    expect(within(emptied).getByLabelText("Company")).toBeVisible();
+    expect(within(emptied).queryByRole("group", { name: "Tag" })).toBeNull();
+
+    await user.click(within(panel).getByRole("button", { name: "Add tag" }));
+    const dialog = screen.getByRole("dialog");
+    for (const { name } of tags) {
+      expect(within(dialog).getByRole("radio", { name })).toBeVisible();
+    }
   });
 
   it("shows a failure, keeps the dialog for a retry, and the tags as they were", async () => {

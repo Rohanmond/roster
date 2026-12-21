@@ -1,73 +1,129 @@
 # Deployment
 
-**This is item 5 on the if-time list in `docs/plan.md`, not committed scope.** It happens only after everything in "Ships" works. The architecture below is designed in from PR 1 so that deploying is a configuration job rather than a rewrite, but a half-finished deployment is worse than none.
+Production runs as **one origin**: one container serves the API under `/api` and the built web app everywhere else. Development keeps two origins, the app on `localhost:5173` and the API on `localhost:3000`, so CORS and the `Origin` check are still exercised every day.
 
-## Topology
+## Why one origin
 
-Two origins of one site:
+Lightsail gives every container service a free HTTPS URL, `https://<service>.<random>.<region>.cs.amazonlightsail.com`, with a certificate AWS manages. Those hosts are on the Public Suffix List, so two such URLs are two different **sites**. A `SameSite=Lax` cookie set by one would never be sent by the other, and sign-in would break. Serving both from one URL removes the problem and needs no domain, no DNS and no certificate work. `docs/decisions.md` records the choice.
 
-| | Host | Serves |
+With one origin:
+
+- the app calls `/api/...` on the server that sent it (`VITE_API_URL` is empty at build time);
+- CORS never comes into play, because nothing is cross-origin;
+- `APP_ORIGIN` is still set to the service URL, because the `Origin` check on every write compares against it;
+- the cookie keeps `HttpOnly`, `Secure` and `SameSite=Lax`, with no `Domain`.
+
+If the app later moves to its own domain, the same image works unchanged: point the domain at the container service and set `APP_ORIGIN` to it.
+
+## What runs where
+
+| Piece | Lightsail resource | Monthly list price |
 | --- | --- | --- |
-| Web | `app.<domain>` | the built React app, static files only |
-| API | `api.<domain>` | Express |
-| Database | private | Postgres 16 |
+| API and web app | Container service, power `nano` (512 MB), scale 1 | $7 |
+| Database | Managed PostgreSQL 16, standard `micro` plan | $15 |
 
-They are different **origins** and the same **site**, which is the whole reason the cookie still works. `docs/security.md` explains why two separate domains would break it.
+Lightsail credits cover both. argon2id at 64 MiB per sign-in fits in 512 MB at this traffic; move to `micro` (1 GB) if sign-ins ever queue.
+
+## The image
+
+`Dockerfile` at the repo root builds one image:
+
+1. Install every workspace with the lockfile.
+2. Build the web app with an empty `VITE_API_URL`.
+3. Start the API with `NODE_ENV=production` and `WEB_DIST` pointing at `apps/web/dist`. `middleware/web-app.ts` then serves the files, sends `index.html` for any other path outside `/api` so deep links work, and sets the page CSP (`connect-src 'self'`).
+
+On every start the container runs the migrations, then, if `SEED_DEMO=true`, the seed (a second run adds nothing), then the server.
+
+Run it locally against the dev database:
+
+```sh
+docker build -t roster .
+docker run --rm -p 3100:3100 \
+  -e DATABASE_URL=postgres://roster:roster@host.docker.internal:5433/roster \
+  -e APP_ORIGIN=http://localhost:3100 -e PORT=3100 -e SEED_DEMO=true \
+  roster
+```
+
+Then open `http://localhost:3100`. Browsers treat `localhost` as secure, so the `Secure` cookie works over plain HTTP there.
 
 ## Environment
 
 | Variable | Where | Example | Used for |
 | --- | --- | --- | --- |
-| `VITE_API_URL` | web, at build time | `https://api.roster.dev` | every request from `api/client.ts` |
-| `APP_ORIGIN` | API | `https://app.roster.dev` | the one allowed CORS origin, and the `Origin` check |
-| `DATABASE_URL` | API | — | Postgres |
-| `NODE_ENV` | API | `production` | adds `Secure` to the cookie, and enforces the CSP |
-| `PORT` | API | `3000` | — |
+| `DATABASE_URL` | container | `postgres://roster:<password>@<endpoint>:5432/roster?sslmode=no-verify` | Postgres. The managed database requires TLS; `no-verify` encrypts without checking the AWS certificate chain |
+| `APP_ORIGIN` | container | `https://roster.abc123.us-east-1.cs.amazonlightsail.com` | the `Origin` check on writes, and the one CORS origin |
+| `SEED_DEMO` | container | `true` | loads the two demo users and 5,000 contacts on start |
+| `NODE_ENV` | image | `production` | adds `Secure` to the cookie |
+| `PORT` | image | `3000` | the port the container listens on |
+| `WEB_DIST` | image | `/app/apps/web/dist` | turns on serving the web app |
+| `VITE_API_URL` | web build | empty in the image, `http://localhost:3000` in development | the base of every API call |
 
-`VITE_API_URL` is inlined at build time, not read at runtime, so a change to it needs a rebuild and not just a restart. That catches people out.
+`VITE_API_URL` is inlined at build time, so changing it needs a rebuild, not a restart.
 
-Development uses the same shape: the app on `localhost:5173`, the API on `localhost:3000`, no proxy. A different port does not change the site, so `SameSite=Lax` behaves locally exactly as it will in production and a CORS mistake surfaces before the deploy rather than after it.
+## Steps
 
-## Lightsail
+These use the AWS CLI with the `lightsailctl` plugin, and Docker. Pick one region and use it throughout (`us-east-1` below).
 
-Lightsail container services take custom domains, and the certificates for them are issued and renewed by AWS Certificate Manager, so TLS costs nothing and needs no `certbot` cron. Managed Postgres offers versions 12 to 16, so 16 matches development.
+1. **Database.** Create it, then wait until it is `available` (about 15 minutes).
 
-| Piece | Resource |
-| --- | --- |
-| API | A container service, one container, with `api.<domain>` as a custom domain |
-| Web | A bucket plus a CDN distribution, with `app.<domain>` as a custom domain |
-| Database | A managed Postgres 16 database, or Postgres on an instance to save the cost |
-| DNS | A Lightsail DNS zone, with the registrar's name servers pointed at it |
+   ```sh
+   aws lightsail create-relational-database --region us-east-1 \
+     --relational-database-name roster-db \
+     --relational-database-blueprint-id postgres_16 \
+     --relational-database-bundle-id micro_2_0 \
+     --master-database-name roster --master-username roster
+   aws lightsail get-relational-database-master-user-password \
+     --region us-east-1 --relational-database-name roster-db
+   aws lightsail get-relational-database --region us-east-1 \
+     --relational-database-name roster-db \
+     --query 'relationalDatabase.[state,masterEndpoint.address]'
+   ```
 
-The managed database is the only real cost of the small setup, starting around $15 a month. Running Postgres on the instance itself is free beyond the instance and is fine for a demo.
+2. **Container service.** Create it and note its URL.
 
-## Order of operations
+   ```sh
+   aws lightsail create-container-service --region us-east-1 \
+     --service-name roster --power nano --scale 1
+   aws lightsail get-container-services --region us-east-1 \
+     --service-name roster --query 'containerServices[0].url'
+   ```
 
-The first three steps contain waiting that cannot be compressed, so they come first:
+3. **Image.** Build for the service's CPU and push it.
 
-1. Register the domain, if there is not one already, and point its name servers at the Lightsail DNS zone. Propagation takes time.
-2. Create the certificates for `app.` and `api.` and add the validation records. Validation takes time.
-3. Create the managed database, and run the migrations against it.
-4. Build the API container, push it, and set the environment variables. Confirm `GET /api/healthz` over HTTPS.
-5. Build the web app with `VITE_API_URL` pointing at the API, and upload it to the bucket.
-6. Set `APP_ORIGIN` on the API to the web origin and redeploy. Until this is set, every request is refused by CORS, which is the correct behaviour and looks like a bug.
-7. Sign in on the deployed app, in two browsers, and make a conflicting save. If the cookie is missing, the cause is almost always a wrong `APP_ORIGIN`, a missing `credentials: 'include'`, or a `Domain` attribute that should not be there.
+   ```sh
+   docker build --platform linux/amd64 -t roster .
+   aws lightsail push-container-image --region us-east-1 \
+     --service-name roster --label app --image roster
+   ```
+
+   The command prints the stored name, such as `:roster.app.1`.
+
+4. **Deploy.** Put the URL from step 2 (without the trailing slash) in `APP_ORIGIN`, and the endpoint and password from step 1 in `DATABASE_URL`.
+
+   ```sh
+   aws lightsail create-container-service-deployment --region us-east-1 \
+     --service-name roster \
+     --containers '{"app":{"image":":roster.app.1","ports":{"3000":"HTTP"},"environment":{"DATABASE_URL":"…","APP_ORIGIN":"https://…","SEED_DEMO":"true"}}}' \
+     --public-endpoint '{"containerName":"app","containerPort":3000,"healthCheck":{"path":"/api/healthz"}}'
+   ```
+
+   The deployment is live when the service state is `RUNNING`. If it fails, `aws lightsail get-container-log --service-name roster --container-name app` shows why. A migration that cannot connect means the container cannot reach the database: switch the database to public mode (`update-relational-database --publicly-accessible`), which still requires TLS and the password.
+
+5. **Check** the list below, then put the URL in the README.
+
+A new version is steps 3 and 4 again, with the next image label.
 
 ## Checklist
 
-- [ ] `GET /api/healthz` answers over HTTPS on `api.<domain>`. (if time)
-- [ ] The app loads over HTTPS on `app.<domain>` and its CSP `connect-src` names the API. (if time)
-- [ ] Sign-in works, and the cookie comes back with `Secure`, `HttpOnly`, `SameSite=Lax` and no `Domain`. (if time)
-- [ ] A save succeeds, which means the `OPTIONS` preflight for `If-Match` is answered. (if time)
-- [ ] A request from any other origin gets no CORS headers. (if time)
-- [ ] Two browsers can produce a 412 against the deployed app. (if time)
-- [ ] The README names the URL and the demo accounts. (PR 14)
-- [ ] No secret is in the repo. The environment holds them all. (every PR)
-
-## Open question
-
-Whether a domain is already registered with DNS that can be pointed at Lightsail. If not, steps 1 and 2 alone can take an hour of waiting, and the honest answer may be to skip deployment and spend the time on the if-time items ahead of it.
+- [ ] `GET /api/healthz` answers over HTTPS on the service URL.
+- [ ] The app loads over HTTPS, and its CSP has `connect-src 'self'`.
+- [ ] Sign-in works, and the cookie comes back with `Secure`, `HttpOnly`, `SameSite=Lax` and no `Domain`.
+- [x] A deep link such as `/contacts/<id>` opens the app, and `/api/...` still answers JSON. *Check:* `web-app.test.ts`.
+- [x] The image builds, migrates, seeds and serves the app with a working sign-in and save. *Check:* the local `docker run` above.
+- [ ] Two browsers can produce a 412 against the deployed app.
+- [ ] The README names the URL and the demo accounts.
+- [x] No secret is in the repo or the image. The environment holds them all. *Check:* `.dockerignore` excludes `.env`.
 
 ## Not here
 
-No CI deploy, no blue-green, no health-check-driven rollback, no backups beyond whatever the managed database does by default, and no log shipping. Each is a sentence to describe and hours to build, and none of them is needed for this app.
+No CI deploy, no blue-green, no health-check-driven rollback, no backups beyond what the managed database does by default, and no log shipping. Each is a sentence to describe and hours to build, and none is needed for this app.

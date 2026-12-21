@@ -76,9 +76,9 @@ A token would add a session-bound secret, an endpoint or cookie to deliver it, a
 
 In any of those cases the fix is a synchronizer token: a random value stored with the session row, sent to the app once (for example in the `GET /api/auth/me` response), returned by the app in an `X-CSRF-Token` header on every write, and compared in constant time in a middleware right after `originCheck`. A custom header also forces a preflight, so the CORS rule keeps blocking every other origin.
 
-## Same site, two origins
+## Origins and sites
 
-The app and the API are deployed as `app.roster.dev` and `api.roster.dev`. That is **cross-origin** but **same-site**, and the two words mean different things:
+In development the app (`localhost:5173`) and the API (`localhost:3000`) are two origins. In production they are one: the container that answers `/api` also serves the built app, on Lightsail's service URL (`docs/deployment.md`). Lightsail's service hosts are on the Public Suffix List, so an app and an API on two of those URLs would be two different **sites**, and the cookie would never cross. Origin and site mean different things:
 
 | | Origin | Site |
 | --- | --- | --- |
@@ -86,9 +86,9 @@ The app and the API are deployed as `app.roster.dev` and `api.roster.dev`. That 
 | `app.roster.dev` vs `api.roster.dev` | different | **same** |
 | `roster-app.com` vs `roster-api.com` | different | different |
 
-`SameSite=Lax` is about the second column. Across subdomains of one domain the cookie is still sent, so `Lax` keeps working and keeps protecting. Two separate registrable domains would force `SameSite=None; Secure`, which makes the cookie a third-party cookie: Safari blocks those by default and Firefox partitions them, so sign-in would silently fail for some browsers. That is why this app uses two subdomains rather than two domains.
+`SameSite=Lax` is about the second column. Across subdomains of one domain the cookie is still sent, so `Lax` keeps working and keeps protecting. Two separate registrable domains would force `SameSite=None; Secure`, which makes the cookie a third-party cookie: Safari blocks those by default and Firefox partitions them, so sign-in would silently fail for some browsers. That is why production serves both from one origin, and why a move to a custom domain would use one host or two subdomains of it, never two domains.
 
-Being cross-origin means CORS is on, with exactly one allowed origin:
+In development, and in any deploy that splits the two, CORS is on with exactly one allowed origin. On one origin it never comes into play, and the `Origin` check on writes still compares against `APP_ORIGIN`:
 
 | Header | Value |
 | --- | --- |
@@ -111,17 +111,17 @@ React escapes every value placed in JSX with `{ }`, so a contact named `<script>
 - **Model output is never rendered as markup.** The AI filter returns `q`, `tag`, `company`, `sort` and `dir`. They are validated with the same Zod schema as a typed filter, applied as filters, and shown as text.
 - **No `innerHTML` and no `eval`.**
 
-`middleware/security-headers.ts` is about ten lines and needs no dependency:
+The app's pages carry this policy, set in `middleware/web-app.ts` when the API serves the built app. Like `middleware/security-headers.ts`, it is a few lines with no dependency:
 
 | Header | Value |
 | --- | --- |
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' <the API's origin>; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `same-origin` |
 
 The built web app has no inline script, so that policy needs no `unsafe-inline`. Vite's dev server does inject inline script for hot reload, so the policy is enforced in production only.
 
-There are two header sets, because the app and the API are served by different things. The app's response carries the CSP above, with `connect-src` naming the API. The API's own responses carry `nosniff` and `Referrer-Policy` and a minimal `default-src 'none'`, since nothing it returns is ever rendered as a page.
+There are two header sets. The app's pages carry the CSP above; `connect-src 'self'` is enough because the API is on the same origin. The API's own responses carry `nosniff` and `Referrer-Policy` and a minimal `default-src 'none'`, since nothing it returns is ever rendered as a page.
 
 ## Checklist
 

@@ -59,6 +59,7 @@ apps/api/
       cors.ts           one allowed origin, and answers OPTIONS
       origin.ts         rejects a write whose Origin is not ours
       security-headers.ts  CSP, nosniff, Referrer-Policy
+      web-app.ts        serves the built web app outside /api, in production only
       error-handler.ts  the last middleware
     modules/
       auth/             routes, service, repository
@@ -71,7 +72,7 @@ apps/api/
 
 ## The request pipeline, in order
 
-1. Log the request and give it an ID (`pino-http`). The path is logged without its query string, and cookies, `Set-Cookie` and bad-JSON bodies are redacted (`middleware/request-logger.ts`).
+1. Log the request and give it an ID (`pino-http`). The path is logged without its query string, and cookies, `Set-Cookie` and bad-JSON bodies are redacted (`middleware/request-logger.ts`). In production (`WEB_DIST` set), any path outside `/api` is then answered by `middleware/web-app.ts`: a file from the built app, or `index.html` for a deep link, with the page CSP. Nothing below runs for those.
 2. Set the security headers and `Cache-Control: no-store`, so even a 401 carries them.
 3. Set the CORS headers, and answer an `OPTIONS` preflight with 204 right here. A preflight carries no cookie, so it must never reach the session check. Then gzip any response over 1 kB (`compression`): a page of 50 contacts shrinks about five times.
 4. Parse JSON and cookies. A body that is not valid JSON is 400 `VALIDATION_FAILED`, not 500.

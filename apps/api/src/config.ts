@@ -9,4 +9,6 @@ export const config = {
   isProduction: process.env["NODE_ENV"] === "production",
   appOrigin: process.env["APP_ORIGIN"] ?? "http://localhost:5173",
   databaseUrl: () => required("DATABASE_URL"),
+  /** Set in the container image: the built web app, served from the same origin. */
+  webDist: process.env["WEB_DIST"] || undefined,
 };

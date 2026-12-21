@@ -11,17 +11,24 @@ import { cors } from "./middleware/cors.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { originCheck } from "./middleware/origin.js";
 import { securityHeaders } from "./middleware/security-headers.js";
+import { webApp } from "./middleware/web-app.js";
 import { sessionGuard } from "./middleware/session.js";
 import { contactRoutes } from "./modules/contacts/routes.js";
 import { tagRoutes } from "./modules/tags/routes.js";
 
+export type AppOptions = {
+  /** The built web app to serve beside the API, when both share one origin. */
+  webDist?: string;
+};
+
 /** The order is the behaviour. See docs/architecture-backend.md. */
-export function buildApp(pool: Pool): Express {
+export function buildApp(pool: Pool, options: AppOptions = {}): Express {
   const db = createDb(pool);
   const app = express();
   app.disable("x-powered-by");
 
   app.use(requestLogger); // 1. log, and give the request an id
+  if (options.webDist) app.use(webApp(options.webDist)); //    pages, outside /api
   app.use(securityHeaders); // 2. headers, so even a 401 carries them
   app.use(cors); // 3. CORS, and answer OPTIONS here
   app.use(compression()); //    gzip any response over 1 kB, such as a page of rows

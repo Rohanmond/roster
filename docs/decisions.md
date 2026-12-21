@@ -19,7 +19,7 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Everyone joins one shared workspace | Two new users must be able to edit the same contact | A workspace for each user |
 | Session in Postgres, ID in an `HttpOnly` cookie | Signing out really ends the session, and page scripts cannot read the ID | A JWT in `localStorage` |
 | argon2id for passwords, through `@node-rs/argon2` | The OWASP first choice, and the package ships prebuilt binaries so CI needs no compiler | Node's own `scrypt`, `bcrypt` |
-| Two subdomains of one domain, not two separate domains | `SameSite` is about site, so the cookie keeps working. Two registrable domains would need `SameSite=None`, which Safari blocks as a third-party cookie | One origin behind a reverse proxy, two separate domains |
+| Production is one origin: the API serves the built web app from one Lightsail container; development stays two origins | Lightsail's free service URLs are on the Public Suffix List, so an app and an API on two of them are two sites and a `SameSite=Lax` cookie would never cross. One origin needs no domain, DNS or certificate, and the `Origin` check still guards writes. Development keeps two origins so CORS stays tested | Two subdomains of a bought domain (the first plan), two separate domains, which would need `SameSite=None` that Safari blocks |
 | `SameSite=Lax` and an `Origin` check, with no CSRF token | Two layers that need no token, and the app is same-origin | A synchronizer or double-submit token |
 | Security headers written by hand | Ten lines, no dependency, and every value can be explained | `helmet` |
 | Company filter is a typed exact match | Tag and company cover the common views | Suggestions with their own endpoint, until time allows |

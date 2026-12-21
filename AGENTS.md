@@ -86,6 +86,7 @@ Run from the repo root.
 | `pnpm typecheck`                       | `tsc` for the API and the web app                                                                 |
 | `pnpm test`                            | API tests against real Postgres (`roster_test`), and web tests with MSW                           |
 | `pnpm --filter @roster/web build`      | Type-checks and builds the web app into `apps/web/dist`                                           |
+| `docker build -t roster .`             | Builds the production image: the API serving the built app from one origin (`docs/deployment.md`) |
 
 Environment: copy `.env.example` to `.env` at the root (API) and `apps/web/.env.example` to `apps/web/.env` (web).
 
@@ -110,7 +111,7 @@ Environment: copy `.env.example` to `.env` at the root (API) and `apps/web/.env.
 - Store only the hash of a session ID and of a password. Never log either one, or the cookie.
 - Passwords are argon2id at m = 64 MiB, t = 3, p = 1. Never `scrypt` or `bcrypt`.
 - No `GET` changes state, and `dangerouslySetInnerHTML` is never used.
-- The app and the API are two origins of one site. CORS allows one origin from `APP_ORIGIN`, the preflight is answered before the session check, and only `Origin` is checked, never `Referer`.
+- In development the app and the API are two origins; in production the API serves the built app from one origin (`docs/deployment.md`). CORS allows one origin from `APP_ORIGIN`, the preflight is answered before the session check, and only `Origin` is checked, never `Referer`.
 - A 401 during an edit must not close the form or lose the draft.
 - `users` sign in and `contacts` are records. Do not mix up their emails.
 

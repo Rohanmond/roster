@@ -233,7 +233,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [x] No `useState` holds a search term, filter, sort or cursor. *Check:* read `features/contacts/hooks/useListQuery.ts`; it reads `useSearchParams()`. (PR 9)
 - [x] Changing a filter clears the cursor, and Back restores the earlier page. *Check:* test 10. (PR 9)
 - [x] A slow response for an earlier search never replaces a newer one. *Check:* test 9. (PR 9)
-- [ ] The open edit form keeps its base contact and version through a background refetch. *Check:* a component test with a refetch mid-edit. (PR 10)
+- [x] The open edit form keeps its base contact and version through a background refetch. *Check:* a component test with a refetch mid-edit. (PR 10)
 - [x] The bulk selection is a set of IDs in `useSelection`, and nothing else. *Check:* read it; it holds IDs only. (PR 15: the IDs, the list key they belong to, and the phone Select flag; no contact data)
 - [x] The signed-in user comes from TanStack Query, not a context or a prop chain. *Check:* `grep -rn "useSession" apps/web/src` shows every reader calling it. (PR 8)
 - [x] Opening and closing a contact preserves the list query, scroll position and focus on the originating link. `panel.test.ts` covers the URL, keyboard navigation, mobile return and a 404 after a cached read.

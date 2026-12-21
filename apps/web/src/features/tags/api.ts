@@ -2,7 +2,7 @@ import type {
   AddTagInput,
   BulkAssignResult,
   ContactDetail,
-  TagRef,
+  WorkspaceTag,
 } from "@roster/shared";
 import { api } from "@/api/client";
 import { ApiPath } from "@/api/paths";
@@ -12,7 +12,7 @@ export type TagChoice = { tagId: string } | { name: string };
 
 /** The tags endpoints. Plain async functions: no React, no cache. */
 export const tagsApi = {
-  list: () => api.get<TagRef[]>(ApiPath.tags.list),
+  list: () => api.get<WorkspaceTag[]>(ApiPath.tags.list),
   /** Adds a tag to one contact and answers with the contact, tags and all. */
   add: (contactId: string, choice: TagChoice) =>
     api.post<ContactDetail>(

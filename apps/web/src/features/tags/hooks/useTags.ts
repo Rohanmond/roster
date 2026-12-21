@@ -1,12 +1,22 @@
-import { useQuery } from "@tanstack/react-query";
+import type { WorkspaceTag } from "@roster/shared";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
 import { tagsApi } from "../api";
 
-/** The tags on at least one contact, for the sidebar, Filter menu and picker. */
+const tagsQuery = queryOptions({
+  queryKey: queryKeys.tags,
+  queryFn: tagsApi.list,
+  staleTime: 60_000,
+});
+
+const inUse = (tags: WorkspaceTag[]) => tags.filter((tag) => !tag.unused);
+
+/** Every tag in the workspace, for the Add tag dialog and saved spellings. */
 export function useTags() {
-  return useQuery({
-    queryKey: queryKeys.tags,
-    queryFn: tagsApi.list,
-    staleTime: 60_000,
-  });
+  return useQuery(tagsQuery);
+}
+
+/** Only the tags on at least one contact, for the sidebar and Filter menu. */
+export function useTagsInUse() {
+  return useQuery({ ...tagsQuery, select: inUse });
 }

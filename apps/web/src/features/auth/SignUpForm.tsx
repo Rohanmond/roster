@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { RoutePath } from "@/routePaths";
 import { showServerFieldErrors } from "./serverErrors";
+import { preloadContactsPage } from "@/routes/lazyPages";
 import { useSignUp } from "./hooks";
 
 /** The design spec's wording for a taken email. */
@@ -54,6 +55,7 @@ export function SignUpForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     setFailed(false);
+    preloadContactsPage();
     try {
       await signUp.mutateAsync(values);
     } catch (error) {

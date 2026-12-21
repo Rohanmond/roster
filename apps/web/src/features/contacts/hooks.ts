@@ -1,4 +1,9 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { queryKeys } from "@/api/queryKeys";
 import { contactsApi } from "./api";
@@ -10,6 +15,7 @@ import {
   parseListQuery,
   type SortDir,
   type SortKey,
+  toApiParams,
   toSearchParams,
 } from "./listQuery";
 
@@ -20,11 +26,40 @@ import {
  */
 export function useContacts(params: ListParams) {
   return useQuery({
-    queryKey: queryKeys.contacts.list(params),
-    queryFn: ({ signal }) => contactsApi.list(params, signal),
+    ...contactsQuery(params),
     // While the next page or search loads, keep showing the last one, dimmed.
     placeholderData: keepPreviousData,
   });
+}
+
+/**
+ * One page's query, shared by `useContacts` and the pager's prefetch, so a
+ * prefetched page is filed under exactly the key the list will ask for.
+ * Fresh for 30 s, so a page prefetched on hover is shown without a refetch.
+ */
+export function contactsQuery(params: ListParams) {
+  return queryOptions({
+    queryKey: queryKeys.contacts.list(params),
+    queryFn: ({ signal }) => contactsApi.list(params, signal),
+    staleTime: 30_000,
+  });
+}
+
+/**
+ * Loads the next page while the pointer is on Next (or Next has focus), so
+ * the click shows it at once. Does nothing on the last page.
+ */
+export function usePrefetchNextPage(
+  state: ListState,
+  nextCursor: string | null,
+) {
+  const queryClient = useQueryClient();
+  return function prefetchNext() {
+    if (!nextCursor) return;
+    void queryClient.prefetchQuery(
+      contactsQuery(toApiParams({ ...state, cursor: nextCursor })),
+    );
+  };
 }
 
 /**

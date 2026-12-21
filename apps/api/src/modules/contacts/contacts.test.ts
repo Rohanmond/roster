@@ -148,6 +148,16 @@ describe("GET /api/contacts", () => {
     expect(page.total).toEqual({ value: 2, capped: false });
   });
 
+  it("gzips a page of rows when the client accepts it", async () => {
+    await insertIdentical(60);
+    const res = await (await signedIn())
+      .get("/api/contacts")
+      .set("Accept-Encoding", "gzip")
+      .expect(200);
+    expect(res.headers["content-encoding"]).toBe("gzip");
+    expect(res.body.items).toHaveLength(50);
+  });
+
   it("caps the total at 1,000", async () => {
     await insertIdentical(1005);
     const page = await list(await signedIn(), "");

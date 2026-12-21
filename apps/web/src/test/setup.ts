@@ -14,7 +14,17 @@ window.matchMedia = (query: string) =>
   }) as unknown as MediaQueryList;
 
 // Any request without a handler fails the test, so nothing reaches a real network.
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(async () => {
+  server.listen({ onUnhandledRequest: "error" });
+  // The pages are lazy chunks. Load them once here, so the first test in a
+  // file does not spend its `findBy` time (1 s) compiling them on a slow CI box.
+  await Promise.all([
+    import("@/components/layout/AppShell"),
+    import("@/pages/ContactsPage"),
+    import("@/pages/SignInPage"),
+    import("@/pages/SignUpPage"),
+  ]);
+});
 afterEach(() => {
   window.innerWidth = 1024;
   // Vitest runs without globals, so Testing Library cannot unmount on its own.

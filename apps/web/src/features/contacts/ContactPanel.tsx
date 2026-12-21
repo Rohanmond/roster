@@ -1,9 +1,8 @@
 import { ArrowLeft, X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useEffectEvent, useRef } from "react";
 import { Link, type To, useNavigate } from "react-router";
-import { RequestError } from "@/api/client";
 import { ContactPanelBody } from "./ContactPanelBody";
-import { useCloseContactLink, useContact } from "./hooks/useContact";
+import { useCloseContactLink } from "./hooks/useContact";
 
 /**
  * Where the panel sits, from the design spec's layout table:
@@ -55,7 +54,6 @@ export function ContactPanel({
   id: string;
   layout: PanelLayout;
 }) {
-  const query = useContact(id);
   const closeTo = useCloseContactLink();
   const navigate = useNavigate();
   const frame = useRef<HTMLElement>(null);
@@ -63,8 +61,6 @@ export function ContactPanel({
   const keepTabInside = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (frame.current) trapTab(event, frame.current);
   });
-  const { data: contact, error } = query;
-  const notFound = error instanceof RequestError && error.status === 404;
   const isPage = layout === "page";
   const isSheet = layout === "sheet";
   const title = isPage ? "Contact" : "Contact details";
@@ -100,10 +96,6 @@ export function ContactPanel({
     void navigate(closeTo);
   }
 
-  function retry() {
-    void query.refetch();
-  }
-
   return (
     <>
       {isSheet && <Backdrop to={closeTo} />}
@@ -121,13 +113,7 @@ export function ContactPanel({
           {!isPage && closeLink}
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <ContactPanelBody
-            contact={contact}
-            notFound={notFound}
-            failed={query.isError}
-            closeTo={closeTo}
-            onRetry={retry}
-          />
+          <ContactPanelBody id={id} closeTo={closeTo} />
         </div>
       </section>
     </>

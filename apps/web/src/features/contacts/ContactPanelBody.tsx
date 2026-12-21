@@ -1,25 +1,31 @@
-import type { ContactDetail } from "@roster/shared";
 import { AlertCircle } from "lucide-react";
 import { Link, type To } from "react-router";
+import { RequestError } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ActivityList } from "./ActivityList";
 import { ContactDetails } from "./ContactDetails";
+import { useActivity, useContact } from "./hooks/useContact";
 
 /** The panel's body in exactly one state: loading, not found, failed or loaded. */
 export function ContactPanelBody({
-  contact,
-  notFound,
-  failed,
+  id,
   closeTo,
-  onRetry,
 }: {
-  contact: ContactDetail | undefined;
-  notFound: boolean;
-  failed: boolean;
+  id: string;
   closeTo: To;
-  onRetry: () => void;
 }) {
+  // Both requests need only the route id. Neither waits for the other.
+  const details = useContact(id);
+  const activity = useActivity(id);
+  const { data: contact, error } = details;
+  const notFound = error instanceof RequestError && error.status === 404;
+
+  function retry() {
+    void details.refetch();
+    if (activity.isError) void activity.refetch();
+  }
+
   // A contact the API now says is gone beats the copy in the cache.
   if (notFound) {
     return (
@@ -38,11 +44,11 @@ export function ContactPanelBody({
     return (
       <>
         <ContactDetails contact={contact} />
-        <ActivityList contactId={contact.id} />
+        <ActivityList query={activity} />
       </>
     );
   }
-  if (failed) {
+  if (details.isError) {
     return (
       <EmptyState
         role="alert"
@@ -50,7 +56,7 @@ export function ContactPanelBody({
         icon={<AlertCircle size={18} />}
         title="Couldn’t load this contact"
         actions={
-          <Button variant="primary" onClick={onRetry}>
+          <Button variant="primary" onClick={retry}>
             Try again
           </Button>
         }

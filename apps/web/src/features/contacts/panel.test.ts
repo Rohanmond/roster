@@ -226,6 +226,51 @@ describe("the contact panel (R7)", () => {
 });
 
 describe("activity (R14)", () => {
+  it("starts activity while the contact is loading and uses the result once", async () => {
+    let releaseDetails!: () => void;
+    const pendingDetails = new Promise<void>((resolve) => {
+      releaseDetails = resolve;
+    });
+    let detailsStarted = false;
+    let activityRequests = 0;
+    server.use(
+      http.get(`${API}${ApiPath.contacts.detail(maya.id)}`, async () => {
+        detailsStarted = true;
+        await pendingDetails;
+        return HttpResponse.json(maya);
+      }),
+      http.get(`${API}${ApiPath.contacts.activity(maya.id)}`, () => {
+        activityRequests++;
+        return HttpResponse.json({ items: [edit], nextCursor: null });
+      }),
+    );
+
+    renderApp("/contacts/c1");
+    try {
+      await waitFor(() => {
+        expect(detailsStarted).toBe(true);
+        expect(activityRequests).toBe(1);
+      });
+      expect(screen.queryByText("Dana")).toBeNull();
+    } finally {
+      releaseDetails();
+    }
+    expect(await screen.findByText("Dana")).toBeInTheDocument();
+    expect(activityRequests).toBe(1);
+  });
+
+  it("keeps the contact visible when only the activity request fails", async () => {
+    server.use(
+      http.get(`${API}${ApiPath.contacts.activity(maya.id)}`, () =>
+        HttpResponse.json({ message: "Unavailable" }, { status: 503 }),
+      ),
+    );
+    renderApp("/contacts/c1");
+
+    await screen.findByText("Couldn’t load activity.");
+    expect(screen.getByRole("heading", { name: "Maya Patel" })).toBeVisible();
+  });
+
   it("reads as the spec says: who, what, old → new, and the tag", async () => {
     renderApp("/contacts/c1");
     const activity = await screen.findByRole("region", {

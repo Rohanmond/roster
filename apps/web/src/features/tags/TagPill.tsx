@@ -7,31 +7,36 @@ import { TONES, tagTone } from "@/lib/tones";
  */
 export function TagPill({
   name,
+  compact = false,
   onRemove,
   removing = false,
 }: {
   name: string;
+  compact?: boolean;
   onRemove?: () => void;
   /** The remove request is running: the × is off. */
   removing?: boolean;
 }) {
   const tone = TONES[tagTone(name)];
+  const spacing = compact ? "gap-0.5 px-1" : "gap-1 px-1.5";
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 text-small font-medium ${tone.tint}`}
+      className={`inline-flex min-w-0 max-w-full items-center rounded text-small font-medium ${spacing} ${tone.tint}`}
     >
       <span
         aria-hidden="true"
-        className={`size-1.5 rounded-full ${tone.dot}`}
+        className={`size-1.5 shrink-0 rounded-full ${tone.dot}`}
       />
-      {name}
+      <span className="min-w-0 truncate" title={name}>
+        {name}
+      </span>
       {onRemove && (
         <button
           type="button"
           aria-label={`Remove ${name}`}
           disabled={removing}
           onClick={onRemove}
-          className="-mr-1 inline-flex size-5 items-center justify-center rounded hover:bg-state-pressed focus-visible:outline-2 focus-visible:outline-accent-default disabled:opacity-50"
+          className="-mr-1 inline-flex size-5 shrink-0 items-center justify-center rounded hover:bg-state-pressed focus-visible:outline-2 focus-visible:outline-accent-default disabled:opacity-50"
         >
           <X size={12} aria-hidden="true" />
         </button>

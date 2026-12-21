@@ -48,11 +48,31 @@ function PageCheckbox({ ids, disabled }: { ids: string[]; disabled: boolean }) {
 }
 
 /**
+ * Column widths, set here and not by the rows, so one long value can never
+ * push the other columns off screen. Text that does not fit is cut with "…".
+ * Tags have no width of their own: they take what is left.
+ */
+function Columns({ compact }: { compact: boolean }) {
+  return (
+    <colgroup>
+      <col className="w-10" />
+      <col className={compact ? "w-[28%]" : "w-[17%]"} />
+      <col className={compact ? "w-[22%]" : "w-[15%]"} />
+      {!compact && <col className="w-[22%]" />}
+      {!compact && <col className="w-40" />}
+      <col />
+      <col className="w-32" />
+    </colgroup>
+  );
+}
+
+/**
  * Columns in the Figma order, after a checkbox column for bulk tagging. The
  * header sticks to the top of the scrolling area, so it stays visible while
  * the rows scroll under it. From 1280 px,
  * with a contact open beside the list, Email and Phone are hidden so the
- * table fits (design spec, "Desktop layout").
+ * table fits (design spec, "Desktop layout"). With every column shown, the
+ * table keeps a minimum width and scrolls sideways below it.
  */
 export function ContactsTable({
   items,
@@ -69,6 +89,7 @@ export function ContactsTable({
   const compact = Boolean(openId) && wide;
   const selection = useSelection();
   const ids = items.map((contact) => contact.id);
+  const minWidth = compact ? "" : "min-w-262";
   const rows = loading ? (
     <SkeletonRows compact={compact} />
   ) : (
@@ -87,10 +108,11 @@ export function ContactsTable({
 
   return (
     <table
-      className="w-full border-collapse text-left"
+      className={`w-full table-fixed border-collapse text-left ${minWidth}`}
       aria-busy={loading || undefined}
     >
       <caption className="sr-only">Contacts</caption>
+      <Columns compact={compact} />
       <thead className="sticky top-0 z-10 h-9 bg-surface-subtle text-small text-text-muted shadow-[inset_0_-1px_0_var(--border-subtle)]">
         <tr>
           <th scope="col" className={checkCell}>

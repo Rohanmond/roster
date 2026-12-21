@@ -41,8 +41,8 @@ export interface QuickViewLink {
 export const SEARCH_MIN = 2;
 
 /**
- * The tags the seed creates. Their views show even before the workspace
- * tags load, labelled by the tag name like every other tag view.
+ * The tags the seed creates. Their views stand in until the workspace tags
+ * load, so the sidebar is not empty meanwhile.
  */
 export const QUICK_VIEW_TAGS = ["Customer", "Lead", "Prospect", "VIP"] as const;
 
@@ -130,7 +130,7 @@ export function parseListQuery(params: URLSearchParams): ListState {
 /** Every sidebar link in order: "All contacts", then the tag views. */
 export function quickViewLinks(
   state: ListState,
-  tagNames: readonly string[] = [],
+  tagNames?: readonly string[],
 ): QuickViewLink[] {
   return [allContactsLink(state), ...tagViewLinks(state, tagNames)];
 }
@@ -153,21 +153,17 @@ export function sameTag(a: string, b: string): boolean {
 }
 
 /**
- * One link per quick view tag and one per other workspace tag, each labelled
- * by its tag name, so a tag made from the panel or the bulk bar shows up too.
+ * One link per workspace tag in use, labelled by its saved name, so a tag made
+ * from the panel or the bulk bar shows up and one no contact has goes away.
+ * Leave `tagNames` out while the tags are loading.
  * All sort A–Z ignoring letter case, the order the API gives the tag list
- * and so the Filter menu's order. Each sets the tag filter to exactly its
- * tag. A name that matches a quick view tag in any letter case is not listed
- * twice.
+ * and so the Filter menu's order. Each sets the tag filter to exactly its tag.
  */
 export function tagViewLinks(
   state: ListState,
-  tagNames: readonly string[] = [],
+  tagNames: readonly string[] = QUICK_VIEW_TAGS,
 ): QuickViewLink[] {
-  const others = tagNames.filter(
-    (name) => !QUICK_VIEW_TAGS.some((tag) => sameTag(tag, name)),
-  );
-  return [...QUICK_VIEW_TAGS, ...others]
+  return [...tagNames]
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
     .map((tag) => ({
       label: tag,

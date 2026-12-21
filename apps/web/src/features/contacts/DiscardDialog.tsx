@@ -59,7 +59,7 @@ export function DiscardDialog({
         <h2 id="discard-title" className="text-lg font-semibold">
           Discard changes?
         </h2>
-        <p id="discard-text" className="text-text-muted">
+        <p id="discard-text" className="text-text-muted wrap-anywhere">
           You changed {changed} on {name}. Leaving now loses those edits.
         </p>
         <div className="flex justify-end gap-2">

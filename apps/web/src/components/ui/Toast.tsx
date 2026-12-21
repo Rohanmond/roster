@@ -56,7 +56,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             className={`pointer-events-auto flex items-center gap-3 rounded-md px-4 py-2 shadow-md ${tone}`}
           >
-            <p>{toast.message}</p>
+            <p className="min-w-0 wrap-anywhere">{toast.message}</p>
             {toast.action && (
               <button
                 type="button"

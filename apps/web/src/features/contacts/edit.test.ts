@@ -125,6 +125,18 @@ describe("editing a contact (R8)", () => {
     expect(sent[0]).toEqual({ body: { company: "Globex" }, ifMatch: '"1"' });
   });
 
+  it("explains a name or company over the limit, and sends nothing", async () => {
+    saveSucceeds();
+    const { user } = await startEditing();
+    await typeInto(user, "First name", "x".repeat(51));
+    await typeInto(user, "Company", "x".repeat(101));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Use at most 50 characters")).toBeVisible();
+    expect(screen.getByText("Use at most 100 characters")).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
   it("sends a cleared field as null", async () => {
     saveSucceeds();
     const { user } = await startEditing();

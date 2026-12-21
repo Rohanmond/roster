@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiPath } from "@/api/paths";
-import { contact, page } from "@/test/fixtures";
+import { contact, page, tags } from "@/test/fixtures";
 import { renderApp } from "@/test/renderApp";
 import { API, server } from "@/test/server";
 
@@ -40,6 +40,54 @@ beforeEach(() => {
 });
 
 const rows = () => screen.getAllByRole("row").slice(1); // minus the header row
+
+describe("contact tags", () => {
+  it.each([1440, 360])(
+    "shows every tag in order without opening an overlay at %i px",
+    async (width) => {
+      window.innerWidth = width;
+      const labels = [...tags, { id: "long", name: "a".repeat(40) }];
+      listReturns(() => page([contact({ tags: labels })]));
+      renderApp("/contacts");
+      const link = await screen.findByRole("link", { name: /Maya Patel/ });
+      const entry = within(link.closest<HTMLElement>("tr, li")!);
+      const pills = labels.map(({ name }) => entry.getByText(name));
+      for (const [index, pill] of pills.entries()) {
+        expect(pill).toBeVisible();
+        if (index) expect(pills[index - 1]).toAppearBefore(pill);
+      }
+      expect(
+        entry.queryByRole("button", { name: /more tags? for/ }),
+      ).toBeNull();
+    },
+  );
+});
+
+describe("long names", () => {
+  it("cuts them short in a row and keeps the full text on hover", async () => {
+    const long = contact({
+      firstName: "f".repeat(50),
+      lastName: "l".repeat(50),
+      company: "c".repeat(100),
+      email: `${"e".repeat(60)}@example.com`,
+      tags: [{ id: "long", name: "t".repeat(25) }],
+    });
+    listReturns(() => page([long]));
+    renderApp("/contacts");
+    const row = within(await screen.findByRole("row", { name: /fff/ }));
+    const texts = [
+      `${long.firstName} ${long.lastName}`,
+      long.company!,
+      long.email!,
+      long.tags[0]!.name,
+    ];
+    for (const text of texts) {
+      const shown = row.getByText(text);
+      expect(shown).toHaveClass("truncate");
+      expect(shown).toHaveAttribute("title", text);
+    }
+  });
+});
 
 describe("the list (R1)", () => {
   it.each([360, 1440])(

@@ -2,11 +2,23 @@ import { sql } from "kysely";
 import type { TagRef } from "@roster/shared";
 import type { Db } from "../../db/connection.js";
 
+/**
+ * The tags on at least one contact, A–Z. A tag whose last contact lost it stays
+ * in the table but is not listed; adding its name again brings it back.
+ */
 export async function listTags(db: Db, accountId: string): Promise<TagRef[]> {
   return db
     .selectFrom("tags")
     .select(["id", "name"])
     .where("account_id", "=", accountId)
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom("contact_tags")
+          .select("contact_tags.tag_id")
+          .whereRef("contact_tags.tag_id", "=", "tags.id"),
+      ),
+    )
     .orderBy(sql`lower(name)`)
     .execute();
 }

@@ -16,6 +16,16 @@ function rowClassFor(open: boolean, selected: boolean): string {
   return selected ? "bg-state-selected" : "hover:bg-state-hover";
 }
 
+/** One line of text, cut with … at the column's edge, in full on hover. */
+function CellText({ text }: { text: string | null }) {
+  if (!text) return null;
+  return (
+    <span title={text} className="block truncate">
+      {text}
+    </span>
+  );
+}
+
 /**
  * One contact as a table row, in the Figma column order. The name is a link
  * to the contact, keeping the list's query, so rows open from the keyboard.
@@ -67,23 +77,28 @@ export function ContactRow({
           <Link
             to={{ pathname: contactPath(contact.id), search }}
             data-contact-link={contact.id}
-            className={`hover:underline ${nameClass}`}
+            title={name}
+            className={`min-w-0 truncate hover:underline ${nameClass}`}
           >
             {name}
           </Link>
         </span>
       </td>
-      <td className={cell}>{contact.company ?? ""}</td>
+      <td className={cell}>
+        <CellText text={contact.company} />
+      </td>
       {!compact && (
-        <td className={`${cell} text-text-muted`}>{contact.email ?? ""}</td>
+        <td className={`${cell} text-text-muted`}>
+          <CellText text={contact.email} />
+        </td>
       )}
       {!compact && (
         <td className={`${cell} text-text-muted`}>{contact.phone ?? ""}</td>
       )}
-      <td className="px-4">
-        <span className="flex flex-wrap gap-1">
+      <td className="px-4 py-1.5">
+        <span className="flex flex-wrap items-center gap-1">
           {contact.tags.map((tag) => (
-            <TagPill key={tag.id} name={tag.name} />
+            <TagPill key={tag.id} name={tag.name} compact />
           ))}
         </span>
       </td>

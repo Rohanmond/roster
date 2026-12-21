@@ -71,16 +71,16 @@ Use these IDs in commits, tests and the README.
 | --- | --- | --- |
 | R1 | List | Shows name, email, phone, company, tags and created date. Newest first, 50 per page. |
 | R2 | Search | Matches any part of name, email or phone. Waits 250 ms after typing. Under 2 characters shows a hint and sends nothing. |
-| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views (Customer, Lead, Prospect, VIP) are one-click tag filters, along with one for every other tag in the workspace, so a new tag appears as soon as it is created. The sidebar labels each by its tag name and lists them A–Z, the same order as the Filter menu. |
+| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views are one-click tag filters, one for every tag on at least one contact. A new tag appears as soon as it is created, and a tag leaves the sidebar, the Filter menu and the tag picker when its last contact loses it. The sidebar labels each by its tag name and lists them A–Z, the same order as the Filter menu. |
 | R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
 | R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
 | R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |
 | R7 | View contact | Open `/contacts/:id` beside the list, in a sheet or on a full page according to screen width. Show fields, tags, timestamps and paged activity, 5 entries per page. Keep the list query when opening and closing. |
-| R8 | Edit contact | Edit, then Save. First name and company are required, and everything else is optional. Contacts saved before this rule can still hold no company; it is asked for on their next edit. A phone, when given, holds 7 to 15 digits. Errors sit next to their field. Save is disabled while nothing has changed or a save is running. |
+| R8 | Edit contact | Edit, then Save. First name and company are required, and everything else is optional. Contacts saved before this rule can still hold no company; it is asked for on their next edit. A first or last name holds at most 50 characters and a company 100. Longer values saved earlier stay until the next edit in the form, which asks for a shorter one. A phone, when given, holds 7 to 15 digits. Errors sit next to their field. Save is disabled while nothing has changed or a save is running. |
 | R9 | Unique email | An email already in use, in any letter case, is rejected on the email field. Several contacts may have no email. |
 | R10 | Unsaved changes | Closing, switching contact, navigating or reloading with edits asks first. |
 | R11 | Conflicts | A stale save changes nothing. One-sided changes merge automatically, fields both people changed need a choice, and the draft is never lost. |
-| R12 | Tags | Add an existing tag, create one by name, or remove one. Saves immediately. |
+| R12 | Tags | Add an existing tag, create one by name (at most 25 characters), or remove one. Saves immediately. |
 | R13 | Bulk tag | Select up to 500 contacts across pages and add one tag. The result counts added, already tagged and not found. |
 | R14 | Activity | Every real change writes one record with contact, type, author and time. A save that changes nothing writes none. |
 | R15 | Sign up | Name, email and a password of at least 10 characters. An email already registered, in any letter case, is rejected on the email field. Success signs the user in. |
@@ -246,7 +246,7 @@ REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, reque
 | `GET /contacts/companies` | `prefix`. Up to 50 company names that start with it, ignoring letter case, A–Z, once each | 200 `string[]` · 400 |
 | `GET /contacts/:id` | One contact with tags | 200 with `ETag: "<version>"` · 404 |
 | `PATCH /contacts/:id` | Changed fields only, with `If-Match: "<version>"` | 200 · 400 · 404 · 409 `EMAIL_TAKEN` · 412 `VERSION_CONFLICT` · 428 missing or malformed `If-Match` |
-| `GET /tags` | All tags | 200 |
+| `GET /tags` | Tags on at least one contact, A–Z | 200 |
 | `POST /contacts/:id/tags` | Add by `tagId` or `name` | 200 · 400 · 404 |
 | `DELETE /contacts/:id/tags/:tagId` | Remove a tag | 204 · 404 |
 | `POST /tags/bulk-assign` | `{tagId or name, contactIds}`, up to 500. IDs are compared in lowercase, and a new tag is created only when at least one contact matches | 200 `{applied, alreadyTagged, notFound}` · 400 |

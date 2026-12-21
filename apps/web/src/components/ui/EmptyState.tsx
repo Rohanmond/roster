@@ -54,7 +54,9 @@ export function EmptyState({
       className="flex flex-col items-center gap-1.5 px-6 py-16 text-center"
     >
       {iconCircle}
-      <p className={titleStyle[titleVariant]}>{title}</p>
+      <p className={`max-w-full wrap-anywhere ${titleStyle[titleVariant]}`}>
+        {title}
+      </p>
       {descriptionLine}
       {actionRow}
     </div>

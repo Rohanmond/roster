@@ -33,7 +33,7 @@ function panelLayoutFor(desktop: boolean, wide: boolean): PanelLayout {
  */
 export function ContactsPage() {
   const { state } = useListQuery();
-  const { data: tags = [] } = useTags();
+  const { data: tags } = useTags();
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const wide = useMediaQuery(WIDE_QUERY);
   const openId = useOpenContactId();
@@ -46,7 +46,7 @@ export function ContactsPage() {
   const view =
     quickViewLinks(
       state,
-      tags.map((tag) => tag.name),
+      tags?.map((tag) => tag.name),
     ).find((link) => link.active)?.label ?? "Contacts";
 
   return (

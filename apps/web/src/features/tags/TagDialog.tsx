@@ -1,4 +1,4 @@
-import type { TagRef } from "@roster/shared";
+import { TAG_NAME_MAX, type TagRef } from "@roster/shared";
 import { Info, Search, X } from "lucide-react";
 import {
   type ChangeEvent,
@@ -15,10 +15,10 @@ import { inputClass } from "@/components/ui/TextField";
 import { trapTab } from "@/lib/focusTrap";
 import type { TagChoice } from "./api";
 import { useTags } from "./hooks/useTags";
-import { TAG_NAME_MAX, tagOptions } from "./tagChoices";
+import { tagOptions } from "./tagChoices";
+import { TagPill } from "./TagPill";
 
 const TOO_LONG_TEXT = `Tag names can be up to ${TAG_NAME_MAX} characters.`;
-import { TagPill } from "./TagPill";
 
 /** The picked option: an existing tag, or the typed name to create. */
 type Picked = { kind: "tag"; tag: TagRef } | { kind: "new"; name: string };
@@ -144,15 +144,19 @@ export function TagDialog({
         className="flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-lg border border-border-default bg-surface-raised shadow-lg"
       >
         <form onSubmit={submit} className="flex min-h-0 flex-col">
-          <div className="flex items-center justify-between gap-2 px-5 pt-5">
-            <h2 id={titleId} className="text-lg font-semibold">
+          <div className="flex items-start justify-between gap-2 px-5 pt-5">
+            <h2
+              id={titleId}
+              title={title}
+              className="line-clamp-2 text-lg font-semibold wrap-anywhere"
+            >
               {title}
             </h2>
             <button
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="inline-flex size-8 items-center justify-center rounded-md text-text-muted hover:bg-state-hover"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-state-hover"
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -202,7 +206,10 @@ export function TagDialog({
               <p className="text-text-muted">{listMessage}</p>
             )}
             {!loadFailed && !empty && (
-              <fieldset disabled={pending} className="flex flex-col gap-1.5">
+              <fieldset
+                disabled={pending}
+                className="flex min-w-0 flex-col gap-1.5"
+              >
                 <legend className="sr-only">Tags</legend>
                 {matches.map((tag) => (
                   <Option
@@ -220,7 +227,9 @@ export function TagDialog({
                     checked={pickedKey === NEW}
                     onChange={onPick}
                   >
-                    Create “{createName}”
+                    <span className="min-w-0 truncate" title={createName}>
+                      Create “{createName}”
+                    </span>
                   </Option>
                 )}
               </fieldset>
@@ -228,8 +237,8 @@ export function TagDialog({
 
             {picked && note && (
               <p className="flex items-center gap-1.5 text-small text-text-muted">
-                <Info size={14} aria-hidden="true" />
-                {note(name)}
+                <Info size={14} aria-hidden="true" className="shrink-0" />
+                <span className="min-w-0 wrap-anywhere">{note(name)}</span>
               </p>
             )}
           </div>
@@ -240,8 +249,11 @@ export function TagDialog({
               type="submit"
               variant="primary"
               disabled={!picked || pending}
+              className="min-w-0"
             >
-              {submitText}
+              <span className="truncate" title={submitText}>
+                {submitText}
+              </span>
             </Button>
           </div>
         </form>
@@ -275,7 +287,7 @@ function Option({
         value={value}
         checked={checked}
         onChange={onChange}
-        className="size-4 accent-accent-default"
+        className="size-4 shrink-0 accent-accent-default"
       />
       {children}
     </label>

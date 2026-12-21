@@ -62,7 +62,7 @@ Both are `STORED`. A `VIRTUAL` generated column cannot be indexed.
 | `contacts_search_idx` GIN on `search_text` with `gin_trgm_ops` | Substring search |
 | `contacts_company_idx` on `(account_id, lower(company) text_pattern_ops)` | The company filter |
 | `contacts_email_uq` unique on `(account_id, lower(email))` | Duplicate email, as 409 |
-| `contact_tags_tag_idx (tag_id, contact_id)` | "Which contacts have this tag" |
+| `contact_tags_tag_idx (tag_id, contact_id)` | "Which contacts have this tag", and "is this tag on any contact" for `GET /tags` |
 | `contact_activity_idx (contact_id, id DESC)` | A contact's history, newest first |
 | `tags_name_uq` unique on `(account_id, lower(name))` | One tag per name, any letter case |
 | `users_email_uq` unique on `lower(email)` | One account per email, any letter case |

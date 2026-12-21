@@ -238,7 +238,7 @@ export function ConflictReview({
         </fieldset>
 
         {merge.kept.map((kept) => (
-          <p key={kept.field} className="flex gap-2 text-success-fg">
+          <p key={kept.field} className="text-success-fg wrap-anywhere">
             Kept {kept.by?.name ?? "the other person"}’s new{" "}
             {FIELD_LABELS[kept.field].toLowerCase()}: {kept.value ?? "blank"}.
             You didn’t change it.

@@ -66,9 +66,9 @@ export function ContactCard({
             </p>
           )}
           {hasTags && (
-            <span className="flex flex-wrap gap-1">
+            <span className="flex min-w-0 flex-wrap items-center gap-1">
               {contact.tags.map((tag) => (
-                <TagPill key={tag.id} name={tag.name} />
+                <TagPill key={tag.id} name={tag.name} compact />
               ))}
             </span>
           )}

@@ -101,6 +101,7 @@ A file lands in `features/` when it belongs to one part of the product, and in `
 - API paths, query keys and route paths come from `api/paths.ts`, `api/queryKeys.ts` and `routePaths.ts`. No path is written as a string anywhere else.
 - Forms use React Hook Form with `zodResolver` and the schemas from `packages/shared`.
 - Lists are keyed by ID, never by index.
+- JSX holds at most one ternary level. Work out the text or the class first, then render it once (see `TextField`).
 - `dangerouslySetInnerHTML`, `innerHTML` and `eval` are never used. React escapes text, and that is the whole XSS defense.
 - Styling uses Tailwind utilities on the tokens from the design spec. No raw hex anywhere.
 - Visible words come from the spec's copy table, as written.

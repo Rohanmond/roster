@@ -28,6 +28,9 @@ export function TextField({
 }: TextFieldProps) {
   const id = useId();
   const helpId = `${id}-help`;
+  // The error replaces the hint, and the field points at whichever shows.
+  const helpLine = error ? (errorContent ?? error) : hint;
+  const helpClass = error ? "text-danger-fg" : "text-text-muted";
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="font-medium">
@@ -38,19 +41,14 @@ export function TextField({
         id={id}
         type={type}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? helpId : undefined}
+        aria-describedby={helpLine ? helpId : undefined}
         className={`${inputClass} ${error ? "border-danger-fg" : "border-border-strong"}`}
       />
-      {/* The error replaces the hint, and the field points at whichever shows. */}
-      {error ? (
-        <p id={helpId} className="text-small text-danger-fg">
-          {errorContent ?? error}
+      {helpLine && (
+        <p id={helpId} className={`text-small ${helpClass}`}>
+          {helpLine}
         </p>
-      ) : hint ? (
-        <p id={helpId} className="text-small text-text-muted">
-          {hint}
-        </p>
-      ) : null}
+      )}
     </div>
   );
 }

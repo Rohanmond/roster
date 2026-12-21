@@ -17,6 +17,8 @@ export default defineConfig(
   },
   {
     rules: {
+      // One ternary deep at most. A second level becomes a variable or an `if`.
+      "no-nested-ternary": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_" },

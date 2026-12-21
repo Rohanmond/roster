@@ -58,8 +58,10 @@ export interface CurrentUser {
 
 /** `?tag=VIP` arrives as a string and `?tag=VIP&tag=Lead` as an array. Both become an array. */
 const oneOrMany = z.preprocess(
-  (value) =>
-    value === undefined ? [] : Array.isArray(value) ? value : [value],
+  (value) => {
+    if (value === undefined) return [];
+    return Array.isArray(value) ? value : [value];
+  },
   z.array(trimmed.min(1).max(60)).max(20, "Pick at most 20 tags"),
 );
 

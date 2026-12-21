@@ -13,28 +13,32 @@ import { useSignUp } from "./hooks";
 
 /** The design spec's wording for a taken email. */
 const EMAIL_TAKEN_TEXT = "An account with this email already exists.";
+const FIELDS = ["name", "email", "password"] as const;
 
 export function SignUpForm() {
-  const { register, handleSubmit, setError, getValues, control, formState } =
-    useForm({
-      resolver: zodResolver(signUpSchema),
-      defaultValues: { name: "", email: "", password: "" },
-      mode: "onTouched",
-    });
+  const { register, handleSubmit, setError, control, formState } = useForm({
+    resolver: zodResolver(signUpSchema),
+    defaultValues: { name: "", email: "", password: "" },
+    mode: "onTouched",
+  });
   const { errors } = formState;
   const signUp = useSignUp();
   const [failed, setFailed] = useState(false);
-  // Keep ?redirect, so signing in from here still returns to the page asked for.
   const { search } = useLocation();
+  const password = useWatch({ control, name: "password" });
 
   /**
-   * The email the API answered EMAIL_TAKEN for. "Taken" is derived from the
-   * error code and the current value, never from the message text: once the
-   * user types a different email, the "Sign in" link goes away on its own.
+   * The link shows only while the email's error IS the taken one. The error's
+   * type carries the code, so we never compare message text, and any other
+   * error on the field (Zod's or the server's) shows as itself. Typing clears
+   * the error on its own, and the link goes with it.
    */
-  const [takenEmail, setTakenEmail] = useState<string | null>(null);
-  const email = useWatch({ control, name: "email" });
-  const emailTaken = takenEmail !== null && takenEmail === email;
+  const emailTaken = errors.email?.type === ErrorCode.EMAIL_TAKEN;
+
+  const passwordHint =
+    password.length < PASSWORD_MIN
+      ? `At least ${PASSWORD_MIN} characters`
+      : undefined;
 
   const onSubmit = handleSubmit(async (values) => {
     setFailed(false);
@@ -43,13 +47,17 @@ export function SignUpForm() {
     } catch (error) {
       if (!(error instanceof RequestError)) throw error;
       if (error.code === ErrorCode.EMAIL_TAKEN) {
-        setTakenEmail(getValues("email")); // as typed, before Zod trims it
-        setError("email", { type: "server", message: EMAIL_TAKEN_TEXT });
-      } else if (error.code === ErrorCode.VALIDATION_FAILED) {
-        showServerFieldErrors(setError, error.fieldErrors);
-      } else {
-        setFailed(true);
+        setError("email", {
+          type: ErrorCode.EMAIL_TAKEN,
+          message: EMAIL_TAKEN_TEXT,
+        });
+        return;
       }
+
+      const shown =
+        error.code === ErrorCode.VALIDATION_FAILED &&
+        showServerFieldErrors(setError, error.fieldErrors, FIELDS);
+      if (!shown) setFailed(true);
     }
   });
 
@@ -73,7 +81,7 @@ export function SignUpForm() {
           autoComplete="email"
           error={errors.email?.message}
           errorContent={
-            emailTaken && (
+            emailTaken ? (
               <>
                 {EMAIL_TAKEN_TEXT}{" "}
                 <Link
@@ -83,7 +91,7 @@ export function SignUpForm() {
                   Sign in
                 </Link>
               </>
-            )
+            ) : null
           }
         />
         <TextField
@@ -91,7 +99,7 @@ export function SignUpForm() {
           label="Password"
           type="password"
           autoComplete="new-password"
-          hint={`At least ${PASSWORD_MIN} characters`}
+          hint={passwordHint}
           error={errors.password?.message}
         />
         <Button type="submit" variant="primary" block>

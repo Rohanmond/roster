@@ -146,13 +146,18 @@ export function sortLabel(sort: SortKey, dir: SortDir): string {
   return LABELS[`${sort}-${dir}`];
 }
 
+/** The API matches tag names without regard to case, so the UI does too: `?tag=vip` is the VIP tag. */
+export function sameTag(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
 /** One link per quick view. Each sets the tag filter to exactly its tag. */
 export function tagViewLinks(state: ListState): QuickViewLink[] {
   return QUICK_VIEWS.map((view) => ({
     label: view.label,
     tag: view.tag,
     search: withTags(state, [view.tag]),
-    active: state.tags.length === 1 && state.tags[0] === view.tag,
+    active: state.tags.length === 1 && sameTag(state.tags[0] ?? "", view.tag),
   }));
 }
 

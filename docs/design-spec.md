@@ -209,6 +209,7 @@ Changing sort clears the cursor and returns to the first page.
 
 - Previous and Next sit under the table. Previous is disabled on page 1. Both are disabled while new results load, and a new page starts scrolled to the top.
 - On a shared link to a later page, Previous becomes “First page”.
+- Under 2 characters the old results stay, and the hint says which search they belong to: “Still showing results for “maya”. Type at least 2 characters to search again.”
 
 **Selection and bulk tagging**
 

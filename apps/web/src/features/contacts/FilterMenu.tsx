@@ -14,7 +14,7 @@ import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { CompanyField } from "./CompanyField";
 import { SortChoices } from "./SortChoices";
 import { sectionLabel } from "./panelClasses";
-import { filterCount } from "./listQuery";
+import { filterCount, sameTag } from "./listQuery";
 import { useListQuery } from "./hooks/useListQuery";
 
 /** Applies as you choose: each tick is one navigation, undoable from its chip. */
@@ -54,7 +54,9 @@ export function FilterMenu() {
   function onTagChange(event: ChangeEvent<HTMLInputElement>) {
     const { value: name, checked } = event.target;
     setTags(
-      checked ? [...state.tags, name] : state.tags.filter((t) => t !== name),
+      checked
+        ? [...state.tags, name]
+        : state.tags.filter((t) => !sameTag(t, name)),
     );
   }
 
@@ -102,7 +104,7 @@ export function FilterMenu() {
                   <input
                     type="checkbox"
                     className="size-4 accent-accent-default"
-                    checked={state.tags.includes(tag.name)}
+                    checked={state.tags.some((t) => sameTag(t, tag.name))}
                     value={tag.name}
                     onChange={onTagChange}
                   />

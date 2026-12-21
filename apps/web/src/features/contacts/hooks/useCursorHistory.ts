@@ -22,6 +22,15 @@ function read(storageKey: string): string[] {
   }
 }
 
+/** Private browsing or a blocked-storage policy can make this throw: paging still works, Previous just offers "First page". */
+function write(storageKey: string, trail: string[]) {
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify(trail));
+  } catch {
+    // Nothing to remember it in; Next must still go on.
+  }
+}
+
 /**
  * The API pages forward only, so the app remembers the cursors it has visited.
  * They live in sessionStorage, keyed by the list (search, filters and sort), so
@@ -40,7 +49,7 @@ export function useCursorHistory(state: ListState) {
     const at = visited.indexOf(here ?? FIRST);
     // Anything after this page belongs to an earlier walk through the list.
     const trail = at === -1 ? [here ?? FIRST] : visited.slice(0, at + 1);
-    sessionStorage.setItem(storageKey, JSON.stringify([...trail, nextCursor]));
+    write(storageKey, [...trail, nextCursor]);
   }
 
   function previousPage(): PreviousPage {

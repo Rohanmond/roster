@@ -28,6 +28,19 @@ describe("updateListRows", () => {
     ]);
   });
 
+  it("keeps an unrelated list invalidated after a detail fetch", async () => {
+    const queryClient = cacheWith([roha]);
+    await queryClient.invalidateQueries({ queryKey: listKey });
+    const before = queryClient.getQueryState(listKey);
+
+    updateListRows(queryClient, other);
+
+    expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(listKey)?.dataUpdateCount).toBe(
+      before?.dataUpdateCount,
+    );
+  });
+
   it("never lets an older or equal version replace a row", () => {
     const queryClient = cacheWith([roha]);
     updateListRows(queryClient, { ...roha, firstName: "Old", version: 2 });
@@ -37,15 +50,19 @@ describe("updateListRows", () => {
 });
 
 describe("rememberContact", () => {
-  it("updates the panel entry, but never with an older version", () => {
+  it("updates the panel entry, but never with an older version", async () => {
     const queryClient = cacheWith([roha]);
     const key = queryKeys.contacts.detail("c1");
     queryClient.setQueryData(key, { ...roha, version: 5, firstName: "New" });
 
-    rememberContact(queryClient, { ...roha, version: 4 });
+    await rememberContact(queryClient, { ...roha, version: 4 });
     expect(queryClient.getQueryData<ContactDetail>(key)?.firstName).toBe("New");
 
-    rememberContact(queryClient, { ...roha, version: 6, firstName: "Newer" });
+    await rememberContact(queryClient, {
+      ...roha,
+      version: 6,
+      firstName: "Newer",
+    });
     expect(queryClient.getQueryData<ContactDetail>(key)?.firstName).toBe(
       "Newer",
     );

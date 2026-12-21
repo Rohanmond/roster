@@ -1,4 +1,27 @@
-/** Placeholder: the real page lands in the sign-in PR. */
+import { Link, useLocation } from "react-router";
+import { AuthLayout } from "@/components/layout/AuthLayout";
+import { SignInForm } from "@/features/auth/SignInForm";
+import { RoutePath } from "@/routePaths";
+
 export function SignInPage() {
-  return <h1 className="p-4 text-page-title">Sign in</h1>;
+  // Carry ?redirect= across, so switching to sign-up still returns to the same page.
+  const { search } = useLocation();
+  return (
+    <AuthLayout
+      title="Sign in"
+      footer={
+        <>
+          No account yet?{" "}
+          <Link
+            to={{ pathname: RoutePath.signUp, search }}
+            className="font-medium text-accent-fg underline"
+          >
+            Create one
+          </Link>
+        </>
+      }
+    >
+      <SignInForm />
+    </AuthLayout>
+  );
 }

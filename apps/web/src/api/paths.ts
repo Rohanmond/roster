@@ -19,8 +19,12 @@ export const ApiPath = {
     companies: `${CONTACTS}/companies`,
     detail: (id: string) => `${CONTACTS}/${encodeURIComponent(id)}`,
     activity: (id: string) => `${CONTACTS}/${encodeURIComponent(id)}/activity`,
+    tags: (id: string) => `${CONTACTS}/${encodeURIComponent(id)}/tags`,
+    tag: (id: string, tagId: string) =>
+      `${CONTACTS}/${encodeURIComponent(id)}/tags/${encodeURIComponent(tagId)}`,
   },
   tags: {
     list: TAGS,
+    bulkAssign: `${TAGS}/bulk-assign`,
   },
 } as const;

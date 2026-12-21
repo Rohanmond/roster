@@ -12,6 +12,9 @@ function Bar({ width }: { width: string }) {
 export function SkeletonRow({ compact }: { compact: boolean }) {
   return (
     <tr aria-hidden="true" className="h-10 border-b border-border-subtle">
+      <td className="w-10 pl-4">
+        <span className="block size-4 rounded bg-state-hover" />
+      </td>
       <td className="px-4">
         <span className="flex items-center gap-2">
           <span className="size-7 shrink-0 rounded-full bg-state-hover" />

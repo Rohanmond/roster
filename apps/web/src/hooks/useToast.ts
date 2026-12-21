@@ -1,8 +1,17 @@
 import { createContext, useContext } from "react";
 
-export const ToastContext = createContext<(message: string) => void>(() => {});
+export interface ToastOptions {
+  /** "danger" for a failure. Success is the default. */
+  tone?: "success" | "danger";
+  /** One button in the toast, such as Try again. */
+  action?: { label: string; onAction: () => void };
+}
 
-/** Shows a short confirmation, such as "Maya Patel saved". */
+export type ShowToast = (message: string, options?: ToastOptions) => void;
+
+export const ToastContext = createContext<ShowToast>(() => {});
+
+/** Shows a short message, such as "Maya Patel saved", or a failure with Try again. */
 export function useToast() {
   return useContext(ToastContext);
 }

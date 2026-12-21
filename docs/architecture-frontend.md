@@ -51,7 +51,7 @@ Nothing is stored twice. If two owners could hold the same fact, the table decid
 | TanStack Query | Everything the server knows, the signed-in user included | the contacts page, the tag list, `GET /api/auth/me` |
 | React Hook Form, inside the form component | A form while it is open | the draft, field errors, dirty fields |
 | `useState` in the component that needs it | UI-only state | a menu being open, the text being typed in search |
-| `useSelection`, called once in the contacts page | The bulk selection, and nothing else | the set of ticked contact IDs |
+| `SelectionProvider` on the contacts page, read with `useSelection` | The bulk selection, and nothing else | the ticked contact IDs, the list they were ticked on, and whether phone checkboxes show |
 
 Consequences worth knowing:
 
@@ -98,8 +98,12 @@ apps/web/src/
                ContactForm (+ contactFormValues.ts: changedFields, changedLabels),
                CompanyCombobox, DiscardDialog,
                ConflictReview, ConflictChoice, SignedOutBanner, SaveFailureBanner,
-               BulkTagBar
-    tags/      api.ts, hooks/useTags.ts, TagPill, TagDot
+               SelectionProvider, hooks/useSelection.ts, selection.ts (+ test: toggleOne,
+               togglePage, pageTicked), ListToolbar, BulkTagBar
+    tags/      api.ts (list, add, remove, bulkAssign), hooks/useTags.ts, hooks/useContactTags.ts
+               (useAddTag, useRemoveTag), hooks/useBulkTag.ts, tagChoices.ts (+ test:
+               tagOptions, bulkResultMessage, tagFailureMessage), TagPill (removable),
+               TagDot, TagDialog, TagEditor
   components/
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
     ui/        Button, TextField, Banner, Avatar, EmptyState, Toast (more as screens need them)
@@ -111,6 +115,13 @@ apps/web/src/
 ```
 
 A file lands in `features/` when it belongs to one part of the product, and in `components/` when any part could use it. `listQuery.ts`, `format.ts`, `lib/tones.ts` and `mergeContact.ts` are plain functions with no React in them, so they can be unit tested on their own.
+
+## Tags and bulk tagging
+
+- **One contact (R12).** `TagEditor` on the panel's Tags line shows each tag with a × (“Remove VIP”) and a + (“Add tag”). Both save at once. Tags never bump the version, so `setContactTags` in `contactCache.ts` writes the new tags into the panel entry and every row with that ID without a version check, then refetches the activity and the lists, because a tag filter may now include or drop the row. Like `rememberContact`, it goes through `patchThenRefresh`: cancel pending list and activity GETs, write, then refetch. It also cancels a pending panel GET before the write and refetches the panel after it: with no version to compare, an older GET would put a removed tag back, and a bulk tag runs outside the contact's scope, so a late single answer can be older than what the bulk refresh brought in. With no version to compare, a late answer can't be told from a fresh one, so tag changes on one contact share a mutation `scope` and run one at a time, and the × and + buttons rest while one is on its way. A failure is a danger toast and the tags stay as the server has them.
+- **The picker.** `TagDialog` serves both the panel and the bulk bar: a search box (“Find or create a tag”), one radio per matching tag, and “Create “name”” when no tag has that name in any letter case (`tagOptions`). Nothing is preselected. A failed tag load says “Couldn’t load tags.” with Try again, and a name past 40 characters says so instead of offering Create. It traps Tab, Esc closes only the dialog, and focus returns to the button that opened it. Creating a tag refetches the tag list through `refreshTagList`, which cancels a pending first GET before invalidating, so the sidebar and the Filter menu never keep the list from before the new tag.
+- **Selection (R13).** `SelectionProvider` stores the ticked IDs with the `listKey` they were made on. Paging keeps the key, so ticks carry across pages; a new search, filter or sort changes the key, and the provider resets the selection during render, so returning to the old list never brings old ticks back. While old rows wait for a new page or sort (`isPlaceholderData`), every checkbox is off, so a tick can't land on a contact that is leaving. `toggleOne` and `togglePage` stop at 500 and say when they did, which shows a toast.
+- **Bulk bar.** From 768 px, `ListToolbar` swaps search and Filter for `BulkTagBar` (“10 contacts selected · Clear · Add tag”) in the same height. On phones, Select shows card checkboxes and the bulk button sits above the pager, so paging still works. The recipients are fixed when Add is pressed: success unticks only those and toasts the counts (“Added VIP to 9 contacts. 3 already had it.”), and Try again sends to the same contacts even if the ticks changed. `BulkTagBar` awaits `mutateAsync`, because Try again can run after the bar unmounted. `refreshAfterBulkTag` cancels, then refetches, the lists and the tagged contacts' panel and activity only, not company suggestions or other contacts.
 
 ## Contact panel
 
@@ -222,7 +233,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [x] Changing a filter clears the cursor, and Back restores the earlier page. *Check:* test 10. (PR 9)
 - [x] A slow response for an earlier search never replaces a newer one. *Check:* test 9. (PR 9)
 - [ ] The open edit form keeps its base contact and version through a background refetch. *Check:* a component test with a refetch mid-edit. (PR 10)
-- [ ] The bulk selection is a set of IDs in `useSelection`, and nothing else. *Check:* read it; it holds IDs only. (PR 12)
+- [x] The bulk selection is a set of IDs in `useSelection`, and nothing else. *Check:* read it; it holds IDs only. (PR 15: the IDs, the list key they belong to, and the phone Select flag; no contact data)
 - [x] The signed-in user comes from TanStack Query, not a context or a prop chain. *Check:* `grep -rn "useSession" apps/web/src` shows every reader calling it. (PR 8)
 - [x] Opening and closing a contact preserves the list query, scroll position and focus on the originating link. `panel.test.ts` covers the URL, keyboard navigation, mobile return and a 404 after a cached read.
 - [x] `panel.test.ts` holds the details response open and checks that activity starts once. Another case verifies that an activity error leaves the contact visible.

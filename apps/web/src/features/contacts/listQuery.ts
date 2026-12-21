@@ -40,13 +40,11 @@ export interface QuickViewLink {
 /** The API refuses a shorter search, so the app never sends one. */
 export const SEARCH_MIN = 2;
 
-/** Quick views are one-click tag filters. `tag` is the name the seed creates. */
-export const QUICK_VIEWS = [
-  { label: "Leads", tag: "Lead" },
-  { label: "Customers", tag: "Customer" },
-  { label: "Prospects", tag: "Prospect" },
-  { label: "VIP", tag: "VIP" },
-] as const;
+/**
+ * The tags the seed creates. Their views show even before the workspace
+ * tags load, labelled by the tag name like every other tag view.
+ */
+export const QUICK_VIEW_TAGS = ["Customer", "Lead", "Prospect", "VIP"] as const;
 
 /** "All contacts": clears the tag filter and keeps the rest. */
 export function allContactsLink(state: ListState): QuickViewLink {
@@ -130,8 +128,11 @@ export function parseListQuery(params: URLSearchParams): ListState {
 }
 
 /** Every sidebar link in order: "All contacts", then the tag views. */
-export function quickViewLinks(state: ListState): QuickViewLink[] {
-  return [allContactsLink(state), ...tagViewLinks(state)];
+export function quickViewLinks(
+  state: ListState,
+  tagNames: readonly string[] = [],
+): QuickViewLink[] {
+  return [allContactsLink(state), ...tagViewLinks(state, tagNames)];
 }
 
 const LABELS: Record<`${SortKey}-${SortDir}`, string> = {
@@ -151,14 +152,29 @@ export function sameTag(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
-/** One link per quick view. Each sets the tag filter to exactly its tag. */
-export function tagViewLinks(state: ListState): QuickViewLink[] {
-  return QUICK_VIEWS.map((view) => ({
-    label: view.label,
-    tag: view.tag,
-    search: withTags(state, [view.tag]),
-    active: state.tags.length === 1 && sameTag(state.tags[0] ?? "", view.tag),
-  }));
+/**
+ * One link per quick view tag and one per other workspace tag, each labelled
+ * by its tag name, so a tag made from the panel or the bulk bar shows up too.
+ * All sort A–Z ignoring letter case, the order the API gives the tag list
+ * and so the Filter menu's order. Each sets the tag filter to exactly its
+ * tag. A name that matches a quick view tag in any letter case is not listed
+ * twice.
+ */
+export function tagViewLinks(
+  state: ListState,
+  tagNames: readonly string[] = [],
+): QuickViewLink[] {
+  const others = tagNames.filter(
+    (name) => !QUICK_VIEW_TAGS.some((tag) => sameTag(tag, name)),
+  );
+  return [...QUICK_VIEW_TAGS, ...others]
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
+    .map((tag) => ({
+      label: tag,
+      tag,
+      search: withTags(state, [tag]),
+      active: state.tags.length === 1 && sameTag(state.tags[0] ?? "", tag),
+    }));
 }
 
 /** What `GET /contacts` receives for this URL state. */

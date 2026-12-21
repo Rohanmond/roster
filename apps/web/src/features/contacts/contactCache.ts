@@ -1,4 +1,4 @@
-import type { ContactDetail, ContactListPage } from "@roster/shared";
+import type { ContactDetail, ContactListPage, TagRef } from "@roster/shared";
 import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
 
@@ -55,24 +55,123 @@ export function newestDetail(
  * The lists refetch too: the change can move the contact in or out of a
  * filter, a search, the sort order or the total, which a row swap can't fix.
  */
-export async function rememberContact(
+export function rememberContact(
   queryClient: QueryClient,
   contact: ContactDetail,
 ) {
+  return patchThenRefresh(queryClient, contact.id, () => {
+    queryClient.setQueryData<ContactDetail>(
+      queryKeys.contacts.detail(contact.id),
+      (cached) =>
+        cached && cached.version > contact.version ? cached : contact,
+    );
+    updateListRows(queryClient, contact);
+  });
+}
+
+/**
+ * The order every write after a change follows: cancel the pending list and
+ * activity GETs, write the cache, then refetch them. Invalidation alone can
+ * reuse a pending first GET, whose old answer would then win. Cancelling
+ * first matters because a cancel puts back the state from before the
+ * request, so it must finish before `write` runs.
+ */
+export async function patchThenRefresh(
+  queryClient: QueryClient,
+  contactId: string,
+  write: () => void,
+) {
   const lists = { queryKey: LIST_KEY };
-  const activity = { queryKey: queryKeys.contacts.activity(contact.id) };
-  // Invalidation can reuse a pending first GET. Cancel before patching rows
-  // because cancellation restores the state from before the request.
+  const activity = { queryKey: queryKeys.contacts.activity(contactId) };
   await Promise.all([
     queryClient.cancelQueries(lists),
     queryClient.cancelQueries(activity),
   ]);
-
-  queryClient.setQueryData<ContactDetail>(
-    queryKeys.contacts.detail(contact.id),
-    (cached) => (cached && cached.version > contact.version ? cached : contact),
-  );
-  updateListRows(queryClient, contact);
+  write();
   void queryClient.invalidateQueries(activity);
   void queryClient.invalidateQueries(lists);
+}
+
+/** A list page, or the panel entry or activity of one of `ids`. */
+function touchesAny(queryKey: readonly unknown[], ids: ReadonlySet<string>) {
+  const [root, kind, id] = queryKey;
+  if (root !== LIST_KEY[0]) return false;
+  if (kind === LIST_KEY[1]) return true;
+  return (kind === "detail" || kind === "activity") && ids.has(String(id));
+}
+
+/**
+ * After a bulk tag: the lists (a tag filter may now match), and the panel
+ * and activity of the tagged contacts only. Company suggestions and other
+ * contacts are left alone. Pending GETs are cancelled first, as above.
+ */
+export async function refreshAfterBulkTag(
+  queryClient: QueryClient,
+  contactIds: string[],
+) {
+  const ids = new Set(contactIds);
+  const filters = {
+    predicate: (query: { queryKey: readonly unknown[] }) =>
+      touchesAny(query.queryKey, ids),
+  };
+  await queryClient.cancelQueries(filters);
+  void queryClient.invalidateQueries(filters);
+}
+
+/**
+ * A tag was added or removed. Tag changes never bump the version, so the
+ * version rule above can't apply: the panel entry and every row with this ID
+ * take the new tags as they are. Because no version orders them, a pending
+ * panel GET is cancelled first (its older tags would otherwise win), and the
+ * panel refetches after the write: a bulk tag runs outside this contact's
+ * mutation scope, so this answer can be older than one the bulk refresh
+ * already brought in. The activity and the lists refetch as after any change.
+ */
+export async function setContactTags(
+  queryClient: QueryClient,
+  contactId: string,
+  tags: TagRef[],
+) {
+  const detail = { queryKey: queryKeys.contacts.detail(contactId) };
+  await queryClient.cancelQueries(detail);
+  await patchThenRefresh(queryClient, contactId, () =>
+    writeTags(queryClient, contactId, tags),
+  );
+  void queryClient.invalidateQueries(detail);
+}
+
+function writeTags(
+  queryClient: QueryClient,
+  contactId: string,
+  tags: TagRef[],
+) {
+  queryClient.setQueryData<ContactDetail>(
+    queryKeys.contacts.detail(contactId),
+    (cached) => cached && { ...cached, tags },
+  );
+  queryClient.setQueriesData<ContactListPage>(
+    { queryKey: LIST_KEY },
+    (page) => {
+      // Returning the same page would still count as a fresh write and undo
+      // an invalidation. `undefined` skips the write for pages without the row.
+      if (!page?.items.some((row) => row.id === contactId)) return undefined;
+      return {
+        ...page,
+        items: page.items.map((row) =>
+          row.id === contactId ? { ...row, tags } : row,
+        ),
+      };
+    },
+  );
+}
+
+/**
+ * A new tag was created, so the tag list (the sidebar and the Filter menu)
+ * refetches. A pending first GET is cancelled first: invalidation alone would
+ * reuse it, and its list from before the new tag would win.
+ */
+export async function refreshTagList(queryClient: QueryClient) {
+  const tags = { queryKey: queryKeys.tags };
+  await queryClient.cancelQueries(tags);
+  void queryClient.invalidateQueries(tags);
 }

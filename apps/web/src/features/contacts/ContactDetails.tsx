@@ -12,7 +12,7 @@ import {
 import { type ReactNode, useEffect, useRef } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { TagPill } from "@/features/tags/TagPill";
+import { TagEditor } from "@/features/tags/TagEditor";
 import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
 import { formatDate, formatDateTime, fullName } from "./format";
@@ -31,16 +31,6 @@ export function ContactDetails({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const name = fullName(contact);
-  const hasTags = contact.tags.length > 0;
-  const tags = hasTags ? (
-    <span className="flex flex-wrap gap-1">
-      {contact.tags.map((tag) => (
-        <TagPill key={tag.id} name={tag.name} />
-      ))}
-    </span>
-  ) : (
-    <span className="text-text-muted">No tags yet.</span>
-  );
 
   useEffect(() => {
     heading.current?.focus();
@@ -89,7 +79,7 @@ export function ContactDetails({
           {formatDateTime(contact.updatedAt)}
         </Field>
         <Field icon={TagIcon} label="Tags">
-          {tags}
+          <TagEditor contact={contact} />
         </Field>
       </dl>
     </div>

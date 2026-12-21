@@ -3,10 +3,11 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { ContactPanel } from "@/features/contacts/ContactPanel";
 import { ContactsResults } from "@/features/contacts/ContactsResults";
 import { FilterChips } from "@/features/contacts/FilterChips";
-import { FilterMenu } from "@/features/contacts/FilterMenu";
+import { ListToolbar } from "@/features/contacts/ListToolbar";
 import { OfflineBanner } from "@/features/contacts/OfflineBanner";
 import { quickViewLinks } from "@/features/contacts/listQuery";
-import { SearchBox } from "@/features/contacts/SearchBox";
+import { useTags } from "@/features/tags/hooks/useTags";
+import { SelectionProvider } from "@/features/contacts/SelectionProvider";
 import { useListQuery } from "@/features/contacts/hooks/useListQuery";
 import {
   useOpenContactId,
@@ -32,6 +33,7 @@ function panelLayoutFor(desktop: boolean, wide: boolean): PanelLayout {
  */
 export function ContactsPage() {
   const { state } = useListQuery();
+  const { data: tags = [] } = useTags();
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const wide = useMediaQuery(WIDE_QUERY);
   const openId = useOpenContactId();
@@ -40,9 +42,12 @@ export function ContactsPage() {
   // A sheet or a phone page covers the list. The list stays mounted, so its
   // scroll position survives, but it is inert: no focus, no screen reader.
   const covered = Boolean(openId) && panelLayout !== "side";
-  // A quick view's name when the filter is exactly that view, else "Contacts".
+  // A tag view's name when the filter is exactly that view, else "Contacts".
   const view =
-    quickViewLinks(state).find((link) => link.active)?.label ?? "Contacts";
+    quickViewLinks(
+      state,
+      tags.map((tag) => tag.name),
+    ).find((link) => link.active)?.label ?? "Contacts";
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
@@ -63,13 +68,12 @@ export function ContactsPage() {
           </div>
           <CopyLinkButton />
         </header>
-        <div className="flex min-h-13 shrink-0 items-start gap-2 px-4 py-2.5">
-          <SearchBox />
-          <FilterMenu />
-        </div>
-        <FilterChips />
-        <OfflineBanner />
-        <ContactsResults />
+        <SelectionProvider>
+          <ListToolbar />
+          <FilterChips />
+          <OfflineBanner />
+          <ContactsResults />
+        </SelectionProvider>
       </div>
       {openId && <ContactPanel id={openId} layout={panelLayout} />}
     </div>

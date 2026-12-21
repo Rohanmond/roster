@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { useMemo } from "react";
 import { useTags } from "@/features/tags/hooks/useTags";
-import { filterCount, QUICK_VIEWS } from "./listQuery";
+import { filterCount, QUICK_VIEW_TAGS } from "./listQuery";
 import { useListQuery } from "./hooks/useListQuery";
 
 interface ChipParts {
@@ -51,7 +51,7 @@ export function FilterChips() {
   const tagNames = useMemo(() => {
     // Quick views give us the spelling even before the workspace tags load.
     const names = new Map<string, string>();
-    for (const { tag } of QUICK_VIEWS) names.set(tag.toLowerCase(), tag);
+    for (const tag of QUICK_VIEW_TAGS) names.set(tag.toLowerCase(), tag);
     for (const { name } of tags ?? []) names.set(name.toLowerCase(), name);
     return names;
   }, [tags]);

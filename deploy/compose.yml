@@ -1,0 +1,54 @@
+# Production backend on one Lightsail instance: Postgres, the API and Caddy (HTTPS).
+# On the server, in deploy/:  docker compose up -d --build
+# Values come from deploy/.env (copy .env.example). Nothing here is secret.
+name: roster-prod
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" } # at most 30 MB of logs per service
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: roster
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: roster
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roster -d roster"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging: *logging
+    # No ports: only the other containers can reach Postgres.
+
+  api:
+    build: ..
+    image: roster-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://roster:${POSTGRES_PASSWORD}@db:5432/roster
+      APP_ORIGIN: ${APP_ORIGIN:?set APP_ORIGIN in .env}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      NODE_OPTIONS: --max-old-space-size=256
+    depends_on:
+      db: { condition: service_healthy }
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      API_HOST: ${API_HOST:?set API_HOST in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # HTTPS certificates: keep this volume
+    depends_on: [api]
+    logging: *logging
+
+volumes:
+  db-data:
+  caddy-data:

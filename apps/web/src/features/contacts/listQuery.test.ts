@@ -153,9 +153,9 @@ describe("quickViewLinks", () => {
   it("lists All contacts first, then each quick view A–Z by tag", () => {
     expect(quickViewLinks(plain).map((link) => link.label)).toEqual([
       "All contacts",
-      "Customers",
-      "Leads",
-      "Prospects",
+      "Customer",
+      "Lead",
+      "Prospect",
       "VIP",
     ]);
   });
@@ -179,6 +179,17 @@ describe("tagViewLinks", () => {
     expect(vip(["VIP"])?.search).toBe("?tag=VIP");
   });
 
+  it("labels each view by its tag, so a tag named Leads is its own view", () => {
+    const links = tagViewLinks(plain, ["Lead", "Leads"]);
+    expect(links.map((link) => [link.label, link.search])).toEqual([
+      ["Customer", "?tag=Customer"],
+      ["Lead", "?tag=Lead"],
+      ["Leads", "?tag=Leads"],
+      ["Prospect", "?tag=Prospect"],
+      ["VIP", "?tag=VIP"],
+    ]);
+  });
+
   it("mixes the workspace's other tags in A–Z, like the Filter menu, once each", () => {
     const links = tagViewLinks({ ...plain, tags: ["rohit"] }, [
       "Customer",
@@ -190,9 +201,9 @@ describe("tagViewLinks", () => {
     ]);
     expect(links.map((link) => link.label)).toEqual([
       "alpha",
-      "Customers",
-      "Leads",
-      "Prospects",
+      "Customer",
+      "Lead",
+      "Prospect",
       "Rohan",
       "Rohit",
       "VIP",

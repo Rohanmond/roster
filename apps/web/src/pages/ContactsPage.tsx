@@ -42,7 +42,7 @@ export function ContactsPage() {
   // A sheet or a phone page covers the list. The list stays mounted, so its
   // scroll position survives, but it is inert: no focus, no screen reader.
   const covered = Boolean(openId) && panelLayout !== "side";
-  // A quick view's name when the filter is exactly that view, else "Contacts".
+  // A tag view's name when the filter is exactly that view, else "Contacts".
   const view =
     quickViewLinks(
       state,

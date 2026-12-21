@@ -1,7 +1,10 @@
 import type { ContactDetail } from "@roster/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
-import { setContactTags } from "@/features/contacts/contactCache";
+import {
+  refreshTagList,
+  setContactTags,
+} from "@/features/contacts/contactCache";
 import { type TagChoice, tagsApi } from "../api";
 
 /**
@@ -21,10 +24,11 @@ export function useAddTag(contactId: string) {
     mutationFn: (choice: TagChoice) => tagsApi.add(contactId, choice),
     scope: scopeFor(contactId),
     onSuccess: (saved, choice) => {
-      if ("name" in choice) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
-      }
-      return setContactTags(queryClient, contactId, saved.tags);
+      const tagList = "name" in choice && refreshTagList(queryClient);
+      return Promise.all([
+        tagList,
+        setContactTags(queryClient, contactId, saved.tags),
+      ]);
     },
   });
 }

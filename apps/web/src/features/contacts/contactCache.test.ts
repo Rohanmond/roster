@@ -6,6 +6,7 @@ import { contact, page } from "@/test/fixtures";
 import {
   newestDetail,
   refreshAfterBulkTag,
+  refreshTagList,
   rememberContact,
   setContactTags,
   updateListRows,
@@ -185,6 +186,30 @@ describe("after a tag change", () => {
       lead,
       prospect,
     ]);
+    stop();
+  });
+
+  it("restarts a pending first tag-list GET, so a new tag reaches the sidebar", async () => {
+    const queryClient = new QueryClient();
+    const partner = { id: "t9", name: "Partner" };
+    let calls = 0;
+    const observer = new QueryObserver(queryClient, {
+      queryKey: queryKeys.tags,
+      queryFn: () => {
+        calls += 1;
+        // The first GET is slow and answers with the list from before Partner.
+        return calls === 1
+          ? new Promise((resolve) => setTimeout(() => resolve([]), 20))
+          : Promise.resolve([partner]);
+      },
+    });
+    const stop = observer.subscribe(() => {});
+    await Promise.resolve();
+
+    await refreshTagList(queryClient);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(queryClient.getQueryData(queryKeys.tags)).toEqual([partner]);
     stop();
   });
 

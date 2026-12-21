@@ -40,13 +40,11 @@ export interface QuickViewLink {
 /** The API refuses a shorter search, so the app never sends one. */
 export const SEARCH_MIN = 2;
 
-/** Quick views are one-click tag filters. `tag` is the name the seed creates. */
-export const QUICK_VIEWS = [
-  { label: "Leads", tag: "Lead" },
-  { label: "Customers", tag: "Customer" },
-  { label: "Prospects", tag: "Prospect" },
-  { label: "VIP", tag: "VIP" },
-] as const;
+/**
+ * The tags the seed creates. Their views show even before the workspace
+ * tags load, labelled by the tag name like every other tag view.
+ */
+export const QUICK_VIEW_TAGS = ["Customer", "Lead", "Prospect", "VIP"] as const;
 
 /** "All contacts": clears the tag filter and keeps the rest. */
 export function allContactsLink(state: ListState): QuickViewLink {
@@ -154,33 +152,29 @@ export function sameTag(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
-/** A–Z by tag name, ignoring letter case: the order the API gives the tag list (`ORDER BY lower(name)`). */
-function byTagName(a: { tag: string }, b: { tag: string }): number {
-  return a.tag.localeCompare(b.tag, undefined, { sensitivity: "base" });
-}
-
 /**
- * One link per quick view and one per other workspace tag (by its saved
- * name), so a tag made from the panel or the bulk bar shows up too. All of
- * them sort A–Z by tag name, the same order as the Filter menu, while the
- * quick views keep their plural labels. Each sets the tag filter to exactly
- * its tag. A name that matches a quick view in any letter case is not listed
+ * One link per quick view tag and one per other workspace tag, each labelled
+ * by its tag name, so a tag made from the panel or the bulk bar shows up too.
+ * All sort A–Z ignoring letter case, the order the API gives the tag list
+ * and so the Filter menu's order. Each sets the tag filter to exactly its
+ * tag. A name that matches a quick view tag in any letter case is not listed
  * twice.
  */
 export function tagViewLinks(
   state: ListState,
   tagNames: readonly string[] = [],
 ): QuickViewLink[] {
-  const builtIn: { label: string; tag: string }[] = [...QUICK_VIEWS];
-  const others = tagNames
-    .filter((name) => !QUICK_VIEWS.some((view) => sameTag(view.tag, name)))
-    .map((name) => ({ label: name, tag: name }));
-  return [...builtIn, ...others].sort(byTagName).map((view) => ({
-    label: view.label,
-    tag: view.tag,
-    search: withTags(state, [view.tag]),
-    active: state.tags.length === 1 && sameTag(state.tags[0] ?? "", view.tag),
-  }));
+  const others = tagNames.filter(
+    (name) => !QUICK_VIEW_TAGS.some((tag) => sameTag(tag, name)),
+  );
+  return [...QUICK_VIEW_TAGS, ...others]
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
+    .map((tag) => ({
+      label: tag,
+      tag,
+      search: withTags(state, [tag]),
+      active: state.tags.length === 1 && sameTag(state.tags[0] ?? "", tag),
+    }));
 }
 
 /** What `GET /contacts` receives for this URL state. */

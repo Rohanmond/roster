@@ -7,8 +7,8 @@ import { ViewLink } from "./ViewLink";
 
 /**
  * "All contacts", then the tag views under a small "Quick views" label: the
- * four built in, then every other tag in the workspace, so a new tag appears
- * as soon as the tag list refetches after it is created.
+ * four built in and every other tag in the workspace, A–Z by name, so a new
+ * tag appears as soon as the tag list refetches after it is created.
  */
 export function QuickViews() {
   const { state } = useListQuery();
@@ -31,7 +31,7 @@ export function QuickViews() {
         </p>
         <ul className="flex flex-col gap-0.5">
           {views.map((link) => (
-            <li key={link.label}>
+            <li key={link.tag}>
               <ViewLink
                 link={link}
                 icon={<TagDot tag={link.tag ?? ""} className="mx-1" />}

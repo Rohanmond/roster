@@ -164,3 +164,14 @@ function writeTags(
     },
   );
 }
+
+/**
+ * A new tag was created, so the tag list (the sidebar and the Filter menu)
+ * refetches. A pending first GET is cancelled first: invalidation alone would
+ * reuse it, and its list from before the new tag would win.
+ */
+export async function refreshTagList(queryClient: QueryClient) {
+  const tags = { queryKey: queryKeys.tags };
+  await queryClient.cancelQueries(tags);
+  void queryClient.invalidateQueries(tags);
+}

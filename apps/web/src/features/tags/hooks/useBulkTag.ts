@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from "@/api/queryKeys";
-import { refreshAfterBulkTag } from "@/features/contacts/contactCache";
+import {
+  refreshAfterBulkTag,
+  refreshTagList,
+} from "@/features/contacts/contactCache";
 import { type TagChoice, tagsApi } from "../api";
 
 export interface BulkTagInput {
@@ -19,10 +21,11 @@ export function useBulkTag() {
     mutationFn: ({ choice, contactIds }: BulkTagInput) =>
       tagsApi.bulkAssign(choice, contactIds),
     onSuccess: (_, { choice, contactIds }) => {
-      if ("name" in choice) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
-      }
-      return refreshAfterBulkTag(queryClient, contactIds);
+      const tagList = "name" in choice && refreshTagList(queryClient);
+      return Promise.all([
+        tagList,
+        refreshAfterBulkTag(queryClient, contactIds),
+      ]);
     },
   });
 }

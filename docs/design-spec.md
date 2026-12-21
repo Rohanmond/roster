@@ -165,7 +165,7 @@ Keep page components to layout. If a component needs both fetching and more than
 
 ## Behaviour
 
-**Quick views (All contacts, then Customers, Leads, Prospects, VIP and every other tag, A–Z by tag name like the Filter menu)**
+**Quick views (All contacts, then Customer, Lead, Prospect, VIP and every other tag, each labelled by its tag name, A–Z like the Filter menu)**
 
 - A quick view sets the tag filter to exactly that tag and leaves the other filters alone. All contacts clears the tag filter.
 - A quick view is highlighted only when the tag filter matches it exactly. With two tags chosen, none is highlighted and the chip shows both.

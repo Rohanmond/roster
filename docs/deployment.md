@@ -1,73 +1,93 @@
 # Deployment
 
-**This is item 5 on the if-time list in `docs/plan.md`, not committed scope.** It happens only after everything in "Ships" works. The architecture below is designed in from PR 1 so that deploying is a configuration job rather than a rewrite, but a half-finished deployment is worse than none.
+The frontend is on Vercel and the backend on one AWS Lightsail instance. To the browser they are **one origin**: Vercel serves the built app and proxies `/api/*` to the backend, so the browser never talks to the backend's host directly.
 
 ## Topology
 
-Two origins of one site:
-
-| | Host | Serves |
+| Piece | Where | Address |
 | --- | --- | --- |
-| Web | `app.<domain>` | the built React app, static files only |
-| API | `api.<domain>` | Express |
-| Database | private | Postgres 16 |
+| Web app | Vercel, project root `apps/web` | `https://<project>.vercel.app` |
+| `/api/*` | A Vercel rewrite to the backend | same origin as the web app |
+| API | Lightsail instance in Mumbai, Docker Compose, Caddy for HTTPS | `https://32-236-105-157.sslip.io` (the static IP, free hostname) |
+| Database | Postgres 16 in a container on the same instance, no public port | private |
 
-They are different **origins** and the same **site**, which is the whole reason the cookie still works. `docs/security.md` explains why two separate domains would break it.
+## Why the proxy
+
+The Vercel host and the backend host are different **sites** (`vercel.app` is on the Public Suffix List). If the browser called the backend directly, the `SameSite=Lax` session cookie would become a third-party cookie: Safari blocks those, so sign-in would fail. Through the rewrite the browser only ever sees the Vercel origin, so:
+
+- the cookie is first-party and keeps `HttpOnly`, `Secure` and `SameSite=Lax`, with no `Domain`;
+- the browser sends the Vercel origin as `Origin`, Vercel passes it on, and the API's `Origin` check compares it with `APP_ORIGIN`;
+- CORS never comes into play in production, because nothing is cross-origin;
+- the page CSP needs only `connect-src 'self'`.
+
+The API sends `Cache-Control: no-store` on every answer, so Vercel never caches an API response.
+
+Development keeps two origins, the app on `localhost:5173` and the API on `localhost:3000`, so CORS and the preflight are still exercised every day.
+
+## Frontend (Vercel)
+
+`apps/web/vercel.json`:
+
+- rewrites `/api/:path*` to the backend, and any other path to `index.html` so deep links open the app (real files such as `/assets/*` are served first);
+- sets the page CSP, `nosniff` and `Referrer-Policy` on every path outside `/api`;
+- caches the hashed `/assets` files for a year.
+
+`apps/web/.env.production` sets `VITE_API_URL=` (empty), so production builds call `/api` on their own origin. Vite reads it only for production builds; `pnpm dev` still uses `apps/web/.env`.
+
+Set up once:
+
+1. Import the repo at vercel.com/new. Root Directory `apps/web`, framework Vite, build and output settings left as detected (`dist`).
+2. If the install fails on the pnpm version, add the environment variable `ENABLE_EXPERIMENTAL_COREPACK=1` and redeploy.
+
+After that, every push to `main` deploys.
+
+## Backend (Lightsail)
+
+The instance: Ubuntu 24.04, 1 GB, Mumbai, static IP `32.236.105.157`, firewall open on 22, 80 and 443, Docker installed. `32-236-105-157.sslip.io` resolves to that IP with no DNS setup, and Caddy gets its HTTPS certificate.
+
+`deploy/compose.yml` runs three containers:
+
+| Service | Does |
+| --- | --- |
+| `db` | Postgres 16 with its data in a volume. No published port |
+| `api` | Built from the root `Dockerfile` (the API and `packages/shared` only). On every start it runs the migrations, then the seed if `SEED_DEMO=true` (a second run adds nothing), then the server |
+| `caddy` | Listens on 80 and 443, gets and renews the certificate, and proxies to `api:3000` |
+
+`deploy/.env` on the server (copied from `deploy/.env.example`, never committed) holds `API_HOST`, `APP_ORIGIN`, `POSTGRES_PASSWORD` and `SEED_DEMO`.
+
+First deploy, over SSH on the instance:
+
+```sh
+git clone https://github.com/Rohanmond/roster.git /opt/roster
+cd /opt/roster/deploy
+cp .env.example .env    # then set APP_ORIGIN to the Vercel URL and POSTGRES_PASSWORD to `openssl rand -hex 24`
+docker compose up -d --build
+docker compose logs -f api    # wait for "API listening"
+```
+
+A new version: `cd /opt/roster && git pull && cd deploy && docker compose up -d --build`.
 
 ## Environment
 
-| Variable | Where | Example | Used for |
+| Variable | Where | Value | Used for |
 | --- | --- | --- | --- |
-| `VITE_API_URL` | web, at build time | `https://api.roster.dev` | every request from `api/client.ts` |
-| `APP_ORIGIN` | API | `https://app.roster.dev` | the one allowed CORS origin, and the `Origin` check |
-| `DATABASE_URL` | API | — | Postgres |
-| `NODE_ENV` | API | `production` | adds `Secure` to the cookie, and enforces the CSP |
-| `PORT` | API | `3000` | — |
+| `VITE_API_URL` | web build | empty in `.env.production`, `http://localhost:3000` in development | the base of every API call |
+| `APP_ORIGIN` | API | the Vercel URL, with `https://` and no trailing slash | the `Origin` check on writes, and the one CORS origin |
+| `DATABASE_URL` | API | the Compose database | Postgres |
+| `NODE_ENV` | API | `production` | adds `Secure` to the cookie |
 
-`VITE_API_URL` is inlined at build time, not read at runtime, so a change to it needs a rebuild and not just a restart. That catches people out.
-
-Development uses the same shape: the app on `localhost:5173`, the API on `localhost:3000`, no proxy. A different port does not change the site, so `SameSite=Lax` behaves locally exactly as it will in production and a CORS mistake surfaces before the deploy rather than after it.
-
-## Lightsail
-
-Lightsail container services take custom domains, and the certificates for them are issued and renewed by AWS Certificate Manager, so TLS costs nothing and needs no `certbot` cron. Managed Postgres offers versions 12 to 16, so 16 matches development.
-
-| Piece | Resource |
-| --- | --- |
-| API | A container service, one container, with `api.<domain>` as a custom domain |
-| Web | A bucket plus a CDN distribution, with `app.<domain>` as a custom domain |
-| Database | A managed Postgres 16 database, or Postgres on an instance to save the cost |
-| DNS | A Lightsail DNS zone, with the registrar's name servers pointed at it |
-
-The managed database is the only real cost of the small setup, starting around $15 a month. Running Postgres on the instance itself is free beyond the instance and is fine for a demo.
-
-## Order of operations
-
-The first three steps contain waiting that cannot be compressed, so they come first:
-
-1. Register the domain, if there is not one already, and point its name servers at the Lightsail DNS zone. Propagation takes time.
-2. Create the certificates for `app.` and `api.` and add the validation records. Validation takes time.
-3. Create the managed database, and run the migrations against it.
-4. Build the API container, push it, and set the environment variables. Confirm `GET /api/healthz` over HTTPS.
-5. Build the web app with `VITE_API_URL` pointing at the API, and upload it to the bucket.
-6. Set `APP_ORIGIN` on the API to the web origin and redeploy. Until this is set, every request is refused by CORS, which is the correct behaviour and looks like a bug.
-7. Sign in on the deployed app, in two browsers, and make a conflicting save. If the cookie is missing, the cause is almost always a wrong `APP_ORIGIN`, a missing `credentials: 'include'`, or a `Domain` attribute that should not be there.
+`VITE_API_URL` is inlined at build time, so changing it needs a rebuild, not a restart.
 
 ## Checklist
 
-- [ ] `GET /api/healthz` answers over HTTPS on `api.<domain>`. (if time)
-- [ ] The app loads over HTTPS on `app.<domain>` and its CSP `connect-src` names the API. (if time)
-- [ ] Sign-in works, and the cookie comes back with `Secure`, `HttpOnly`, `SameSite=Lax` and no `Domain`. (if time)
-- [ ] A save succeeds, which means the `OPTIONS` preflight for `If-Match` is answered. (if time)
-- [ ] A request from any other origin gets no CORS headers. (if time)
-- [ ] Two browsers can produce a 412 against the deployed app. (if time)
-- [ ] The README names the URL and the demo accounts. (PR 14)
-- [ ] No secret is in the repo. The environment holds them all. (every PR)
-
-## Open question
-
-Whether a domain is already registered with DNS that can be pointed at Lightsail. If not, steps 1 and 2 alone can take an hour of waiting, and the honest answer may be to skip deployment and spend the time on the if-time items ahead of it.
+- [ ] The Vercel URL shows the sign-in page, and a deep link such as `/contacts` opens the app.
+- [ ] The page carries the CSP with `connect-src 'self'`.
+- [ ] `GET /api/healthz` answers through the Vercel URL.
+- [ ] Sign-in works, and the cookie comes back with `Secure`, `HttpOnly`, `SameSite=Lax` and no `Domain`.
+- [ ] Two browsers can produce a 412 against the deployed app.
+- [ ] The README names the URL and the demo accounts.
+- [x] No secret is in the repo. The environment holds them all. (every PR)
 
 ## Not here
 
-No CI deploy, no blue-green, no health-check-driven rollback, no backups beyond whatever the managed database does by default, and no log shipping. Each is a sentence to describe and hours to build, and none of them is needed for this app.
+No blue-green, no health-check-driven rollback, no backups beyond a Postgres volume, and no log shipping. Each is a sentence to describe and hours to build, and none is needed for this app.

@@ -61,6 +61,18 @@ export function SignUpForm() {
     }
   });
 
+  const emailErrorContent = emailTaken ? (
+    <>
+      {EMAIL_TAKEN_TEXT}{" "}
+      <Link
+        to={{ pathname: RoutePath.signIn, search }}
+        className="font-medium text-accent-fg underline"
+      >
+        Sign in
+      </Link>
+    </>
+  ) : null;
+
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>
       {failed && <Banner>Couldn’t create your account. Try again.</Banner>}
@@ -80,19 +92,7 @@ export function SignUpForm() {
           type="email"
           autoComplete="email"
           error={errors.email?.message}
-          errorContent={
-            emailTaken ? (
-              <>
-                {EMAIL_TAKEN_TEXT}{" "}
-                <Link
-                  to={{ pathname: RoutePath.signIn, search }}
-                  className="font-medium text-accent-fg underline"
-                >
-                  Sign in
-                </Link>
-              </>
-            ) : null
-          }
+          errorContent={emailErrorContent}
         />
         <TextField
           {...register("password")}

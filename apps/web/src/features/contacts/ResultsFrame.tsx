@@ -1,22 +1,34 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 /**
  * Fills the rest of the page. Only the middle scrolls, so the toolbar above
- * and the pager below stay in place.
+ * and the pager below stay in place. When `scrollKey` changes (another page,
+ * search or filter), the middle scrolls back to the top, so Next never lands
+ * at the bottom of the new page.
  */
 export function ResultsFrame({
   refreshing,
+  scrollKey,
   footer,
   children,
 }: {
   refreshing: boolean;
+  scrollKey?: string;
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [scrollKey]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <RefreshBar active={refreshing} />
-      <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+      <div ref={scroller} className="min-h-0 flex-1 overflow-auto">
+        {children}
+      </div>
       {footer}
     </div>
   );

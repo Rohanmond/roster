@@ -3,6 +3,7 @@ import {
   queryOptions,
   useQuery,
   useQueryClient,
+  noop,
 } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { queryKeys } from "@/api/queryKeys";
@@ -56,9 +57,9 @@ export function usePrefetchNextPage(
   const queryClient = useQueryClient();
   return function prefetchNext() {
     if (!nextCursor) return;
-    void queryClient.prefetchQuery(
-      contactsQuery(toApiParams({ ...state, cursor: nextCursor })),
-    );
+    queryClient
+      .query(contactsQuery(toApiParams({ ...state, cursor: nextCursor })))
+      .catch(noop);
   };
 }
 

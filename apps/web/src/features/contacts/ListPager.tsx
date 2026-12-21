@@ -7,11 +7,22 @@ import { useCursorHistory, useListQuery, usePrefetchNextPage } from "./hooks";
 /**
  * The foot of the list: "50 per page · 1,000+ contacts", then Previous / Next.
  * The API pages forward only (cursors).
+ *
+ * While a new search, filter or page loads, `page` is the old one, still on
+ * screen. Its cursor belongs to the old filters, so `pending` turns both
+ * buttons and the prefetch off until the new page arrives: a Next clicked in
+ * that gap would send the old cursor with the new filters and get a 400.
  */
-export function ListPager({ page }: { page: ContactListPage }) {
+export function ListPager({
+  page,
+  pending,
+}: {
+  page: ContactListPage;
+  pending: boolean;
+}) {
   const { state, goToPage } = useListQuery();
   const { previous, rememberNext } = useCursorHistory(state);
-  const { nextCursor } = page;
+  const nextCursor = pending ? null : page.nextCursor;
   const prefetchNext = usePrefetchNextPage(state, nextCursor);
 
   const summary = `${PAGE_SIZE} per page · ${formatTotal(page.total)}`;
@@ -36,7 +47,7 @@ export function ListPager({ page }: { page: ContactListPage }) {
       <div className="flex flex-1 gap-2 md:flex-none">
         <Button
           className="flex-1 md:flex-none"
-          disabled={previous.kind === "none"}
+          disabled={pending || previous.kind === "none"}
           onClick={onPrevious}
         >
           <ArrowLeft size={16} aria-hidden="true" />

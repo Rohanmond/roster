@@ -8,7 +8,7 @@ import { LoadFailed } from "./LoadFailed";
 import { NoContacts } from "./NoContacts";
 import { ResultsFrame } from "./ResultsFrame";
 import { MobileSummary } from "./MobileSummary";
-import { toApiParams } from "./listQuery";
+import { toApiParams, toSearchParams } from "./listQuery";
 import { useContacts, useListQuery } from "./hooks";
 
 /**
@@ -34,6 +34,9 @@ export function ContactsResults() {
   const fade = `transition-opacity duration-150 motion-reduce:transition-none ${dim}`;
   // A table from 768 px up, cards below (design spec, "Desktop layout").
   const List = desktop ? ContactsTable : ContactCards;
+  const pager = page && <ListPager page={page} pending={refreshing} />;
+  // Any new page, search, filter or sort starts at the top of the results.
+  const scrollKey = toSearchParams(state).toString();
 
   // A cursor made for other filters gets a 400 on `cursor`: back to page 1.
   // Navigating is a side effect, so it runs after render, once per refusal.
@@ -76,7 +79,7 @@ export function ContactsResults() {
   }
 
   return (
-    <ResultsFrame refreshing={refreshing} footer={<ListPager page={page} />}>
+    <ResultsFrame refreshing={refreshing} scrollKey={scrollKey} footer={pager}>
       <div className={fade}>
         {!desktop && <MobileSummary page={page} state={state} />}
         <List items={page.items} loading={false} />

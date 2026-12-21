@@ -207,7 +207,7 @@ Changing sort clears the cursor and returns to the first page.
 
 **Paging**
 
-- Previous and Next sit under the table. Previous is disabled on page 1.
+- Previous and Next sit under the table. Previous is disabled on page 1. Both are disabled while new results load, and a new page starts scrolled to the top.
 - On a shared link to a later page, Previous becomes “First page”.
 
 **Selection and bulk tagging**

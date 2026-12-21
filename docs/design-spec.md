@@ -38,6 +38,12 @@ All three use the same address, `/contacts/:id`, with the list state in the quer
 
 **Sizes:** page header 56, toolbar 52, table header 36, rows 40, pager 44. The table runs edge to edge with hairline dividers.
 
+### Tags in the contact list
+
+Keep tags on one line. Show one pill per table row and up to two per phone card. Truncate long labels and show the remaining count as a neutral **+N** button with a 44 px touch area on phones. Keep the full set in contact details.
+
+Hover, focus or tap **+N** to see the remaining pills. The tooltip borrows the filter menu’s raised surface, hairline border, rounded corners and shadow. Place it above the count when there is too little room below. Escape dismisses it. Arrow keys scroll long lists while focus stays on the count.
+
 ## Sign-in and sign-up
 
 Drawn in Figma as A1 (sign in) and A2 (create account), in light and dark. Build them from the base components and tokens.

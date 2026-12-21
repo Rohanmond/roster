@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import type { ChangeEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { Avatar } from "@/components/ui/Avatar";
-import { TagPill } from "@/features/tags/TagPill";
+import { TagSummary } from "@/features/tags/TagSummary";
 import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
 import { contactPath } from "@/routePaths";
@@ -29,7 +29,6 @@ export function ContactCard({
 }) {
   const { search } = useLocation();
   const name = fullName(contact);
-  const hasTags = contact.tags.length > 0;
   const cardClass = selected
     ? "border-accent-default bg-state-selected"
     : "border-border-subtle bg-surface-default hover:bg-state-hover";
@@ -52,33 +51,30 @@ export function ContactCard({
           />
         </label>
       )}
-      <Link
-        to={{ pathname: contactPath(contact.id), search }}
-        data-contact-link={contact.id}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-3 active:bg-state-pressed"
-      >
+      <div className="relative flex min-w-0 flex-1 items-center gap-3 rounded-lg p-3 active:bg-state-pressed">
         <Avatar initials={initials(name)} tone={avatarTone(contact.id)} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="truncate font-medium">{name}</p>
-          {contact.email && (
-            <p className="truncate text-small text-text-muted">
-              {contact.email}
-            </p>
-          )}
-          {hasTags && (
-            <span className="flex flex-wrap gap-1">
-              {contact.tags.map((tag) => (
-                <TagPill key={tag.id} name={tag.name} />
-              ))}
-            </span>
-          )}
+          {/* Stretch the link across the card, keeping the tag button outside it. */}
+          <Link
+            to={{ pathname: contactPath(contact.id), search }}
+            data-contact-link={contact.id}
+            className="flex flex-col gap-1 after:absolute after:inset-0 after:rounded-lg"
+          >
+            <span className="truncate font-medium">{name}</span>
+            {contact.email && (
+              <span className="truncate text-small text-text-muted">
+                {contact.email}
+              </span>
+            )}
+          </Link>
+          <TagSummary tags={contact.tags} contactName={name} maxVisible={2} />
         </div>
         <ChevronRight
           size={16}
           aria-hidden="true"
           className="text-text-faint"
         />
-      </Link>
+      </div>
     </li>
   );
 }

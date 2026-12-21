@@ -2,7 +2,7 @@ import type { ContactListItem } from "@roster/shared";
 import type { ChangeEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { Avatar } from "@/components/ui/Avatar";
-import { TagPill } from "@/features/tags/TagPill";
+import { TagSummary } from "@/features/tags/TagSummary";
 import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
 import { contactPath } from "@/routePaths";
@@ -81,11 +81,7 @@ export function ContactRow({
         <td className={`${cell} text-text-muted`}>{contact.phone ?? ""}</td>
       )}
       <td className="px-4">
-        <span className="flex flex-wrap gap-1">
-          {contact.tags.map((tag) => (
-            <TagPill key={tag.id} name={tag.name} />
-          ))}
-        </span>
+        <TagSummary tags={contact.tags} contactName={name} />
       </td>
       <td className={`${cell} text-right text-text-muted`}>
         {formatDate(contact.createdAt)}

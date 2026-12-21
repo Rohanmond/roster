@@ -17,6 +17,10 @@ To see a conflict, sign in as each user in a separate browser profile (or one no
 
 These are local demo passwords only. Never reuse them anywhere real.
 
+## Security in one paragraph
+
+Sessions are an HTTP-only, `SameSite=Lax` cookie holding a random ID; only its hash is stored. Passwords are argon2id. There is no CSRF token, on purpose: `SameSite=Lax` keeps the cookie off cross-site writes, every write must carry the app's `Origin` (else 403), writes are JSON or carry `If-Match`, so a foreign page triggers a CORS preflight that only the app's origin passes, and no `GET` changes state. The reasoning, and the cases where a token would become necessary, are in [`docs/security.md`](docs/security.md#why-there-is-no-csrf-token).
+
 ## Docs
 
 Until the full README lands:

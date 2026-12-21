@@ -40,10 +40,12 @@ All three use the same address, `/contacts/:id`, with the list state in the quer
 
 ## Sign-in and sign-up
 
-These two pages are not drawn in Figma. Build them from the base components and tokens, with no new styles.
+Drawn in Figma as A1 (sign in) and A2 (create account), in light and dark. Build them from the base components and tokens.
 
-- **Layout:** `surface-canvas` page with one 360 px column, centred, and 16 px side padding on phones. No sidebar, image or marketing text.
-- **Order:** wordmark, page title, fields, full-width primary button, then one link to the other page.
+- **Layout:** `surface-canvas` page with one 380 px column, centred in the window from 768 px up, and 16 px side padding on phones. The wordmark (diamond and “Roster”) sits centred above a card (`surface-default`, `border-default`, 12 px radius, light shadow, 28 px padding, 20 px on phones). No sidebar, image or marketing text.
+- **Order:** inside the card, the title, one muted line about the page, the fields and a full-width primary button. Under the card, one centred link to the other page.
+- **Wording:** “Sign in to Roster” with “Welcome back. Use the demo accounts from the README to try two users at once.” and “New here? Create an account”. “Create your account” with “Everyone signed in shares the same contact list.” and “Already have an account? Sign in”.
+- **Show password:** each password field has an eye button at its right edge, named “Show password” or “Hide password”. It only switches the field between hidden and plain text, so what was typed stays.
 - **Sign in:** email and password. **Sign up:** name, email and password, with “At least 10 characters” shown under the password before any error.
 - **Errors:** field errors sit under the field. A failed sign-in shows one danger banner above the fields, keeps the email and clears the password.
 - **Browser help:** set `autocomplete` to `email`, `current-password` and `new-password` so password managers work. Allow paste.
@@ -69,7 +71,7 @@ Screens: [review changes](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?no
 Screens: [all mobile frames](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-108), M1 to M6.
 
 - The menu button opens the quick views drawer, with the theme switch and the account menu at its foot. The account menu opens upward on every width, so Sign out stays on screen. The filter button opens a bottom sheet that also holds sort.
-- “Select” turns on checkboxes. While contacts are selected, the Add tag button sticks to the bottom of the screen and replaces the pager.
+- “Select”, a secondary button with a checklist icon beside the count, turns on checkboxes; while selecting it becomes “Cancel” with an ×. While contacts are selected, “Add tag to N contacts” sticks to the bottom of the screen above the pager, so the selection can still cross pages.
 - Inputs use 16 px text so iOS does not zoom in. Inputs, buttons and icon buttons have a touch area of at least 44 px, even where the drawing is smaller.
 - In edit mode, Save and Cancel stick to the bottom.
 

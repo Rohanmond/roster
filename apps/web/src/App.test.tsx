@@ -31,7 +31,7 @@ describe("the route table", () => {
     );
     renderApp("/sign-in");
     expect(
-      await screen.findByRole("heading", { name: "Sign in" }),
+      await screen.findByRole("heading", { name: "Sign in to Roster" }),
     ).toBeInTheDocument();
   });
 });

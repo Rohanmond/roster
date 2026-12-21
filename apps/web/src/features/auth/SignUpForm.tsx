@@ -6,6 +6,7 @@ import { Link, useLocation } from "react-router";
 import { RequestError } from "@/api/client";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
 import { RoutePath } from "@/routePaths";
 import { showServerFieldErrors } from "./serverErrors";
@@ -96,10 +97,9 @@ export function SignUpForm() {
           error={errors.email?.message}
           errorContent={emailErrorContent}
         />
-        <TextField
+        <PasswordField
           {...register("password")}
           label="Password"
-          type="password"
           autoComplete="new-password"
           hint={passwordHint}
           error={errors.password?.message}

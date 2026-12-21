@@ -7,6 +7,8 @@ type TextFieldProps = ComponentProps<"input"> & {
   error?: string;
   /** Richer content for the error line, such as a link. Shown only with `error`. */
   errorContent?: ReactNode;
+  /** A small button inside the field's right edge, such as Show password. */
+  trailing?: ReactNode;
 };
 
 /** The field style from the design spec. Shared by every text input in the app. */
@@ -23,6 +25,7 @@ export function TextField({
   hint,
   error,
   errorContent,
+  trailing,
   type = "text",
   ...field
 }: TextFieldProps) {
@@ -31,19 +34,29 @@ export function TextField({
   // The error replaces the hint, and the field points at whichever shows.
   const helpLine = error ? (errorContent ?? error) : hint;
   const helpClass = error ? "text-danger-fg" : "text-text-muted";
+  const borderClass = error ? "border-danger-fg" : "border-border-strong";
+  // Room on the right so typed text never runs under the trailing button.
+  const roomClass = trailing ? "pr-11 md:pr-9" : "";
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="font-medium">
         {label}
       </label>
-      <input
-        {...field}
-        id={id}
-        type={type}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={helpLine ? helpId : undefined}
-        className={`${inputClass} ${error ? "border-danger-fg" : "border-border-strong"}`}
-      />
+      <div className="relative">
+        <input
+          {...field}
+          id={id}
+          type={type}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={helpLine ? helpId : undefined}
+          className={`${inputClass} ${borderClass} ${roomClass}`}
+        />
+        {trailing && (
+          <div className="absolute inset-y-0 right-0 flex items-center">
+            {trailing}
+          </div>
+        )}
+      </div>
       {helpLine && (
         <p id={helpId} className={`text-small ${helpClass}`}>
           {helpLine}

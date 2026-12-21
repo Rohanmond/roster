@@ -67,7 +67,7 @@ async function signInAs(email: string, password: string) {
 describe("the return address (test 14)", () => {
   it("sends a signed-out user to sign-in, then back to the page they asked for", async () => {
     const { location } = renderApp("/contacts?q=maya&tag=VIP");
-    await screen.findByRole("heading", { name: "Sign in" });
+    await screen.findByRole("heading", { name: "Sign in to Roster" });
     const url = new URL(location(), "http://app.test");
     expect(url.pathname).toBe("/sign-in");
     expect(url.searchParams.get("redirect")).toBe("/contacts?q=maya&tag=VIP");
@@ -105,6 +105,23 @@ describe("signing in", () => {
     );
     expect(screen.getByLabelText("Email")).toHaveValue(rohan.email);
     expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+
+  it("hides a shown password after a failed sign-in", async () => {
+    renderApp("/sign-in");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Email"), rohan.email);
+    await user.type(screen.getByLabelText("Password"), "wrong-password");
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByRole("alert");
+
+    await user.type(screen.getByLabelText("Password"), "next-try");
+
+    expect(screen.getByLabelText("Password")).toHaveAttribute(
+      "type",
+      "password",
+    );
   });
 
   it("checks empty fields before calling the API", async () => {

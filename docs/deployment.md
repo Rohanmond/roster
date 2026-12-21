@@ -4,12 +4,12 @@ The frontend is on Vercel and the backend on one AWS Lightsail instance. To the 
 
 ## Topology
 
-| Piece | Where | Address |
-| --- | --- | --- |
-| Web app | Vercel, project root `apps/web` | `https://<project>.vercel.app` |
-| `/api/*` | A Vercel rewrite to the backend | same origin as the web app |
-| API | Lightsail instance in Mumbai, Docker Compose, Caddy for HTTPS | `https://32-236-105-157.sslip.io` (the static IP, free hostname) |
-| Database | Postgres 16 in a container on the same instance, no public port | private |
+| Piece    | Where                                                           | Address                                                          |
+| -------- | --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Web app  | Vercel, project root `apps/web`                                 | `https://<project>.vercel.app`                                   |
+| `/api/*` | A Vercel rewrite to the backend                                 | same origin as the web app                                       |
+| API      | Lightsail instance in Mumbai, Docker Compose, Caddy for HTTPS   | `https://32-236-105-157.sslip.io` (the static IP, free hostname) |
+| Database | Postgres 16 in a container on the same instance, no public port | private                                                          |
 
 ## Why the proxy
 
@@ -47,11 +47,11 @@ The instance: Ubuntu 24.04, 1 GB, Mumbai, static IP `32.236.105.157`, firewall o
 
 `deploy/compose.yml` runs three containers:
 
-| Service | Does |
-| --- | --- |
-| `db` | Postgres 16 with its data in a volume. No published port |
-| `api` | Built from the root `Dockerfile` (the API and `packages/shared` only). On every start it runs the migrations, then the seed if `SEED_DEMO=true` (a second run adds nothing), then the server |
-| `caddy` | Listens on 80 and 443, gets and renews the certificate, and proxies to `api:3000` |
+| Service | Does                                                                                                                                                                                         |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db`    | Postgres 16 with its data in a volume. No published port                                                                                                                                     |
+| `api`   | Built from the root `Dockerfile` (the API and `packages/shared` only). On every start it runs the migrations, then the seed if `SEED_DEMO=true` (a second run adds nothing), then the server |
+| `caddy` | Listens on 80 and 443, gets and renews the certificate, and proxies to `api:3000`                                                                                                            |
 
 `deploy/.env` on the server (copied from `deploy/.env.example`, never committed) holds `API_HOST`, `APP_ORIGIN`, `POSTGRES_PASSWORD` and `SEED_DEMO`.
 
@@ -65,16 +65,16 @@ docker compose up -d --build
 docker compose logs -f api    # wait for "API listening"
 ```
 
-A new version: `cd /opt/roster && git pull && cd deploy && docker compose up -d --build`.
+A new version deploys itself: after CI passes on `main`, `.github/workflows/deploy.yml` SSHes in (secrets `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, `SSH_HOST`), resets `/opt/roster` to that commit, and rebuilds the API only if `apps/api`, `packages/shared`, the `Dockerfile`, `deploy/` or the lockfile changed. Then it checks `/api/healthz` through Vercel. **Run workflow** in the Actions tab forces a rebuild.
 
 ## Environment
 
-| Variable | Where | Value | Used for |
-| --- | --- | --- | --- |
-| `VITE_API_URL` | web build | empty in `.env.production`, `http://localhost:3000` in development | the base of every API call |
-| `APP_ORIGIN` | API | the Vercel URL, with `https://` and no trailing slash | the `Origin` check on writes, and the one CORS origin |
-| `DATABASE_URL` | API | the Compose database | Postgres |
-| `NODE_ENV` | API | `production` | adds `Secure` to the cookie |
+| Variable       | Where     | Value                                                              | Used for                                              |
+| -------------- | --------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
+| `VITE_API_URL` | web build | empty in `.env.production`, `http://localhost:3000` in development | the base of every API call                            |
+| `APP_ORIGIN`   | API       | the Vercel URL, with `https://` and no trailing slash              | the `Origin` check on writes, and the one CORS origin |
+| `DATABASE_URL` | API       | the Compose database                                               | Postgres                                              |
+| `NODE_ENV`     | API       | `production`                                                       | adds `Secure` to the cookie                           |
 
 `VITE_API_URL` is inlined at build time, so changing it needs a rebuild, not a restart.
 

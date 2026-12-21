@@ -87,7 +87,9 @@ export function setContactTags(
   queryClient.setQueriesData<ContactListPage>(
     { queryKey: LIST_KEY },
     (page) => {
-      if (!page?.items.some((row) => row.id === contactId)) return page;
+      // Returning the same page would still count as a fresh write and undo
+      // an invalidation. `undefined` skips the write for pages without the row.
+      if (!page?.items.some((row) => row.id === contactId)) return undefined;
       return {
         ...page,
         items: page.items.map((row) =>

@@ -3,7 +3,12 @@ import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { queryKeys } from "@/api/queryKeys";
 import { contact, page } from "@/test/fixtures";
-import { newestDetail, rememberContact, updateListRows } from "./contactCache";
+import {
+  newestDetail,
+  rememberContact,
+  setContactTags,
+  updateListRows,
+} from "./contactCache";
 
 const roha = contact({ id: "c1", firstName: "Roha", version: 3 });
 const other = contact({ id: "c2", firstName: "Dana" });
@@ -64,5 +69,20 @@ describe("newestDetail", () => {
     const fresh = { ...roha, firstName: "Rohan", version: 5 };
     expect(newestDetail(queryClient, fresh)).toBe(fresh);
     expect(newestDetail(new QueryClient(), roha)).toBe(roha);
+  });
+});
+
+describe("setContactTags", () => {
+  it("sets the row's tags, and leaves a list without the contact untouched", async () => {
+    const queryClient = cacheWith([roha]);
+    const otherKey = queryKeys.contacts.list({ sort: "name_asc" } as never);
+    queryClient.setQueryData(otherKey, page([other]));
+    await queryClient.invalidateQueries({ queryKey: otherKey });
+    const before = queryClient.getQueryState(otherKey)?.dataUpdateCount;
+
+    setContactTags(queryClient, roha.id, [{ id: "t4", name: "VIP" }]);
+
+    expect(rows(queryClient)?.[0]?.tags).toEqual([{ id: "t4", name: "VIP" }]);
+    expect(queryClient.getQueryState(otherKey)?.dataUpdateCount).toBe(before);
   });
 });

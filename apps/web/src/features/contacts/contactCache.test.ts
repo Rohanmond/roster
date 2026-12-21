@@ -3,7 +3,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { queryKeys } from "@/api/queryKeys";
 import { contact, page } from "@/test/fixtures";
-import { rememberContact, updateListRows } from "./contactCache";
+import { newestDetail, rememberContact, updateListRows } from "./contactCache";
 
 const roha = contact({ id: "c1", firstName: "Roha", version: 3 });
 const other = contact({ id: "c2", firstName: "Dana" });
@@ -50,5 +50,19 @@ describe("rememberContact", () => {
       "Newer",
     );
     expect(rows(queryClient)?.[0]?.firstName).toBe("Newer");
+  });
+});
+
+describe("newestDetail", () => {
+  it("keeps a newer cached copy when an older fetch finishes late", () => {
+    const queryClient = new QueryClient();
+    const detailKey = queryKeys.contacts.detail(roha.id);
+    // A GET for version 3 started, then a 412 stored version 4.
+    queryClient.setQueryData(detailKey, { ...roha, version: 4 });
+    expect(newestDetail(queryClient, roha).version).toBe(4);
+    // A fetch that is as new or newer always wins.
+    const fresh = { ...roha, firstName: "Rohan", version: 5 };
+    expect(newestDetail(queryClient, fresh)).toBe(fresh);
+    expect(newestDetail(new QueryClient(), roha)).toBe(roha);
   });
 });

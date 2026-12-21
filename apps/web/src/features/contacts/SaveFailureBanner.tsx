@@ -13,14 +13,22 @@ const failureText: Record<Failure, string> = {
 export function SaveFailureBanner({
   failure,
   onRetry,
+  retryDisabled = false,
 }: {
   failure: Failure;
   onRetry: () => void;
+  /** Off while a save runs, or while the answers can't be saved. */
+  retryDisabled?: boolean;
 }) {
   return (
     <Banner>
       <p>{failureText[failure]}</p>
-      <button type="button" className="font-medium underline" onClick={onRetry}>
+      <button
+        type="button"
+        className="font-medium underline disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={retryDisabled}
+        onClick={onRetry}
+      >
         Try again
       </button>
     </Banner>

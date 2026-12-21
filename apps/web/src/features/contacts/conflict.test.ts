@@ -268,6 +268,54 @@ describe("the conflict review (R11, test 5)", () => {
     expect(sent.map((s) => s.ifMatch)).toEqual(['"1"', '"2"', '"3"']);
   });
 
+  it("won't send through Try again while a choice is unresolved", async () => {
+    const down = HttpResponse.json({ code: "INTERNAL" }, { status: 503 });
+    patchReplies(danaEdits, down as unknown as Response, "ok");
+    const { user } = await saveIntoConflict();
+    await user.click(screen.getByRole("radio", { name: /Your edit/ }));
+    await user.click(
+      screen.getByRole("button", { name: "Save merged contact" }),
+    );
+    const retry = await screen.findByRole("button", { name: "Try again" });
+
+    // Company goes back to unresolved: a different value, left blank.
+    await user.click(
+      screen.getByRole("radio", { name: "Enter a different value" }),
+    );
+    expect(retry).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Save merged contact" }),
+    ).toBeDisabled();
+    await user.click(retry);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("freezes the choices while the merged save runs", async () => {
+    patchReplies(danaEdits);
+    const { user } = await saveIntoConflict();
+    let answer: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.patch(DETAIL, async () => {
+        await gate;
+        return HttpResponse.json({ ...danaEdits.current, version: 9 });
+      }),
+    );
+    await user.click(screen.getByRole("radio", { name: /Your edit/ }));
+    await user.click(
+      screen.getByRole("button", { name: "Save merged contact" }),
+    );
+
+    await screen.findByRole("button", { name: "Saving…" });
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toBeDisabled();
+    }
+    answer();
+    await screen.findByText(/Changes saved/);
+  });
+
   it("puts a duplicate email on the email field and keeps the draft", async () => {
     const taken = HttpResponse.json(
       {
@@ -290,6 +338,10 @@ describe("the conflict review (R11, test 5)", () => {
       screen.getByText("Another contact already uses this email"),
     ).toBeVisible();
     expect(screen.getByRole("radiogroup", { name: "Company" })).toBeVisible();
+    // The refused email can't be sent again as it is.
+    expect(
+      screen.getByRole("button", { name: "Save merged contact" }),
+    ).toBeDisabled();
 
     await type(user, "Email", "maya@free.io");
     await user.click(
@@ -344,14 +396,25 @@ describe("the conflict review (R11, test 5)", () => {
 
   it("shows the other person's change after a discard, in the panel, the row and the activity", async () => {
     let activityCalls = 0;
+    let listCalls = 0;
     server.use(
       http.get(`${DETAIL}/activity`, () => {
         activityCalls += 1;
         return HttpResponse.json({ items: [], nextCursor: null });
       }),
+      // The server's list, which after Dana's save holds her version.
+      http.get(`${API}${ApiPath.contacts.list}`, () => {
+        listCalls += 1;
+        return HttpResponse.json(
+          page([listCalls === 1 ? maya : danaEdits.current]),
+        );
+      }),
     );
     patchReplies(danaEdits);
     const { user } = await saveIntoConflict();
+    // The 412 asked the list again: Dana's change can move Maya out of a
+    // filter or a search, which swapping the row can't show.
+    await waitFor(() => expect(listCalls).toBe(2));
 
     await user.click(screen.getByRole("button", { name: "Discard my edits" }));
     await user.click(await screen.findByRole("button", { name: "Discard" }));

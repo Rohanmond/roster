@@ -89,6 +89,7 @@ export function ConflictReview({
   const canSave =
     resolved === merge.contested.length &&
     emailFixValid &&
+    !emailTaken &&
     !update.isPending &&
     online;
   const signedOut = session.data === null;
@@ -137,6 +138,8 @@ export function ConflictReview({
   }
 
   async function save() {
+    // The rule lives here, not only on the button: Try again calls this too.
+    if (!canSave) return;
     setFailure(null);
     const toSend = mergedChanges(merge, current, sendableValues());
     try {
@@ -186,7 +189,13 @@ export function ConflictReview({
           </Banner>
         </div>
         {signedOut && <SignedOutBanner />}
-        {failure && <SaveFailureBanner failure={failure} onRetry={save} />}
+        {failure && (
+          <SaveFailureBanner
+            failure={failure}
+            onRetry={save}
+            retryDisabled={!canSave}
+          />
+        )}
 
         {merge.contested.length > 0 && (
           <div className="flex flex-col gap-1.5">
@@ -203,26 +212,30 @@ export function ConflictReview({
           </div>
         )}
 
-        {merge.contested.map((contested) => (
-          <ConflictChoice
-            key={contested.field}
-            contested={contested}
-            pick={picks[contested.field]}
-            otherName={otherName(contested.by)}
-            taken={emailTaken && contested.field === "email"}
-            onPick={pickFor(contested.field)}
-          />
-        ))}
+        {/* Choices are frozen while a save is in flight, so what is sent is
+            what is on screen. `contents` keeps the column's gaps. */}
+        <fieldset disabled={update.isPending} className="contents">
+          {merge.contested.map((contested) => (
+            <ConflictChoice
+              key={contested.field}
+              contested={contested}
+              pick={picks[contested.field]}
+              otherName={otherName(contested.by)}
+              taken={emailTaken && contested.field === "email"}
+              onPick={pickFor(contested.field)}
+            />
+          ))}
 
-        {fixEmail && !contestedEmail && (
-          <TextField
-            label={FIELD_LABELS.email}
-            type="email"
-            value={emailFix?.kind === "custom" ? emailFix.text : ""}
-            onChange={onEmailFix}
-            error={emailFixError}
-          />
-        )}
+          {fixEmail && !contestedEmail && (
+            <TextField
+              label={FIELD_LABELS.email}
+              type="email"
+              value={emailFix?.kind === "custom" ? emailFix.text : ""}
+              onChange={onEmailFix}
+              error={emailFixError}
+            />
+          )}
+        </fieldset>
 
         {merge.kept.map((kept) => (
           <p key={kept.field} className="flex gap-2 text-success-fg">

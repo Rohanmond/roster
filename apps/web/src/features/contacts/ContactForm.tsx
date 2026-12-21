@@ -228,35 +228,45 @@ export function ContactForm({
     >
       <div className="flex flex-col gap-4 p-5">
         {signedOut && <SignedOutBanner />}
-        {failure && <SaveFailureBanner failure={failure} onRetry={save} />}
-        <TextField
-          {...register("firstName")}
-          label="First name"
-          autoComplete="given-name"
-          aria-required="true"
-          error={errors.firstName?.message}
-        />
-        <TextField
-          {...register("lastName")}
-          label="Last name"
-          autoComplete="family-name"
-          error={errors.lastName?.message}
-        />
-        <TextField
-          {...register("email")}
-          label="Email"
-          type="email"
-          autoComplete="email"
-          error={errors.email?.message}
-        />
-        <TextField
-          {...register("phone")}
-          label="Phone"
-          type="tel"
-          autoComplete="tel"
-          error={errors.phone?.message}
-        />
-        <CompanyCombobox {...company.field} error={errors.company?.message} />
+        {failure && (
+          <SaveFailureBanner
+            failure={failure}
+            onRetry={save}
+            retryDisabled={saving}
+          />
+        )}
+        {/* Fields are frozen while a save is in flight, so what is sent is
+            what is on screen. `contents` keeps the column's gaps. */}
+        <fieldset disabled={saving} className="contents">
+          <TextField
+            {...register("firstName")}
+            label="First name"
+            autoComplete="given-name"
+            aria-required="true"
+            error={errors.firstName?.message}
+          />
+          <TextField
+            {...register("lastName")}
+            label="Last name"
+            autoComplete="family-name"
+            error={errors.lastName?.message}
+          />
+          <TextField
+            {...register("email")}
+            label="Email"
+            type="email"
+            autoComplete="email"
+            error={errors.email?.message}
+          />
+          <TextField
+            {...register("phone")}
+            label="Phone"
+            type="tel"
+            autoComplete="tel"
+            error={errors.phone?.message}
+          />
+          <CompanyCombobox {...company.field} error={errors.company?.message} />
+        </fieldset>
       </div>
       <div className="sticky bottom-0 mt-auto flex items-center justify-end gap-2 border-t border-border-subtle bg-surface-default px-5 py-3">
         {!online && (

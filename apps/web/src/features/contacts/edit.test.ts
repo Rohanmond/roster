@@ -316,6 +316,29 @@ describe("a failed save keeps the draft", () => {
     expect(await screen.findByText("Maya Patel saved")).toBeInTheDocument();
   });
 
+  it("freezes the fields while a save runs", async () => {
+    let answer: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.patch(DETAIL, async () => {
+        await gate;
+        return HttpResponse.json({ ...maya, company: "Globex", version: 2 });
+      }),
+    );
+    const { user } = await startEditing();
+    await typeInto(user, "Company", "Globex");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByRole("button", { name: "Saving…" });
+    for (const label of ["First name", "Email", "Company"]) {
+      expect(screen.getByLabelText(label)).toBeDisabled();
+    }
+    answer();
+    expect(await screen.findByText("Maya Patel saved")).toBeInTheDocument();
+  });
+
   it("keeps the form open when the session ends, and offers sign-in in a new tab (R18)", async () => {
     server.use(
       http.patch(DETAIL, () =>

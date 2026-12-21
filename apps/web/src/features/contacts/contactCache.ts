@@ -33,9 +33,26 @@ function isOlder(row: ContactDetail, contact: ContactDetail) {
 }
 
 /**
+ * What a finished detail fetch should store: the fetched contact, unless the
+ * cache already holds a newer version. A GET that started before a save or a
+ * 412 can finish after it; without this its older copy would win.
+ */
+export function newestDetail(
+  queryClient: QueryClient,
+  fetched: ContactDetail,
+): ContactDetail {
+  const cached = queryClient.getQueryData<ContactDetail>(
+    queryKeys.contacts.detail(fetched.id),
+  );
+  return cached && cached.version > fetched.version ? cached : fetched;
+}
+
+/**
  * The server just told us the latest copy of a contact (a fetch, a save, or
  * a 412's `current`). The panel's entry and the list rows take it, unless they
  * already hold a newer version, and the activity refetches to explain it.
+ * The lists refetch too: the change can move the contact in or out of a
+ * filter, a search, the sort order or the total, which a row swap can't fix.
  */
 export function rememberContact(
   queryClient: QueryClient,
@@ -49,4 +66,5 @@ export function rememberContact(
   void queryClient.invalidateQueries({
     queryKey: queryKeys.contacts.activity(contact.id),
   });
+  void queryClient.invalidateQueries({ queryKey: LIST_KEY });
 }

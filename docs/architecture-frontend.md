@@ -97,7 +97,8 @@ apps/web/src/
                ContactDetails, ActivityList, activity.ts (describeActivity),
                ContactForm (+ contactFormValues.ts: changedFields, changedLabels),
                CompanyCombobox, DiscardDialog,
-               ConflictReview, BulkTagBar
+               ConflictReview, ConflictChoice, SignedOutBanner, SaveFailureBanner,
+               BulkTagBar
     tags/      api.ts, hooks/useTags.ts, TagPill, TagDot
   components/
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
@@ -127,10 +128,27 @@ The name heading receives focus when details load. On close, `useReturnFocusOnCl
 
 - Fields hold text. Only fields whose trimmed text differs from the saved contact are sent (`changedFields`), with the version in `If-Match`. A blank field is sent as `null`. Save stays off until something changed, while a save runs, and while offline.
 - The form checks with `contactFormSchema` from `packages/shared`, the same rules the API applies to a PATCH. It checks a field when the user leaves it, then on every keystroke. A failed save focuses the first invalid field.
-- Errors by code: `EMAIL_TAKEN` and a 400's `fieldErrors` sit under their fields; `UNAUTHENTICATED` shows the signed-out banner; a network error or a 5xx shows "Couldn’t save changes" with **Try again**; `VERSION_CONFLICT` shows a notice that someone else saved first (the conflict review replaces it in PR 14). The form never closes on a failure.
-- Company is a free-text combobox (`CompanyCombobox`). As the user types it suggests the account's company names that start with the text (`useCompanyNames`, the same 250 ms pause as the filter), and the list goes away when none match. The value is whatever is in the box, picked or typed, so a new company needs no extra step. ↑ ↓ move, Enter picks without submitting, Esc closes only the list.
+- Errors by code: `EMAIL_TAKEN` and a 400's `fieldErrors` sit under their fields; `UNAUTHENTICATED` shows the signed-out banner; a network error or a 5xx shows "Couldn’t save changes" with **Try again**; `VERSION_CONFLICT` replaces the form with the conflict review (below). The form never closes on a failure.
+- Company is a required free-text combobox (`CompanyCombobox`). A click opens the suggestions for what the box holds. As the user types it suggests the account's company names that start with the text (`useCompanyNames`, the same 250 ms pause as the filter), and the list goes away when none match. The value is whatever is in the box, picked or typed, so a new company needs no extra step. ↑ ↓ move, Enter picks without submitting, Esc closes only the list. Because `useController` registers Company before the JSX registers the other fields, React Hook Form's own error focus would land on Company first, so the form turns it off and `focusFirstError` follows `CONTACT_FIELDS` order.
 - A save writes the answer into the contact's cache entry, refetches its activity and the list, and shows the toast “Maya Patel saved”.
 - **Unsaved edits.** `useBlocker` stops any navigation (close, Back, another contact, a link), Cancel asks, and the account menu's Sign out asks through `askBeforeLeaving`. All of them show `DiscardDialog`, where focus starts on **Keep editing** and Esc keeps editing. A reload or closing the tab asks through the browser's `beforeunload` prompt. `useReportUnsavedEdits` publishes whether edits exist, so `RequireAuth` and the account menu can see it.
+
+### Conflict review
+
+A stale save gets a 412 with the latest contact and who changed each field. Nothing was saved, and `ContactForm` swaps itself for `ConflictReview` while keeping its draft (R11).
+
+- `mergeContact(base, mine, current, changes)` sorts each field three ways. Only me: keep mine. Only them: take theirs and list it as kept, with who. Both, same value: no conflict. Both, different values: `contested`. It is plain data in and out, with no React in it (test 4).
+- The review shows only the contested fields, each as a radio group named by the field: **Your edit**, **Dana’s edit · 2 min ago** (or **Your edit in another tab** when the other save was the user's own), and **Enter a different value**, which opens an input checked by the form's own schema (`checkValue`). Nothing is preselected. **Save merged contact** stays off until every contested field has an answer, and a progress line counts them. With nothing contested the choices are skipped and it shows what merged.
+- Saving sends only what still differs from the latest contact, with the latest version in `If-Match` (`mergedChanges`). The toast reads “Changes saved. We also kept Dana’s update to Phone.”
+- A 412 also writes `current` into the panel's cache entry and the list rows, and refetches the activity (`rememberContact` in `contactCache.ts`). The open review keeps its own copy, so this never changes it, but after a discard the panel already shows the other person's change.
+- The latest contact becomes the new base. A second 412 starts the review again from it with no answers carried over (the review is keyed by the version it is reviewing).
+- A merged save that hits a taken email puts the error on the email field and keeps every answer. A 401 shows the signed-out banner and a network or server failure shows the save-failed banner. Both keep the review open.
+- **Discard my edits** is the only way to drop the draft, and it asks first through the same `DiscardDialog`. Navigating away asks too, because the draft still counts as unsaved edits.
+- The banner takes focus when the review opens and is announced. The title “Review changes” sits in the body, not in the panel header.
+
+### Keeping the panel and the list in step
+
+A contact can be cached twice: as the panel's entry and as a row in a list page. Whenever the server hands over a contact (opening the panel, a save, a 412), `contactCache.ts` copies it into every cached row with the same ID, and only a higher `version` replaces anything. So the row never says “Roha” while the panel says “Rohan”, and a late answer never undoes a newer one. Tag changes do not bump the version, so a tag change still shows in the list on its next refetch.
 
 ### Loading details and activity
 
@@ -138,7 +156,7 @@ The name heading receives focus when details load. On close, `useReturnFocusOnCl
 
 - If activity arrives first, the panel waits for the contact before displaying the timeline. A 404 takes precedence over cached details.
 - If details arrive first, they are immediately readable. The timeline shows its own loading or error message. If both queries failed, **Try again** in the contact error state retries both.
-- `ActivityList` receives the activity query result. **Show more** follows its cursor for 20 older entries at a time, independently of list pagination.
+- `ActivityList` receives the activity query result. **Show more** follows its cursor for 5 older entries at a time (`ACTIVITY_PAGE` in the API's contacts service), independently of list pagination.
 
 ### Company suggestions
 
@@ -191,7 +209,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [x] Query keys and fetchers live only in `hooks/` folders. *Check:* `grep -rln "queryFn" apps/web/src --include=*.ts | grep -v /hooks/` finds nothing outside tests. (PR 8)
 - [x] Base components never fetch. *Check:* `grep -rln "useQuery\|useMutation" apps/web/src/components` finds nothing. (PR 8)
 - [x] Pages hold no rules: no filtering, sorting or merging in a page. *Check:* read the files in `pages/`. (PR 9)
-- [ ] `mergeContact.ts` imports nothing from React. *Check:* `grep -n "from \"react\"" apps/web/src/features/contacts/mergeContact.ts` finds nothing. (PR 11)
+- [x] `mergeContact.ts` imports nothing from React. *Check:* `grep -n "from \"react\"" apps/web/src/features/contacts/mergeContact.ts` finds nothing. (PR 14)
 - [x] The React Hooks lint rules pass. *Check:* `pnpm lint`. (PR 8)
 
 ### State
@@ -216,7 +234,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 - [x] An invalid email and a 409 both land on the email field. *Check:* test 11. (PR 13)
 - [x] The app branches on error codes from `packages/shared`, never on message text. *Check:* `grep -rn "message ===\|message.includes" apps/web/src` finds nothing. (PR 8)
-- [ ] A 412 shows only contested fields, then saves with the new version. *Check:* tests 4 and 5. (PR 11)
+- [x] A 412 shows only contested fields, then saves with the new version. *Check:* tests 4 and 5. (PR 14)
 
 ### Looks
 

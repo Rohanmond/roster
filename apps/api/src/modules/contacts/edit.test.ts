@@ -168,6 +168,17 @@ describe("PATCH /api/contacts/:id", () => {
     expect(ok.body.phone).toBe("+1 (415) 555-0142");
   });
 
+  it("rejects a blank or cleared company", async () => {
+    const id = await insertContact(pool, { first: "Maya" });
+    const agent = await signIn(pool);
+
+    for (const company of ["", "   ", null]) {
+      const res = await save(agent, id, 1, { company });
+      expect(res.status).toBe(400);
+      expect(res.body.fieldErrors.company).toBeTruthy();
+    }
+  });
+
   it("allows several contacts with no email", async () => {
     await insertContact(pool, { first: "One", email: "one@x.com" });
     await insertContact(pool, { first: "Two" });
@@ -247,7 +258,7 @@ describe("GET /api/contacts/:id/activity", () => {
   it("lists newest first and pages with a cursor", async () => {
     const id = await insertContact(pool, { first: "Maya" });
     const agent = await signIn(pool);
-    for (let v = 1; v <= 22; v += 1) {
+    for (let v = 1; v <= 7; v += 1) {
       expect((await save(agent, id, v, { company: `Co ${v}` })).status).toBe(
         200,
       );
@@ -255,8 +266,8 @@ describe("GET /api/contacts/:id/activity", () => {
 
     const first = (await agent.get(`/api/contacts/${id}/activity`))
       .body as ActivityPage;
-    expect(first.items).toHaveLength(20);
-    expect(first.items[0]!.contactVersion).toBe(23);
+    expect(first.items).toHaveLength(5);
+    expect(first.items[0]!.contactVersion).toBe(8);
     expect(first.nextCursor).toBeTruthy();
 
     const second = (

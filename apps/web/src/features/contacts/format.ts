@@ -39,6 +39,19 @@ export function formatActivityTime(iso: string, now = new Date()): string {
   return sameDay(date, now) ? timeFormat.format(date) : dateFormat.format(date);
 }
 
+const MINUTE = 60_000;
+
+/** "just now", "2 min ago", "3 hr ago", then the date and time. */
+export function formatAgo(iso: string, now = new Date()): string {
+  const minutes = Math.floor(
+    (now.getTime() - new Date(iso).getTime()) / MINUTE,
+  );
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} hr ago`;
+  return formatDateTime(iso, now);
+}
+
 /** The exact moment, for the tooltip on an activity time. */
 export function formatExact(iso: string): string {
   return exactFormat.format(new Date(iso));

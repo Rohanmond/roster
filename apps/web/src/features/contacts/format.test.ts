@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatActivityTime,
+  formatAgo,
   formatDate,
   formatDateTime,
   formatTotal,
@@ -44,5 +45,16 @@ describe("formatDateTime and formatActivityTime", () => {
   it("shows only the time for today's activity, and only the date before", () => {
     expect(formatActivityTime(today, now)).toBe("10:42 AM");
     expect(formatActivityTime(earlier, now)).toBe("Dec 18, 2026");
+  });
+});
+
+describe("formatAgo", () => {
+  const now = new Date("2026-12-21T12:00:00.000Z");
+
+  it("counts minutes and hours, then falls back to the date", () => {
+    expect(formatAgo("2026-12-21T11:59:40.000Z", now)).toBe("just now");
+    expect(formatAgo("2026-12-21T11:58:00.000Z", now)).toBe("2 min ago");
+    expect(formatAgo("2026-12-21T09:00:00.000Z", now)).toBe("3 hr ago");
+    expect(formatAgo("2026-12-18T10:00:00.000Z", now)).toMatch(/Dec 18, 2026/);
   });
 });

@@ -160,7 +160,7 @@ const contactFieldSchemas = {
     "Enter an email like name@company.com",
   ),
   phone: nullableText(40).refine(hasPhoneDigits, PHONE_MESSAGE),
-  company: nullableText(200),
+  company: trimmed.min(1, "Enter a company").max(200),
 };
 
 /** What the edit form checks before it sends anything. */

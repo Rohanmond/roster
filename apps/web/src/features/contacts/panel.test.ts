@@ -100,6 +100,22 @@ describe("the contact panel (R7)", () => {
     await waitFor(() => expect(app.location()).toBe("/contacts?tag=VIP"));
   });
 
+  it("copies a newer contact into its list row, so the two never disagree", async () => {
+    server.use(
+      http.get(`${API}${ApiPath.contacts.list}/:id`, () =>
+        HttpResponse.json({ ...maya, firstName: "Mayan", version: 2 }),
+      ),
+    );
+    renderApp("/contacts");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("link", { name: "Maya Patel" }));
+
+    await screen.findByRole("heading", { name: "Mayan Patel" });
+    expect(
+      await screen.findByRole("link", { name: "Mayan Patel" }),
+    ).toBeInTheDocument();
+  });
+
   it("closes on Esc", async () => {
     const app = renderApp("/contacts/c1");
     await screen.findByRole("heading", { name: "Maya Patel" });

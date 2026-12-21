@@ -28,7 +28,7 @@ export function toFormValues(contact: ContactDetail): ContactFormValues {
 }
 
 /** The same rule the API applies: trimmed, and blank means no value. */
-function normalize(value: string): string | null {
+export function normalizeText(value: string): string | null {
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;
 }
@@ -44,18 +44,24 @@ export function changedFields(
   const saved = toFormValues(contact);
   const changes: Record<string, string | null> = {};
   for (const field of CONTACT_FIELDS) {
-    const next = normalize(values[field]);
-    if (next !== normalize(saved[field])) changes[field] = next;
+    const next = normalizeText(values[field]);
+    if (next !== normalizeText(saved[field])) changes[field] = next;
   }
   return changes as UpdateContactInput;
 }
 
+/** "Dana", "Dana and Sam", "Dana, Sam and Lee". */
+export function joinList(items: string[]): string {
+  const last = items.at(-1);
+  if (items.length < 2 || !last) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${last}`;
+}
+
 /** "Company", "Company and Email", "Company, Email and Phone". */
 export function changedLabels(changes: UpdateContactInput): string {
-  const labels = CONTACT_FIELDS.filter((field) => field in changes).map(
-    (field) => FIELD_LABELS[field],
+  return joinList(
+    CONTACT_FIELDS.filter((field) => field in changes).map(
+      (field) => FIELD_LABELS[field],
+    ),
   );
-  const last = labels.at(-1);
-  if (labels.length < 2 || !last) return labels.join("");
-  return `${labels.slice(0, -1).join(", ")} and ${last}`;
 }

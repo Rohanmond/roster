@@ -27,11 +27,11 @@ describe("changedFields", () => {
   it("sends only what changed, and null for a cleared field", () => {
     const values = {
       ...toFormValues(maya),
-      company: "",
+      email: "",
       phone: "415 555 0100",
     };
     expect(changedFields(maya, values)).toEqual({
-      company: null,
+      email: null,
       phone: "415 555 0100",
     });
   });
@@ -40,11 +40,11 @@ describe("changedFields", () => {
 describe("changedLabels", () => {
   it("names the fields in form order", () => {
     expect(changedLabels({ email: "a@b.co" })).toBe("Email");
-    expect(changedLabels({ email: "a@b.co", company: null })).toBe(
+    expect(changedLabels({ email: "a@b.co", company: "Acme" })).toBe(
       "Email and Company",
     );
     expect(
-      changedLabels({ phone: "1234567", firstName: "M", company: null }),
+      changedLabels({ phone: "1234567", firstName: "M", company: "Acme" }),
     ).toBe("First name, Phone and Company");
   });
 });

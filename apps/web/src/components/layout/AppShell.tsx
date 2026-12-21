@@ -1,25 +1,39 @@
+import { Diamond } from "lucide-react";
 import { Outlet } from "react-router";
 import { AccountMenu } from "@/features/auth/AccountMenu";
+import { QuickViews } from "@/features/contacts/QuickViews";
+import { DESKTOP_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 
 /**
- * From 768 px up: a 232 px sidebar with the account menu at its foot.
- * Below that, the same element becomes a top bar. Quick views arrive with the
- * contact list.
+ * The app fills the window and never scrolls as a whole. From 768 px up the
+ * 232 px sidebar stands still at full height, with the account menu at its
+ * foot, and each page scrolls only its own content area. Below 768 px there
+ * is no sidebar: the page's menu button opens the same links in a drawer.
  */
 export function AppShell() {
-  return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="flex shrink-0 items-center border-b border-border-subtle bg-surface-subtle md:w-58 md:flex-col md:items-stretch md:border-r md:border-b-0">
-        <p className="flex h-14 items-center px-4 font-serif text-2xl">
-          Roster
-        </p>
-        <div className="hidden flex-1 md:block" />
-        <div className="ml-auto w-56 p-2 md:ml-0 md:w-auto md:border-t md:border-border-subtle">
-          <AccountMenu />
-        </div>
-      </aside>
+  const desktop = useMediaQuery(DESKTOP_QUERY);
 
-      <main className="min-w-0 flex-1 bg-surface-default">
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
+      {desktop && (
+        <aside className="flex w-58 shrink-0 flex-col border-r border-border-subtle bg-surface-subtle">
+          <p className="flex h-14 items-center gap-2 px-4 font-serif text-xl">
+            <Diamond size={12} aria-hidden="true" className="fill-current" />
+            Roster
+          </p>
+          <nav
+            aria-label="Quick views"
+            className="min-h-0 flex-1 overflow-y-auto px-2"
+          >
+            <QuickViews />
+          </nav>
+          <div className="border-t border-border-subtle p-2">
+            <AccountMenu />
+          </div>
+        </aside>
+      )}
+
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-default">
         <Outlet />
       </main>
     </div>

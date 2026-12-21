@@ -3,11 +3,12 @@ import type { ComponentProps } from "react";
 /** The design spec's four button styles, on its tokens. */
 const variants = {
   primary:
-    "bg-action-primary text-action-primary-fg shadow-sm hover:opacity-90",
+    "bg-action-primary text-action-primary-fg shadow-sm hover:opacity-80 active:opacity-65",
   secondary:
-    "bg-surface-default text-text-fg border border-border-default shadow-sm hover:bg-state-hover",
-  text: "text-text-fg hover:bg-state-hover",
-  danger: "bg-danger-fg text-action-primary-fg shadow-sm hover:opacity-90",
+    "bg-surface-default text-text-fg border border-border-default shadow-sm hover:border-border-strong hover:bg-state-pressed active:bg-border-default active:shadow-none",
+  text: "text-text-fg hover:bg-state-pressed active:bg-border-default",
+  danger:
+    "bg-danger-fg text-action-primary-fg shadow-sm hover:opacity-80 active:opacity-65",
 };
 
 type ButtonProps = ComponentProps<"button"> & {

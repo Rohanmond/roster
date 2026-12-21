@@ -1,0 +1,86 @@
+import { useEffect, useEffectEvent } from "react";
+import { RequestError } from "@/api/client";
+import { DESKTOP_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { ContactCards } from "./ContactCards";
+import { ContactsTable } from "./ContactsTable";
+import { ListPager } from "./ListPager";
+import { LoadFailed } from "./LoadFailed";
+import { NoContacts } from "./NoContacts";
+import { ResultsFrame } from "./ResultsFrame";
+import { MobileSummary } from "./MobileSummary";
+import { toApiParams } from "./listQuery";
+import { useContacts, useListQuery } from "./hooks";
+
+/**
+ * The list below the toolbar, in exactly one of four states, each an early
+ * return: first load (skeleton rows), failed, empty or no results, or rows
+ * with the pager. Rows are a table from 768 px up and cards below.
+ */
+export function ContactsResults() {
+  const list = useListQuery();
+  const { state } = list;
+  const query = useContacts(toApiParams(state));
+  const resetPage = useEffectEvent(list.resetPage);
+  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const { data: page, error } = query;
+  const requestError = error instanceof RequestError ? error : undefined;
+
+  const staleCursor = Boolean(requestError?.fieldErrors["cursor"]);
+  // Old rows stay on screen, dimmed, while the next page or search loads.
+  // Only then: a background refetch (window focus, after a save) changes
+  // nothing the user asked for, so it does not dim the rows.
+  const refreshing = query.isPlaceholderData;
+  const dim = refreshing ? "opacity-60" : "";
+  const fade = `transition-opacity duration-150 motion-reduce:transition-none ${dim}`;
+  // A table from 768 px up, cards below (design spec, "Desktop layout").
+  const List = desktop ? ContactsTable : ContactCards;
+
+  // A cursor made for other filters gets a 400 on `cursor`: back to page 1.
+  // Navigating is a side effect, so it runs after render, once per refusal.
+  useEffect(() => {
+    if (staleCursor) resetPage();
+  }, [staleCursor]);
+
+  function retry() {
+    void query.refetch();
+  }
+
+  if (!page) {
+    // A failed refresh keeps the old rows; only a failure with nothing to show says so.
+    if (query.isError) {
+      return (
+        <ResultsFrame refreshing={false}>
+          <LoadFailed
+            reason={requestError?.message}
+            requestId={requestError?.requestId}
+            onRetry={retry}
+          />
+        </ResultsFrame>
+      );
+    }
+    return (
+      <ResultsFrame refreshing={false}>
+        <List items={[]} loading />
+      </ResultsFrame>
+    );
+  }
+
+  if (page.items.length === 0) {
+    // The column headers stay on desktop, so the page does not jump (Figma S4).
+    return (
+      <ResultsFrame refreshing={refreshing}>
+        {desktop && <ContactsTable items={[]} loading={false} />}
+        <NoContacts />
+      </ResultsFrame>
+    );
+  }
+
+  return (
+    <ResultsFrame refreshing={refreshing} footer={<ListPager page={page} />}>
+      <div className={fade}>
+        {!desktop && <MobileSummary page={page} state={state} />}
+        <List items={page.items} loading={false} />
+      </div>
+    </ResultsFrame>
+  );
+}

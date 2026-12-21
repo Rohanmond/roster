@@ -1,21 +1,36 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router";
+import {
+  MemoryRouter,
+  type NavigateFunction,
+  NavigationType,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from "react-router";
 import { App } from "@/App";
 import { createQueryClient } from "@/lib/queryClient";
 
 /**
  * Renders the whole app at `path`, with a fresh cache and in-memory history:
  * the same tree as main.tsx, with MemoryRouter in place of BrowserRouter.
- * `location()` returns the address the app is showing, such as "/contacts?tag=VIP".
+ *
+ * A small probe inside the router reports what the app is showing, so a test
+ * can read the address and go Back without reaching into the router.
  */
 export function renderApp(path: string) {
   const queryClient = createQueryClient({ retry: false });
-  let current = "";
+  const seen = {
+    location: "",
+    action: NavigationType.Pop as NavigationType,
+    navigate: null as NavigateFunction | null,
+  };
 
-  function TrackLocation() {
+  function Probe() {
     const { pathname, search } = useLocation();
-    current = pathname + search;
+    seen.location = pathname + search;
+    seen.action = useNavigationType();
+    seen.navigate = useNavigate();
     return null;
   }
 
@@ -23,9 +38,23 @@ export function renderApp(path: string) {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <App />
-        <TrackLocation />
+        <Probe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  return { ...utils, queryClient, location: () => current };
+
+  return {
+    ...utils,
+    queryClient,
+    /** The address the app is showing, such as "/contacts?tag=VIP". */
+    location: () => seen.location,
+    /** Its query string. */
+    query: () => new URLSearchParams(seen.location.split("?")[1] ?? ""),
+    /** How the app got there: "PUSH", "REPLACE" or "POP". */
+    navigationType: () => seen.action,
+    /** Browser Back is `back(-1)`. */
+    back: async (delta = -1) => {
+      await seen.navigate?.(delta);
+    },
+  };
 }

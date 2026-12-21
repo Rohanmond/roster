@@ -40,6 +40,18 @@ export function SignUpForm() {
       ? `At least ${PASSWORD_MIN} characters`
       : undefined;
 
+  const emailErrorContent = emailTaken ? (
+    <>
+      {EMAIL_TAKEN_TEXT}{" "}
+      <Link
+        to={{ pathname: RoutePath.signIn, search }}
+        className="font-medium text-accent-fg underline"
+      >
+        Sign in
+      </Link>
+    </>
+  ) : null;
+
   const onSubmit = handleSubmit(async (values) => {
     setFailed(false);
     try {
@@ -60,18 +72,6 @@ export function SignUpForm() {
       if (!shown) setFailed(true);
     }
   });
-
-  const emailErrorContent = emailTaken ? (
-    <>
-      {EMAIL_TAKEN_TEXT}{" "}
-      <Link
-        to={{ pathname: RoutePath.signIn, search }}
-        className="font-medium text-accent-fg underline"
-      >
-        Sign in
-      </Link>
-    </>
-  ) : null;
 
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>

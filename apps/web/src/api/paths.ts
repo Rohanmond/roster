@@ -1,5 +1,7 @@
 /** Each group's prefix, mounted once, as the API does with `app.use("/api/auth", …)`. */
 const AUTH = "/auth";
+const CONTACTS = "/contacts";
+const TAGS = "/tags";
 
 /**
  * Every API path the app calls, relative to `${VITE_API_URL}/api`.
@@ -11,5 +13,12 @@ export const ApiPath = {
     signIn: `${AUTH}/sign-in`,
     signUp: `${AUTH}/sign-up`,
     signOut: `${AUTH}/sign-out`,
+  },
+  contacts: {
+    list: CONTACTS,
+    companies: `${CONTACTS}/companies`,
+  },
+  tags: {
+    list: TAGS,
   },
 } as const;

@@ -1,0 +1,55 @@
+import { type ContactListPage, PAGE_SIZE } from "@roster/shared";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { formatTotal } from "./format";
+import { useCursorHistory, useListQuery } from "./hooks";
+
+/**
+ * The foot of the list: "50 per page · 1,000+ contacts", then Previous / Next.
+ * The API pages forward only (cursors).
+ */
+export function ListPager({ page }: { page: ContactListPage }) {
+  const { state, goToPage } = useListQuery();
+  const { previous, rememberNext } = useCursorHistory(state);
+  const { nextCursor } = page;
+
+  const summary = `${PAGE_SIZE} per page · ${formatTotal(page.total)}`;
+  // On a shared link to a later page there is no "before", only the start.
+  const previousLabel = previous.kind === "first" ? "First page" : "Previous";
+
+  function onPrevious() {
+    goToPage(previous.kind === "back" ? previous.cursor : null);
+  }
+  function onNext() {
+    if (!nextCursor) return;
+    rememberNext(nextCursor);
+    goToPage(nextCursor);
+  }
+
+  return (
+    <nav
+      aria-label="Pages"
+      className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-t border-border-subtle px-4 py-2 md:py-0"
+    >
+      <p className="hidden text-text-muted md:block">{summary}</p>
+      <div className="flex flex-1 gap-2 md:flex-none">
+        <Button
+          className="flex-1 md:flex-none"
+          disabled={previous.kind === "none"}
+          onClick={onPrevious}
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          {previousLabel}
+        </Button>
+        <Button
+          className="flex-1 md:flex-none"
+          disabled={!nextCursor}
+          onClick={onNext}
+        >
+          Next
+          <ArrowRight size={16} aria-hidden="true" />
+        </Button>
+      </div>
+    </nav>
+  );
+}

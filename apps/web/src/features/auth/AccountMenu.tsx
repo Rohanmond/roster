@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { ChevronsUpDown } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
+import { askBeforeLeaving } from "@/hooks/useUnsavedEdits";
 import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
 import { useSession, useSignOut } from "./hooks/useSession";
@@ -46,7 +47,8 @@ export function AccountMenu() {
     setOpen(false);
     // The session becomes null either way, and RequireAuth then sends the
     // user to sign-in.
-    signOut.mutate();
+    // With unsaved edits open, the form asks first.
+    askBeforeLeaving(() => signOut.mutate());
   }
 
   if (!user) return null;

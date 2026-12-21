@@ -4,12 +4,14 @@ import {
   Calendar,
   Clock,
   Mail,
+  Pencil,
   Phone,
   Tag as TagIcon,
   type LucideIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { TagPill } from "@/features/tags/TagPill";
 import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
@@ -20,7 +22,13 @@ import { formatDate, formatDateTime, fullName } from "./format";
  * moves to the name when a contact opens, so a keyboard or screen reader
  * user lands on what just appeared (design spec, accessibility checklist).
  */
-export function ContactDetails({ contact }: { contact: ContactDetail }) {
+export function ContactDetails({
+  contact,
+  onEdit,
+}: {
+  contact: ContactDetail;
+  onEdit: () => void;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   const name = fullName(contact);
   const hasTags = contact.tags.length > 0;
@@ -46,7 +54,7 @@ export function ContactDetails({ contact }: { contact: ContactDetail }) {
           tone={avatarTone(contact.id)}
           size="large"
         />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2
             ref={heading}
             tabIndex={-1}
@@ -58,6 +66,10 @@ export function ContactDetails({ contact }: { contact: ContactDetail }) {
             <p className="truncate text-text-muted">{contact.company}</p>
           )}
         </div>
+        <Button onClick={onEdit}>
+          <Pencil size={14} aria-hidden="true" />
+          Edit
+        </Button>
       </div>
 
       <dl className="flex flex-col gap-3 border-y border-border-subtle py-4">

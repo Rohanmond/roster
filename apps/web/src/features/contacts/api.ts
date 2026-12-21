@@ -2,6 +2,7 @@ import type {
   ActivityPage,
   ContactDetail,
   ContactListPage,
+  UpdateContactInput,
 } from "@roster/shared";
 import { api } from "@/api/client";
 import { ApiPath } from "@/api/paths";
@@ -13,6 +14,11 @@ export const contactsApi = {
     api.get<ContactListPage>(ApiPath.contacts.list, { params, signal }),
   get: (id: string, signal?: AbortSignal) =>
     api.get<ContactDetail>(ApiPath.contacts.detail(id), { signal }),
+  /** Saves changed fields only. `If-Match` carries the version that was edited. */
+  update: (id: string, version: number, input: UpdateContactInput) =>
+    api.patch<ContactDetail>(ApiPath.contacts.detail(id), input, {
+      headers: { "If-Match": `"${version}"` },
+    }),
   activity: (id: string, cursor: string | null, signal?: AbortSignal) =>
     api.get<ActivityPage>(ApiPath.contacts.activity(id), {
       params: cursor ? { cursor } : {},

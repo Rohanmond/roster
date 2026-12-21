@@ -140,18 +140,35 @@ const nullableText = (max: number) =>
     trimmed.max(max).nullable(),
   );
 
+/** A phone number holds 7 to 15 digits, in any layout: "+1 (415) 555-0142". */
+export const PHONE_MIN_DIGITS = 7;
+export const PHONE_MAX_DIGITS = 15;
+const PHONE_MESSAGE = `Enter ${PHONE_MIN_DIGITS} to ${PHONE_MAX_DIGITS} digits`;
+
+function hasPhoneDigits(value: string | null): boolean {
+  if (value === null) return true;
+  const digits = value.replace(/\D/g, "").length;
+  return digits >= PHONE_MIN_DIGITS && digits <= PHONE_MAX_DIGITS;
+}
+
+/** The five editable fields. The form needs all of them; a PATCH only some. */
+const contactFieldSchemas = {
+  firstName: trimmed.min(1, "Enter a first name").max(100),
+  lastName: nullableText(100),
+  email: nullableText(254).refine(
+    (value) => value === null || z.string().email().safeParse(value).success,
+    "Enter an email like name@company.com",
+  ),
+  phone: nullableText(40).refine(hasPhoneDigits, PHONE_MESSAGE),
+  company: nullableText(200),
+};
+
+/** What the edit form checks before it sends anything. */
+export const contactFormSchema = z.object(contactFieldSchemas).strict();
+
 /** Changed fields only. A field that is absent is left alone; null clears it. */
 export const updateContactSchema = z
-  .object({
-    firstName: trimmed.min(1, "Enter a first name").max(100),
-    lastName: nullableText(100),
-    email: nullableText(254).refine(
-      (value) => value === null || z.string().email().safeParse(value).success,
-      "Enter a valid email",
-    ),
-    phone: nullableText(40),
-    company: nullableText(200),
-  })
+  .object(contactFieldSchemas)
   .partial()
   .strict();
 

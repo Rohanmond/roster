@@ -1,6 +1,7 @@
 import { ArrowLeft, X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useEffectEvent, useRef } from "react";
 import { Link, type To, useNavigate } from "react-router";
+import { trapTab } from "@/lib/focusTrap";
 import { ContactPanelBody } from "./ContactPanelBody";
 import { useCloseContactLink } from "./hooks/useContact";
 
@@ -18,30 +19,6 @@ const frameClass: Record<PanelLayout, string> = {
   // where it was and focus can return to the card.
   page: "fixed inset-0 z-30 flex flex-col bg-surface-default",
 };
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/**
- * Moves Tab and Shift+Tab through the sheet's controls only, wrapping at the
- * ends, so focus never leaves the dialog. Focus that is somehow outside comes
- * back in on the next Tab.
- */
-function trapTab(event: globalThis.KeyboardEvent, root: HTMLElement) {
-  const items = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  const active = document.activeElement ?? document.body;
-  const after = (el: HTMLElement) =>
-    Boolean(
-      active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-  const before = items.filter((el) => el !== active && !after(el));
-  const next = event.shiftKey
-    ? (before.at(-1) ?? items.at(-1))
-    : (items.find(after) ?? items[0]);
-  if (!next) return;
-  event.preventDefault();
-  next.focus();
-}
 
 const iconButton =
   "inline-flex size-8 items-center justify-center rounded-md text-text-muted hover:bg-state-pressed hover:text-text-fg";
@@ -113,7 +90,7 @@ export function ContactPanel({
           {!isPage && closeLink}
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <ContactPanelBody id={id} closeTo={closeTo} />
+          <ContactPanelBody key={id} id={id} closeTo={closeTo} />
         </div>
       </section>
     </>

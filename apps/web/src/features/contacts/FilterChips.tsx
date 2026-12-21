@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
-import { filterCount } from "./listQuery";
+import { useMemo } from "react";
+import { useTags } from "@/features/tags/hooks/useTags";
+import { filterCount, QUICK_VIEWS } from "./listQuery";
 import { useListQuery } from "./hooks/useListQuery";
 
 interface ChipParts {
@@ -45,6 +47,14 @@ function Chip({ field, value, onRemove }: Omit<ChipParts, "key">) {
 /** The active filters as chips, each removable, then "Clear filters". */
 export function FilterChips() {
   const { state, setTags, setCompany, clearFilters } = useListQuery();
+  const { data: tags } = useTags();
+  const tagNames = useMemo(() => {
+    // Quick views give us the spelling even before the workspace tags load.
+    const names = new Map<string, string>();
+    for (const { tag } of QUICK_VIEWS) names.set(tag.toLowerCase(), tag);
+    for (const { name } of tags ?? []) names.set(name.toLowerCase(), name);
+    return names;
+  }, [tags]);
   const count = filterCount(state);
   if (count === 0) return null;
 
@@ -53,7 +63,9 @@ export function FilterChips() {
     chips.push({
       key: "tags",
       field: "Tag",
-      value: state.tags.join(" or "),
+      value: state.tags
+        .map((tag) => tagNames.get(tag.toLowerCase()) ?? tag)
+        .join(" or "),
       onRemove: () => setTags([]),
     });
   }

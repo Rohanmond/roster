@@ -173,6 +173,7 @@ Keep page components to layout. If a component needs both fetching and more than
 
 - Typing updates the URL without adding history entries. Paging and filter changes do add them, so Back works.
 - Active filters show as segmented chips, “Tag | is | VIP or Lead | ×”, which screen readers hear as one sentence: “Tag is VIP or Lead”. Each has a remove button. A plain text “Clear filters” follows the chips whenever any filter is set.
+- The tag chip, its screen reader text and its remove button use the saved tag spelling. For example, `?tag=vip&tag=LEAD` displays “VIP or Lead”. Keep the original spelling for an unknown tag so it can still be removed.
 - While new results load, the old rows stay, dimmed, with a thin accent line under the toolbar.
 
 **The Filter menu**

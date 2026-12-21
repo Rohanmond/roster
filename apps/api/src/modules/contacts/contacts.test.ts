@@ -342,3 +342,29 @@ describe("filters", () => {
     expect(res.body.fieldErrors.limit).toBeTruthy();
   });
 });
+
+describe("GET /api/contacts/companies", () => {
+  it("suggests company names that start with the prefix, once each, A–Z", async () => {
+    await insert(
+      { first: "A", company: "Aperture" },
+      { first: "B", company: "APERTURE" },
+      { first: "C", company: "Acme Inc." },
+      { first: "D", company: "Globex" },
+      { first: "E", company: "Apex", account: OTHER_ACCOUNT },
+    );
+    const res = await (await signedIn())
+      .get("/api/contacts/companies?prefix=a")
+      .expect(200);
+    expect(res.body).toHaveLength(2);
+    expect(res.body[0]).toBe("Acme Inc.");
+    expect(res.body[1]).toMatch(/^aperture$/i);
+  });
+
+  it("treats % and _ in the prefix as literal characters", async () => {
+    await insert({ first: "A", company: "Acme" });
+    const res = await (await signedIn())
+      .get("/api/contacts/companies?prefix=%25")
+      .expect(200);
+    expect(res.body).toEqual([]);
+  });
+});

@@ -17,3 +17,12 @@ export function toSearchPattern(raw: string): string {
   const escaped = term.replace(/[\\%_]/g, (char) => `\\${char}`);
   return `%${escaped}%`;
 }
+
+/** `ac` becomes `ac%`, with `\`, `%` and `_` escaped so they match themselves. */
+export function toPrefixPattern(raw: string): string {
+  const escaped = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\\%_]/g, (char) => `\\${char}`);
+  return `${escaped}%`;
+}

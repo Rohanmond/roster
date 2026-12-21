@@ -40,7 +40,7 @@ Everything in the brief ships. Accounts are the one extra that ships with it, be
 
 **If time allows, in this order**
 
-1. Created-date filter and company suggestions
+1. Created-date filter (company suggestions are done: the filter menu lists matching names as you type)
 2. 1M-row seed script with `EXPLAIN ANALYZE` results in the README
 3. Two-browser conflict test in Playwright
 4. Dark theme (colours are already in the design spec)
@@ -243,6 +243,7 @@ REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, reque
 | `POST /auth/sign-out` | Ends the session | 204, even when already signed out |
 | `GET /auth/me` | The signed-in user | 200 `{id, name, email}` · 401 |
 | `GET /contacts` | List: `q, tag, company, sort, dir, limit, cursor` | 200 `{items, nextCursor, total: {value, capped}}` · 400 |
+| `GET /contacts/companies` | `prefix`. Up to 8 company names that start with it, ignoring letter case, A–Z, once each | 200 `string[]` · 400 |
 | `GET /contacts/:id` | One contact with tags | 200 with `ETag: "<version>"` · 404 |
 | `PATCH /contacts/:id` | Changed fields only, with `If-Match: "<version>"` | 200 · 400 · 404 · 409 `EMAIL_TAKEN` · 412 `VERSION_CONFLICT` · 428 missing or malformed `If-Match` |
 | `GET /tags` | All tags | 200 |

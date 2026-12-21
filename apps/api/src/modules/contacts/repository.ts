@@ -304,3 +304,26 @@ export async function updateContactFields(
     },
   };
 }
+
+/**
+ * Up to `limit` distinct company names in the account that start with
+ * `prefix`, ignoring letter case, A–Z. "Acme" and "ACME" count as one name.
+ * `pattern` is a LIKE pattern already escaped by `toPrefixPattern`, so the
+ * (account_id, lower(company) text_pattern_ops) index serves it.
+ */
+export async function findCompanyNames(
+  db: Db,
+  input: { accountId: string; pattern: string; limit: number },
+): Promise<string[]> {
+  const rows = await db
+    .selectFrom("contacts")
+    .select((eb) => eb.fn.min("company").as("name"))
+    .where("account_id", "=", input.accountId)
+    .where("company", "is not", null)
+    .where(sql<boolean>`lower(company) LIKE ${input.pattern} ESCAPE '\\'`)
+    .groupBy(sql`lower(company)`)
+    .orderBy(sql`lower(company)`)
+    .limit(input.limit)
+    .execute();
+  return rows.flatMap((row) => (row.name ? [row.name] : []));
+}

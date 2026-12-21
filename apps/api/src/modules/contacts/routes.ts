@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   ErrorCode,
   addTagSchema,
+  companySuggestionsQuerySchema,
   listContactsQuerySchema,
   updateContactSchema,
 } from "@roster/shared";
@@ -12,6 +13,7 @@ import { parseId, validate } from "../../middleware/validate.js";
 import { addTagToContact, removeTagFromContact } from "../tags/service.js";
 import {
   getContact,
+  listCompanyNames,
   listContactActivity,
   listContacts,
   updateContact,
@@ -57,6 +59,12 @@ export function contactRoutes(db: Db): Router {
   router.get("/", async (req, res) => {
     const query = validate(listContactsQuerySchema, req.query);
     res.json(await listContacts(db, req.currentUser!.accountId, query));
+  });
+
+  // Before "/:id", so "companies" is never read as a contact id.
+  router.get("/companies", async (req, res) => {
+    const { prefix } = validate(companySuggestionsQuerySchema, req.query);
+    res.json(await listCompanyNames(db, req.currentUser!.accountId, prefix));
   });
 
   router.get("/:id", async (req, res) => {

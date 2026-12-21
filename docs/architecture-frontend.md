@@ -239,7 +239,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [x] Opening and closing a contact preserves the list query, scroll position and focus on the originating link. `panel.test.ts` covers the URL, keyboard navigation, mobile return and a 404 after a cached read.
 - [x] `panel.test.ts` holds the details response open and checks that activity starts once. Another case verifies that an activity error leaves the contact visible.
 - [x] `conflict.test.ts` holds the first list and activity requests open through a 412 and verifies the row and timeline after discard. `contactCache.test.ts` checks that opening another contact leaves an invalidated page stale.
-- [x] The theme pick lives only in `localStorage` (`roster-theme`), read through `useTheme`; `<html data-theme>` is derived from it, and no pick means follow the device. `main.tsx` applies a saved pick before the first render, without an inline script, so the CSP stays strict. *Check:* `ThemeSwitch.test.ts` and `lib/theme.test.ts`. (PR 16)
+- [x] The theme pick lives in memory in `lib/theme.ts`, read through `useTheme`; `localStorage` (`roster-theme`) only carries it to the next visit and to other tabs, through the `storage` event. `<html data-theme>` is derived from it, and no pick means follow the device. Blocked or full storage never breaks the app or the switch. `public/theme-init.js`, a blocking same-origin script in `<head>`, applies a saved pick before the first paint, so the CSP needs no inline script. *Check:* `ThemeSwitch.test.ts` and `lib/theme.test.ts`. (PR 16)
 - [x] `contacts.test.ts` checks the initial suggestion request and advances fake timers to verify a single lookup 250 ms after the last change.
 
 ### Accounts

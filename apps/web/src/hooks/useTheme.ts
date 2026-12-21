@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { readTheme, subscribeTheme } from "@/lib/theme";
+import { getTheme, subscribeTheme } from "@/lib/theme";
 
-/** The saved theme pick, re-rendering when it changes. */
+/** The current theme pick, re-rendering when it changes here or in another tab. */
 export function useTheme() {
-  return useSyncExternalStore(subscribeTheme, () => readTheme(localStorage));
+  return useSyncExternalStore(subscribeTheme, getTheme);
 }

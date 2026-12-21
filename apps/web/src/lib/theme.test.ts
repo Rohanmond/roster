@@ -1,23 +1,27 @@
-import { describe, expect, it } from "vitest";
-import { applyTheme, readTheme } from "./theme";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { applyTheme, parseTheme } from "./theme";
 
-const storage = (value: string | null) => ({ getItem: () => value });
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.resetModules();
+});
 
-describe("readTheme", () => {
-  it("returns the saved pick, and follows the device when nothing valid is saved", () => {
-    expect(readTheme(storage("dark"))).toBe("dark");
-    expect(readTheme(storage("light"))).toBe("light");
-    expect(readTheme(storage(null))).toBe("system");
-    expect(readTheme(storage("purple"))).toBe("system");
+describe("parseTheme", () => {
+  it("keeps a valid pick, and follows the device for anything else", () => {
+    expect(parseTheme("dark")).toBe("dark");
+    expect(parseTheme("light")).toBe("light");
+    expect(parseTheme(null)).toBe("system");
+    expect(parseTheme("purple")).toBe("system");
   });
+});
 
-  it("follows the device when storage throws", () => {
-    const blocked = {
-      getItem: () => {
-        throw new Error("blocked");
-      },
-    };
-    expect(readTheme(blocked)).toBe("system");
+describe("getTheme", () => {
+  it("follows the device when even reading localStorage throws", async () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    const { getTheme } = await import("./theme");
+    expect(getTheme()).toBe("system");
   });
 });
 

@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type { SortKey } from "./listQuery";
-import { useListQuery } from "./hooks";
+import { useListQuery } from "./hooks/useListQuery";
 import { headCell } from "./tableCells";
 
 /** A column that sorts. It reads and writes the sort in the URL itself. */

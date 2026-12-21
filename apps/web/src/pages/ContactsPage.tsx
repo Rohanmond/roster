@@ -6,8 +6,8 @@ import { FilterMenu } from "@/features/contacts/FilterMenu";
 import { OfflineBanner } from "@/features/contacts/OfflineBanner";
 import { quickViewLinks } from "@/features/contacts/listQuery";
 import { SearchBox } from "@/features/contacts/SearchBox";
-import { useListQuery } from "@/features/contacts/hooks";
-import { DESKTOP_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { useListQuery } from "@/features/contacts/hooks/useListQuery";
+import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 
 /**
  * Layout only. Each piece reads the URL itself. The header, toolbar and chips

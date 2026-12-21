@@ -3,7 +3,7 @@ import { ChevronsUpDown } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
-import { useSession, useSignOut } from "./hooks";
+import { useSession, useSignOut } from "./hooks/useSession";
 
 /** The account button at the sidebar's foot, with a one-item menu: Sign out. */
 export function AccountMenu() {

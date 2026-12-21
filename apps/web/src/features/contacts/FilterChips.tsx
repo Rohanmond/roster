@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { filterCount } from "./listQuery";
-import { useListQuery } from "./hooks";
+import { useListQuery } from "./hooks/useListQuery";
 
 interface ChipParts {
   key: string;

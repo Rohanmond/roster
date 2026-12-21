@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { inputClass } from "@/components/ui/TextField";
-import { useCompanyNames } from "./hooks";
+import { useCompanyNames } from "./hooks/useCompanyNames";
 import { sectionLabel } from "./panelClasses";
 
 /**

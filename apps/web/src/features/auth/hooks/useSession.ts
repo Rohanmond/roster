@@ -1,7 +1,7 @@
 import type { CurrentUser } from "@roster/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
-import { authApi } from "./api";
+import { authApi } from "../api";
 
 /**
  * Who is signed in. One cache entry, read by the route guards and every

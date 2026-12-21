@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router";
-import { useSession } from "@/features/auth/hooks";
+import { useSession } from "@/features/auth/hooks/useSession";
 import { RoutePath } from "@/routePaths";
 
 /**

@@ -1,6 +1,6 @@
 import { Check, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { useCopy } from "@/lib/useCopy";
+import { useCopy } from "@/hooks/useCopy";
 
 /**
  * The URL holds the whole view, so copying it shares exactly what is on

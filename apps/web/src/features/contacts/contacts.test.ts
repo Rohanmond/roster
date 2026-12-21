@@ -387,6 +387,48 @@ describe("paging and URL state (R5, R6)", () => {
       await screen.findByRole("row", { name: /Theo/ }),
     ).toBeInTheDocument();
   });
+
+  it("turns Previous, Next and the prefetch off while a new filter loads", async () => {
+    let release: () => void = () => {};
+    const vipLoaded = new Promise<void>((resolve) => (release = resolve));
+    listReturns(async (params) => {
+      if (params.get("tag") !== "VIP") return page([contact()], "c2");
+      await vipLoaded;
+      return page([contact({ firstName: "Vera" })], "v2");
+    });
+    renderApp("/contacts");
+    const user = userEvent.setup();
+    await screen.findByRole("row", { name: /Maya/ });
+
+    const nav = screen.getByRole("navigation", { name: "Quick views" });
+    await user.click(within(nav).getByRole("link", { name: "VIP" }));
+    const next = screen.getByRole("button", { name: "Next" });
+    await waitFor(() => expect(next).toBeDisabled());
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await user.hover(next);
+
+    release();
+    await screen.findByRole("row", { name: /Vera/ });
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(requests.at(-1)!.get("cursor")).toBe("v2"));
+    // The old page's cursor never went out with the new filter.
+    const stale = requests.filter(
+      (params) => params.get("tag") === "VIP" && params.get("cursor") === "c2",
+    );
+    expect(stale).toEqual([]);
+  });
+
+  it("starts the next page at the top of the results", async () => {
+    renderApp("/contacts");
+    const user = userEvent.setup();
+    const row = await screen.findByRole("row", { name: /Maya/ });
+    const scroller = row.closest(".overflow-auto")!;
+    scroller.scrollTop = 600;
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("row", { name: /Theo/ });
+    expect(scroller.scrollTop).toBe(0);
+  });
 });
 
 describe("failures (R16)", () => {

@@ -56,6 +56,9 @@ export interface CurrentUser {
 
 /* ---------- Contacts list ---------- */
 
+/** Rows per page when the request does not say. The pager shows it too. */
+export const PAGE_SIZE = 50;
+
 /** `?tag=VIP` arrives as a string and `?tag=VIP&tag=Lead` as an array. Both become an array. */
 const oneOrMany = z.preprocess(
   (value) => {
@@ -82,7 +85,7 @@ export const listContactsQuerySchema = z
     company: optionalText(200),
     sort: z.enum(["created", "name"]).default("created"),
     dir: z.enum(["asc", "desc"]).optional(),
-    limit: z.coerce.number().int().min(1).max(100).default(50),
+    limit: z.coerce.number().int().min(1).max(100).default(PAGE_SIZE),
     // A name-sort cursor carries the sort name: up to 201 characters of up to 3
     // bytes each, base64 encoded, so about 850. 2,048 leaves room.
     cursor: z.string().max(2048).optional(),
@@ -94,6 +97,14 @@ export const listContactsQuerySchema = z
   }));
 
 export type ListContactsQuery = z.infer<typeof listContactsQuerySchema>;
+
+/** How many company names `GET /contacts/companies` returns at most. */
+export const COMPANY_SUGGESTIONS = 50;
+
+/** `GET /contacts/companies?prefix=ac`: company names that start with what was typed. */
+export const companySuggestionsQuerySchema = z.object({
+  prefix: z.string().trim().max(200).default(""),
+});
 
 export interface TagRef {
   id: string;

@@ -1,6 +1,7 @@
 import type { Db } from "../../db/connection.js";
 import {
   ActivityType,
+  COMPANY_SUGGESTIONS,
   CONTACT_FIELDS,
   ErrorCode,
   type ActivityPage,
@@ -20,12 +21,13 @@ import { decodeCursor, encodeCursor, filterHash } from "./cursor.js";
 import {
   contactExists,
   countContacts,
+  findCompanyNames,
   findContactById,
   findContactPage,
   updateContactFields,
   type ListFilters,
 } from "./repository.js";
-import { toSearchPattern } from "./search.js";
+import { toPrefixPattern, toSearchPattern } from "./search.js";
 
 /** Above this the UI shows "1,000+". We count one more to know the cap was reached. */
 const COUNT_CAP = 1000;
@@ -217,4 +219,17 @@ export async function listContactActivity(
     items,
     nextCursor: rows.length > ACTIVITY_PAGE && last ? last.id : null,
   };
+}
+
+/** Company names for the filter menu's suggestions. */
+export function listCompanyNames(
+  db: Db,
+  accountId: string,
+  prefix: string,
+): Promise<string[]> {
+  return findCompanyNames(db, {
+    accountId,
+    pattern: toPrefixPattern(prefix),
+    limit: COMPANY_SUGGESTIONS,
+  });
 }

@@ -1,4 +1,5 @@
 import { Diamond } from "lucide-react";
+import { Suspense } from "react";
 import { Outlet } from "react-router";
 import { AccountMenu } from "@/features/auth/AccountMenu";
 import { QuickViews } from "@/features/contacts/QuickViews";
@@ -34,7 +35,10 @@ export function AppShell() {
       )}
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-default">
-        <Outlet />
+        {/* A page chunk loading here keeps the sidebar on screen. */}
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

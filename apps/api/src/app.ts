@@ -1,4 +1,5 @@
 import express, { type Express } from "express";
+import compression from "compression";
 import cookieParser from "cookie-parser";
 import type { Pool } from "pg";
 import { requestLogger } from "./middleware/request-logger.js";
@@ -23,6 +24,7 @@ export function buildApp(pool: Pool): Express {
   app.use(requestLogger); // 1. log, and give the request an id
   app.use(securityHeaders); // 2. headers, so even a 401 carries them
   app.use(cors); // 3. CORS, and answer OPTIONS here
+  app.use(compression()); //    gzip any response over 1 kB, such as a page of rows
   app.use(express.json()); // 4. parse body
   app.use(cookieParser()); //    and cookies
   app.use(originCheck); // 5. refuse a write from another origin

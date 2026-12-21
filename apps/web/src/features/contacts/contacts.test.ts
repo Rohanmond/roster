@@ -327,6 +327,23 @@ describe("paging and URL state (R5, R6)", () => {
     );
   });
 
+  it("loads the next page while the pointer is on Next", async () => {
+    listReturns((params) =>
+      params.get("cursor") === "c2"
+        ? page([contact({ firstName: "Theo" })])
+        : { ...page([contact()]), nextCursor: "c2" },
+    );
+    renderApp("/contacts");
+    await screen.findByRole("row", { name: /Maya/ });
+
+    await userEvent.setup().hover(screen.getByRole("button", { name: /Next/ }));
+    await waitFor(() =>
+      expect(requests.some((params) => params.get("cursor") === "c2")).toBe(
+        true,
+      ),
+    );
+  });
+
   it("goes to the next page and back with Previous", async () => {
     const app = renderApp("/contacts");
     const user = userEvent.setup();

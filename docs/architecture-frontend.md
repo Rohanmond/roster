@@ -107,6 +107,9 @@ A file lands in `features/` when it belongs to one part of the product, and in `
 - API paths, query keys and route paths come from `api/paths.ts`, `api/queryKeys.ts` and `routePaths.ts`. No path is written as a string anywhere else.
 - Forms use React Hook Form with `zodResolver` and the schemas from `packages/shared`.
 - Lists are keyed by ID, never by index.
+- Code splitting: every page and the signed-in shell load with `React.lazy` from `routes/lazyPages.ts`, so the sign-in screen never downloads the table and the list never downloads the auth forms (zod and React Hook Form). `Suspense` draws nothing while a chunk loads, like the session check, and a second `Suspense` inside `AppShell` keeps the sidebar on screen when another page loads. A large piece that opens on demand (the contact panel, conflict review) is lazy too. Check: `pnpm --filter @roster/web build` shows no chunk over 500 kB.
+- Prefetching: sign-in and sign-up start downloading the contacts chunk when the form is submitted (`preloadContactsPage`). The pager loads the next page when the pointer enters Next or Next gets focus, through the same `contactsQuery` options the list uses, so the click finds it cached. A list page stays fresh for 30 s.
+- Planned: a separate vendor chunk (React, the router, TanStack Query) through `build.rollupOptions.output.manualChunks`, so a deploy that changes only app code keeps the vendor file cached.
 - One file, one job:
   - A component file holds one component, or two when the second is a small piece only the first uses.
   - A util file holds one topic, not one function. Related small functions share a file (`listQuery.ts` holds every URL function, `format.ts` every display format), with one test file beside it (`listQuery.test.ts`). No folder of one-function files and no `index.ts` barrel for them.

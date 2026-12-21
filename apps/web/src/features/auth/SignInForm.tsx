@@ -7,6 +7,7 @@ import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { showServerFieldErrors } from "./serverErrors";
+import { preloadContactsPage } from "@/routes/lazyPages";
 import { useSignIn } from "./hooks";
 
 const FIELDS = ["email", "password"] as const;
@@ -33,6 +34,7 @@ export function SignInForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     setFailure(null);
+    preloadContactsPage();
     try {
       // On success the session is set, and GuestOnly sends the user on.
       await signIn.mutateAsync(values);

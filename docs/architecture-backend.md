@@ -72,7 +72,7 @@ apps/api/
 
 1. Log the request and give it an ID (`pino-http`). The path is logged without its query string, and cookies, `Set-Cookie` and bad-JSON bodies are redacted (`middleware/request-logger.ts`).
 2. Set the security headers and `Cache-Control: no-store`, so even a 401 carries them.
-3. Set the CORS headers, and answer an `OPTIONS` preflight with 204 right here. A preflight carries no cookie, so it must never reach the session check.
+3. Set the CORS headers, and answer an `OPTIONS` preflight with 204 right here. A preflight carries no cookie, so it must never reach the session check. Then gzip any response over 1 kB (`compression`): a page of 50 contacts shrinks about five times.
 4. Parse JSON and cookies. A body that is not valid JSON is 400 `VALIDATION_FAILED`, not 500.
 5. On a write, check `Origin`. A mismatch is 403, and a missing one is too.
 6. Check the session. No session is 401 `UNAUTHENTICATED`. Only sign-up, sign-in, sign-out and `GET /api/healthz` skip this.

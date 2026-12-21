@@ -2,7 +2,7 @@ import { type ContactListPage, PAGE_SIZE } from "@roster/shared";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatTotal } from "./format";
-import { useCursorHistory, useListQuery } from "./hooks";
+import { useCursorHistory, useListQuery, usePrefetchNextPage } from "./hooks";
 
 /**
  * The foot of the list: "50 per page · 1,000+ contacts", then Previous / Next.
@@ -12,6 +12,7 @@ export function ListPager({ page }: { page: ContactListPage }) {
   const { state, goToPage } = useListQuery();
   const { previous, rememberNext } = useCursorHistory(state);
   const { nextCursor } = page;
+  const prefetchNext = usePrefetchNextPage(state, nextCursor);
 
   const summary = `${PAGE_SIZE} per page · ${formatTotal(page.total)}`;
   // On a shared link to a later page there is no "before", only the start.
@@ -45,6 +46,8 @@ export function ListPager({ page }: { page: ContactListPage }) {
           className="flex-1 md:flex-none"
           disabled={!nextCursor}
           onClick={onNext}
+          onPointerEnter={prefetchNext}
+          onFocus={prefetchNext}
         >
           Next
           <ArrowRight size={16} aria-hidden="true" />

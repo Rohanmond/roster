@@ -13,6 +13,8 @@ export interface Selection {
   start: () => void;
   /** Unticks everything and hides the phone checkboxes. */
   clear: () => void;
+  /** Unticks just these, such as the contacts a bulk tag reached. */
+  drop: (ids: string[]) => void;
 }
 
 const empty = new Set<string>();
@@ -25,6 +27,7 @@ export const SelectionContext = createContext<Selection>({
   setPage: () => {},
   start: () => {},
   clear: () => {},
+  drop: () => {},
 });
 
 /**

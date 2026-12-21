@@ -23,9 +23,10 @@ const none: ReadonlySet<string> = new Set();
 
 /**
  * Holds the selection for the contacts page. The ticks are stored with the
- * list they were made on; when the search, filters or sort change, that list
- * no longer matches and the selection reads as empty, with no effect needed.
- * Moving between pages keeps the same list, so the ticks carry over.
+ * list they were made on. When the search, filters or sort change, the
+ * selection is reset during render (React's pattern for adjusting state to
+ * a new prop), so going back to the old list never brings old ticks back.
+ * The page is not part of the list key, so the ticks carry across pages.
  */
 export function SelectionProvider({ children }: { children: ReactNode }) {
   const { state } = useListQuery();
@@ -36,6 +37,7 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
     selecting: false,
   });
   const toast = useToast();
+  if (stored.list !== list) setStored({ list, ids: none, selecting: false });
   const current = stored.list === list ? stored : null;
   const ids = current?.ids ?? none;
   const value: Selection = {
@@ -46,6 +48,7 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
     setPage,
     start,
     clear,
+    drop,
   };
 
   function apply(change: SelectionChange) {
@@ -67,6 +70,15 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
 
   function clear() {
     setStored({ list, ids: none, selecting: false });
+  }
+
+  function drop(done: string[]) {
+    // From the latest state: a bulk request can answer after more clicks.
+    setStored((last) => {
+      const left = new Set(last.ids);
+      for (const id of done) left.delete(id);
+      return { ...last, ids: left, selecting: last.selecting && left.size > 0 };
+    });
   }
 
   return <SelectionContext value={value}>{children}</SelectionContext>;

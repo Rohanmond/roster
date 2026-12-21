@@ -19,11 +19,13 @@ export function ContactCard({
   selecting,
   selected,
   onToggle,
+  selectable,
 }: {
   contact: ContactListItem;
   selecting: boolean;
   selected: boolean;
   onToggle: (id: string) => void;
+  selectable: boolean;
 }) {
   const { search } = useLocation();
   const name = fullName(contact);
@@ -44,6 +46,7 @@ export function ContactCard({
             type="checkbox"
             aria-label={`Select ${name}`}
             checked={selected}
+            disabled={!selectable}
             onChange={onTick}
             className="size-4 accent-accent-default"
           />

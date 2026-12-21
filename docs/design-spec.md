@@ -215,7 +215,7 @@ Changing sort clears the cursor and returns to the first page.
 
 **Selection and bulk tagging**
 
-- While anything is selected, the toolbar becomes “12 contacts selected · Clear · Add tag”, as in the Figma frame. Nothing shifts and no row is covered. On phones the search stays, the line above the cards reads “3 selected · Cancel”, and “Add tag to 3 contacts” replaces the pager.
+- While anything is selected, the toolbar becomes “12 contacts selected · Clear · Add tag”, as in the Figma frame. Nothing shifts and no row is covered. On phones the search stays, the line above the cards reads “3 selected · Cancel”, and “Add tag to 3 contacts” sits above the pager, so the selection can still cross pages.
 - Add tag opens “Add a tag to 12 contacts”: search, one radio per tag, “Create “name”” for a new name, and “Contacts that already have VIP are skipped.” under the list. The panel's + opens the same dialog, titled “Add a tag to Maya Patel”, without the tags the contact has.
 - The header checkbox selects the visible page, and shows mixed when only some rows are ticked. Selection carries across pages and stops at 500, with the toast “You can select up to 500 contacts.”
 - Changing search, filters or sort clears the selection.

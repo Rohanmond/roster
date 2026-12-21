@@ -179,4 +179,75 @@ describe("tags in the panel (R12)", () => {
     ).toBeVisible();
     expect(addButton).toHaveFocus();
   });
+
+  it("holds every tag control while a change is on its way", async () => {
+    let answer: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.post(`${DETAIL}/tags`, async () => {
+        await gate;
+        current = { ...current, tags: [...current.tags, lead] };
+        return HttpResponse.json(current);
+      }),
+    );
+    const { user, panel } = await openMaya();
+    await user.click(within(panel).getByRole("button", { name: "Add tag" }));
+    await user.click(screen.getByRole("radio", { name: "Lead" }));
+    await user.click(screen.getByRole("button", { name: "Add Lead" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    // A remove now could be answered before the add, and the add's answer
+    // would bring VIP back. The controls wait instead.
+    expect(
+      within(panel).getByRole("button", { name: "Remove VIP" }),
+    ).toBeDisabled();
+    expect(
+      within(panel).getByRole("button", { name: "Add tag" }),
+    ).toBeDisabled();
+    answer();
+    await waitFor(() =>
+      expect(
+        within(panel).getByRole("button", { name: "Remove VIP" }),
+      ).toBeEnabled(),
+    );
+    expect(within(panel).getByText("Lead")).toBeVisible();
+  });
+
+  it("says when the tags can't load, and tries again", async () => {
+    let fail = true;
+    server.use(
+      http.get(`${API}${ApiPath.tags.list}`, () =>
+        fail
+          ? HttpResponse.json({ code: "INTERNAL" }, { status: 500 })
+          : HttpResponse.json(tags),
+      ),
+    );
+    const { user, panel } = await openMaya();
+    await user.click(within(panel).getByRole("button", { name: "Add tag" }));
+    const dialog = screen.getByRole("dialog");
+    expect(
+      await within(dialog).findByText("Couldn’t load tags."),
+    ).toBeVisible();
+    expect(within(dialog).queryByText("No tags match.")).toBeNull();
+
+    fail = false;
+    await user.click(within(dialog).getByRole("button", { name: "Try again" }));
+    expect(
+      await within(dialog).findByRole("radio", { name: "Lead" }),
+    ).toBeVisible();
+  });
+
+  it("explains the 40-character limit instead of offering Create", async () => {
+    const { user, panel } = await openMaya();
+    await user.click(within(panel).getByRole("button", { name: "Add tag" }));
+    const box = screen.getByLabelText("Find or create a tag");
+    await user.type(box, "x".repeat(41));
+    expect(
+      screen.getByText("Tag names can be up to 40 characters."),
+    ).toBeVisible();
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByRole("radio", { name: /Create/ })).toBeNull();
+  });
 });

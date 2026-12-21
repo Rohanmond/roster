@@ -38,12 +38,14 @@ export function ContactsResults() {
   const fade = `transition-opacity duration-150 motion-reduce:transition-none ${dim}`;
   // A table from 768 px up, cards below (design spec, "Desktop layout").
   const List = desktop ? ContactsTable : ContactCards;
-  // On phones the bulk button takes the pager's place while any is ticked.
+  // On phones the bulk button sits above the pager while any is ticked, so
+  // the selection can still grow across pages.
   const bulkFooter = !desktop && selection.count > 0;
-  const pager = bulkFooter ? (
-    <BulkTagBar layout="footer" />
-  ) : (
-    page && <ListPager page={page} pending={refreshing} />
+  const pager = page && (
+    <>
+      {bulkFooter && <BulkTagBar layout="footer" />}
+      <ListPager page={page} pending={refreshing} />
+    </>
   );
   // Any new page, search, filter or sort starts at the top of the results.
   const scrollKey = toSearchParams(state).toString();
@@ -92,7 +94,9 @@ export function ContactsResults() {
     <ResultsFrame refreshing={refreshing} scrollKey={scrollKey} footer={pager}>
       <div className={fade}>
         {!desktop && <MobileSummary page={page} state={state} />}
-        <List items={page.items} loading={false} />
+        {/* While the old rows wait for new ones they can't be ticked: a
+            tick would land on a contact that is about to leave the page. */}
+        <List items={page.items} loading={false} selectable={!refreshing} />
       </div>
     </ResultsFrame>
   );

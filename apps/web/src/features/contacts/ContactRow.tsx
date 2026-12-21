@@ -27,12 +27,14 @@ export function ContactRow({
   open,
   selected,
   onToggle,
+  selectable,
   compact,
 }: {
   contact: ContactListItem;
   open: boolean;
   selected: boolean;
   onToggle: (id: string) => void;
+  selectable: boolean;
   compact: boolean;
 }) {
   const { search } = useLocation();
@@ -54,6 +56,7 @@ export function ContactRow({
           type="checkbox"
           aria-label={`Select ${name}`}
           checked={selected}
+          disabled={!selectable}
           onChange={onTick}
           className="size-4 accent-accent-default"
         />

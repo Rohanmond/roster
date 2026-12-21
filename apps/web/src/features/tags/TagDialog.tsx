@@ -15,7 +15,9 @@ import { inputClass } from "@/components/ui/TextField";
 import { trapTab } from "@/lib/focusTrap";
 import type { TagChoice } from "./api";
 import { useTags } from "./hooks/useTags";
-import { tagOptions } from "./tagChoices";
+import { TAG_NAME_MAX, tagOptions } from "./tagChoices";
+
+const TOO_LONG_TEXT = `Tag names can be up to ${TAG_NAME_MAX} characters.`;
 import { TagPill } from "./TagPill";
 
 /** The picked option: an existing tag, or the typed name to create. */
@@ -86,6 +88,10 @@ export function TagDialog({
   const submitText = pending ? "Adding…" : `Add ${name || "tag"}`;
   const empty = matches.length === 0 && !createName;
   const listMessage = tagsQuery.isPending ? "Loading tags…" : "No tags match.";
+  const loadFailed = tagsQuery.isError && !tagsQuery.data;
+  // Create is not offered past the limit, so say why.
+  const tooLong = text.trim().length > TAG_NAME_MAX;
+  const hintId = `${titleId}-hint`;
 
   useEffect(() => {
     const before = document.activeElement;
@@ -97,6 +103,10 @@ export function TagDialog({
 
   function onType(event: ChangeEvent<HTMLInputElement>) {
     setText(event.target.value);
+  }
+
+  function retryTags() {
+    void tagsQuery.refetch();
   }
 
   function onPick(event: ChangeEvent<HTMLInputElement>) {
@@ -162,13 +172,36 @@ export function TagDialog({
                 onChange={onType}
                 placeholder="Find or create a tag"
                 autoComplete="off"
+                aria-invalid={tooLong || undefined}
+                aria-describedby={tooLong ? hintId : undefined}
                 className={`${inputClass} border-border-strong pl-9`}
               />
             </label>
+            {tooLong && (
+              <p id={hintId} className="text-small text-danger-fg">
+                {TOO_LONG_TEXT}
+              </p>
+            )}
 
-            {empty ? (
+            {loadFailed && (
+              <p
+                role="alert"
+                className="flex items-center gap-2 text-danger-fg"
+              >
+                Couldn’t load tags.
+                <button
+                  type="button"
+                  className="font-medium underline"
+                  onClick={retryTags}
+                >
+                  Try again
+                </button>
+              </p>
+            )}
+            {!loadFailed && empty && (
               <p className="text-text-muted">{listMessage}</p>
-            ) : (
+            )}
+            {!loadFailed && !empty && (
               <fieldset disabled={pending} className="flex flex-col gap-1.5">
                 <legend className="sr-only">Tags</legend>
                 {matches.map((tag) => (

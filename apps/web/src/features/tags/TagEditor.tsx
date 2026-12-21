@@ -21,13 +21,15 @@ export function TagEditor({ contact }: { contact: ContactDetail }) {
   const toast = useToast();
   const hasTags = contact.tags.length > 0;
   const ownIds = new Set(contact.tags.map((tag) => tag.id));
-  const removingId = remove.isPending ? remove.variables : undefined;
+  // One tag change at a time: the controls rest until the last one answers.
+  const busy = add.isPending || remove.isPending;
   const addControl = hasTags ? (
     <button
       type="button"
       aria-label="Add tag"
+      disabled={busy}
       onClick={openDialog}
-      className="inline-flex size-6 items-center justify-center rounded text-text-muted hover:bg-state-hover"
+      className="inline-flex size-6 items-center justify-center rounded text-text-muted hover:bg-state-hover disabled:opacity-50"
     >
       <Plus size={14} aria-hidden="true" />
     </button>
@@ -36,8 +38,9 @@ export function TagEditor({ contact }: { contact: ContactDetail }) {
       No tags yet.{" "}
       <button
         type="button"
+        disabled={busy}
         onClick={openDialog}
-        className="font-medium text-accent-fg hover:underline"
+        className="font-medium text-accent-fg hover:underline disabled:opacity-50"
       >
         Add tag
       </button>
@@ -75,7 +78,7 @@ export function TagEditor({ contact }: { contact: ContactDetail }) {
         <TagPill
           key={tag.id}
           name={tag.name}
-          removing={removingId === tag.id}
+          removing={busy}
           onRemove={removeFor(tag.id)}
         />
       ))}

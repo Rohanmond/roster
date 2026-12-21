@@ -1,10 +1,11 @@
 import type { ContactDetail, ContactListPage } from "@roster/shared";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { queryKeys } from "@/api/queryKeys";
 import { contact, page } from "@/test/fixtures";
 import {
   newestDetail,
+  refreshAfterBulkTag,
   rememberContact,
   setContactTags,
   updateListRows,
@@ -97,9 +98,61 @@ describe("setContactTags", () => {
     await queryClient.invalidateQueries({ queryKey: otherKey });
     const before = queryClient.getQueryState(otherKey)?.dataUpdateCount;
 
-    setContactTags(queryClient, roha.id, [{ id: "t4", name: "VIP" }]);
+    await setContactTags(queryClient, roha.id, [{ id: "t4", name: "VIP" }]);
 
     expect(rows(queryClient)?.[0]?.tags).toEqual([{ id: "t4", name: "VIP" }]);
     expect(queryClient.getQueryState(otherKey)?.dataUpdateCount).toBe(before);
   });
 });
+
+describe("after a tag change", () => {
+  it("restarts a list's first GET that was still pending, so its old answer can't win", async () => {
+    const queryClient = new QueryClient();
+    let calls = 0;
+    const observer = new QueryObserver(queryClient, {
+      queryKey: listKey,
+      queryFn: () => {
+        calls += 1;
+        // The first answer never comes, like a slow first load.
+        return calls === 1
+          ? new Promise(() => {})
+          : Promise.resolve(page([roha]));
+      },
+    });
+    const stop = observer.subscribe(() => {});
+    await Promise.resolve();
+    expect(calls).toBe(1);
+
+    await setContactTags(queryClient, roha.id, []);
+    await waitForData(queryClient);
+
+    expect(calls).toBe(2);
+    stop();
+  });
+
+  it("refreshes only the lists and the tagged contacts after a bulk tag", async () => {
+    const queryClient = cacheWith([roha]);
+    const tagged = queryKeys.contacts.detail(roha.id);
+    const untouched = queryKeys.contacts.detail(other.id);
+    const companies = queryKeys.contacts.companies("ac");
+    queryClient.setQueryData(tagged, roha);
+    queryClient.setQueryData(untouched, other);
+    queryClient.setQueryData(companies, ["Acme"]);
+
+    await refreshAfterBulkTag(queryClient, [roha.id]);
+
+    const stale = (key: readonly unknown[]) =>
+      queryClient.getQueryState(key)?.isInvalidated;
+    expect(stale(listKey)).toBe(true);
+    expect(stale(tagged)).toBe(true);
+    expect(stale(untouched)).toBe(false);
+    expect(stale(companies)).toBe(false);
+  });
+});
+
+/** Waits until the list query holds data. */
+async function waitForData(queryClient: QueryClient) {
+  for (let i = 0; i < 20 && !queryClient.getQueryData(listKey); i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}

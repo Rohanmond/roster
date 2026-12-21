@@ -44,27 +44,37 @@ export function BulkTagBar({ layout }: { layout: "toolbar" | "footer" }) {
     setOpen(false);
   }
 
-  function send(choice: TagChoice, tagName: string) {
-    bulk.mutate(
-      { choice, contactIds: [...selection.ids] },
-      {
-        onSuccess: (result) => {
-          setOpen(false);
-          selection.clear();
-          toast(bulkResultMessage(tagName, result));
+  function submit(choice: TagChoice, tagName: string) {
+    void send(choice, tagName, [...selection.ids]);
+  }
+
+  /**
+   * `contactIds` is fixed when Add is pressed, so Try again sends to the same
+   * contacts even if the ticks changed since. Success unticks only those.
+   * It awaits the promise rather than passing callbacks to `mutate`: Try
+   * again can run after this bar has unmounted (every tick was cleared, then
+   * others made), and `mutate` callbacks never fire for an unmounted bar.
+   */
+  async function send(
+    choice: TagChoice,
+    tagName: string,
+    contactIds: string[],
+  ) {
+    try {
+      const result = await bulk.mutateAsync({ choice, contactIds });
+      setOpen(false);
+      selection.drop(contactIds);
+      toast(bulkResultMessage(tagName, result));
+    } catch (error) {
+      setOpen(false);
+      toast(tagFailureMessage("add", error) + RETRY_NOTE, {
+        tone: "danger",
+        action: {
+          label: "Try again",
+          onAction: () => void send(choice, tagName, contactIds),
         },
-        onError: (error) => {
-          setOpen(false);
-          toast(tagFailureMessage("add", error) + RETRY_NOTE, {
-            tone: "danger",
-            action: {
-              label: "Try again",
-              onAction: () => send(choice, tagName),
-            },
-          });
-        },
-      },
-    );
+      });
+    }
   }
 
   const dialog = open && (
@@ -72,7 +82,7 @@ export function BulkTagBar({ layout }: { layout: "toolbar" | "footer" }) {
       title={title}
       note={skippedNote}
       pending={bulk.isPending}
-      onSubmit={send}
+      onSubmit={submit}
       onClose={closeDialog}
     />
   );

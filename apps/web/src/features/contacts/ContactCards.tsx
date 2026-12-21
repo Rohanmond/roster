@@ -26,9 +26,12 @@ function SkeletonCards() {
 export function ContactCards({
   items,
   loading,
+  selectable = true,
 }: {
   items: ContactListItem[];
   loading: boolean;
+  /** Off while old cards wait for a new page or sort. */
+  selectable?: boolean;
 }) {
   const selection = useSelection();
   return (
@@ -47,6 +50,7 @@ export function ContactCards({
             selecting={selection.selecting}
             selected={selection.ids.has(contact.id)}
             onToggle={selection.toggle}
+            selectable={selectable}
           />
         ))
       )}

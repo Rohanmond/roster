@@ -55,26 +55,67 @@ export function newestDetail(
  * The lists refetch too: the change can move the contact in or out of a
  * filter, a search, the sort order or the total, which a row swap can't fix.
  */
-export async function rememberContact(
+export function rememberContact(
   queryClient: QueryClient,
   contact: ContactDetail,
 ) {
+  return patchThenRefresh(queryClient, contact.id, () => {
+    queryClient.setQueryData<ContactDetail>(
+      queryKeys.contacts.detail(contact.id),
+      (cached) =>
+        cached && cached.version > contact.version ? cached : contact,
+    );
+    updateListRows(queryClient, contact);
+  });
+}
+
+/**
+ * The order every write after a change follows: cancel the pending list and
+ * activity GETs, write the cache, then refetch them. Invalidation alone can
+ * reuse a pending first GET, whose old answer would then win. Cancelling
+ * first matters because a cancel puts back the state from before the
+ * request, so it must finish before `write` runs.
+ */
+export async function patchThenRefresh(
+  queryClient: QueryClient,
+  contactId: string,
+  write: () => void,
+) {
   const lists = { queryKey: LIST_KEY };
-  const activity = { queryKey: queryKeys.contacts.activity(contact.id) };
-  // Invalidation can reuse a pending first GET. Cancel before patching rows
-  // because cancellation restores the state from before the request.
+  const activity = { queryKey: queryKeys.contacts.activity(contactId) };
   await Promise.all([
     queryClient.cancelQueries(lists),
     queryClient.cancelQueries(activity),
   ]);
-
-  queryClient.setQueryData<ContactDetail>(
-    queryKeys.contacts.detail(contact.id),
-    (cached) => (cached && cached.version > contact.version ? cached : contact),
-  );
-  updateListRows(queryClient, contact);
+  write();
   void queryClient.invalidateQueries(activity);
   void queryClient.invalidateQueries(lists);
+}
+
+/** A list page, or the panel entry or activity of one of `ids`. */
+function touchesAny(queryKey: readonly unknown[], ids: ReadonlySet<string>) {
+  const [root, kind, id] = queryKey;
+  if (root !== LIST_KEY[0]) return false;
+  if (kind === LIST_KEY[1]) return true;
+  return (kind === "detail" || kind === "activity") && ids.has(String(id));
+}
+
+/**
+ * After a bulk tag: the lists (a tag filter may now match), and the panel
+ * and activity of the tagged contacts only. Company suggestions and other
+ * contacts are left alone. Pending GETs are cancelled first, as above.
+ */
+export async function refreshAfterBulkTag(
+  queryClient: QueryClient,
+  contactIds: string[],
+) {
+  const ids = new Set(contactIds);
+  const filters = {
+    predicate: (query: { queryKey: readonly unknown[] }) =>
+      touchesAny(query.queryKey, ids),
+  };
+  await queryClient.cancelQueries(filters);
+  void queryClient.invalidateQueries(filters);
 }
 
 /**
@@ -84,6 +125,16 @@ export async function rememberContact(
  * and the lists refetch, since a tag filter may now include or drop the row.
  */
 export function setContactTags(
+  queryClient: QueryClient,
+  contactId: string,
+  tags: TagRef[],
+) {
+  return patchThenRefresh(queryClient, contactId, () =>
+    writeTags(queryClient, contactId, tags),
+  );
+}
+
+function writeTags(
   queryClient: QueryClient,
   contactId: string,
   tags: TagRef[],
@@ -106,8 +157,4 @@ export function setContactTags(
       };
     },
   );
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.contacts.activity(contactId),
-  });
-  void queryClient.invalidateQueries({ queryKey: LIST_KEY });
 }

@@ -166,7 +166,7 @@ describe("bulk tagging (R13)", () => {
     expect(sent[1]).toEqual(sent[0]);
   });
 
-  it("on a phone, Select shows checkboxes and the bulk button replaces the pager", async () => {
+  it("on a phone, Select shows checkboxes and the bulk button sits above the pager", async () => {
     window.innerWidth = 360;
     bulkAnswers();
     const user = await showList();
@@ -177,7 +177,8 @@ describe("bulk tagging (R13)", () => {
       screen.getByRole("checkbox", { name: "Select Sofia Test" }),
     );
     expect(screen.getByText("1 selected")).toBeVisible();
-    expect(screen.queryByRole("navigation", { name: "Pages" })).toBeNull();
+    // The pager stays, so the selection can grow across pages (R13).
+    expect(screen.getByRole("navigation", { name: "Pages" })).toBeVisible();
     // The search stays on phones (Figma M6).
     expect(screen.getByLabelText("Search contacts")).toBeVisible();
 
@@ -192,5 +193,76 @@ describe("bulk tagging (R13)", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByRole("navigation", { name: "Pages" })).toBeVisible();
+  });
+
+  it("can't tick old rows while a new sort loads", async () => {
+    let answer: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const user = await showList();
+    server.use(
+      http.get(`${API}${ApiPath.contacts.list}`, async () => {
+        await gate;
+        return HttpResponse.json(page([...first].reverse()));
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: /^Name/ }));
+
+    // The old rows stay, dimmed, but their boxes are off until the new rows come.
+    expect(
+      screen.getByRole("checkbox", { name: "Select Maya Test" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("checkbox", { name: "Select all on this page" }),
+    ).toBeDisabled();
+    answer();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", { name: "Select Maya Test" }),
+      ).toBeEnabled(),
+    );
+  });
+
+  it("never brings old ticks back after the list changes and changes back", async () => {
+    const user = await showList();
+    await user.click(
+      screen.getByRole("checkbox", { name: "Select Maya Test" }),
+    );
+    await user.click(screen.getByRole("button", { name: /^Name/ }));
+    await waitFor(() =>
+      expect(screen.queryByText("1 contact selected")).toBeNull(),
+    );
+    await user.click(screen.getByRole("button", { name: /^Created/ }));
+    await screen.findByRole("checkbox", { name: "Select Maya Test" });
+    expect(
+      screen.getByRole("checkbox", { name: "Select Maya Test" }),
+    ).not.toBeChecked();
+    expect(screen.queryByText(/selected/)).toBeNull();
+  });
+
+  it("Try again sends to the contacts first chosen, and keeps later ticks", async () => {
+    bulkAnswers(HttpResponse.error() as unknown as Response);
+    const user = await showList();
+    await user.click(
+      screen.getByRole("checkbox", { name: "Select Maya Test" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Add tag" }));
+    await user.click(screen.getByRole("radio", { name: "VIP" }));
+    await user.click(screen.getByRole("button", { name: "Add VIP" }));
+    await screen.findByRole("button", { name: "Try again" });
+
+    await user.click(
+      screen.getByRole("checkbox", { name: "Select Maya Test" }),
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Select Dan Test" }));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    await screen.findByText("Added VIP to 1 contact. 1 already had it.");
+    expect(sent[1]?.contactIds).toEqual([first[0]!.id]);
+    expect(
+      screen.getByRole("checkbox", { name: "Select Dan Test" }),
+    ).toBeChecked();
+    expect(screen.getByText("1 contact selected")).toBeVisible();
   });
 });

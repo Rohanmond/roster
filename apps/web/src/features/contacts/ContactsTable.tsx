@@ -21,7 +21,7 @@ function SkeletonRows({ compact }: { compact: boolean }) {
  * The header checkbox: ticks or unticks the visible page. It reads as mixed
  * when only some rows are ticked, which only a DOM property can show.
  */
-function PageCheckbox({ ids }: { ids: string[] }) {
+function PageCheckbox({ ids, disabled }: { ids: string[]; disabled: boolean }) {
   const box = useRef<HTMLInputElement>(null);
   const selection = useSelection();
   const ticked = pageTicked(selection.ids, ids);
@@ -40,7 +40,7 @@ function PageCheckbox({ ids }: { ids: string[] }) {
       type="checkbox"
       aria-label="Select all on this page"
       checked={ticked === "all"}
-      disabled={ids.length === 0}
+      disabled={disabled || ids.length === 0}
       onChange={onChange}
       className="size-4 accent-accent-default"
     />
@@ -48,17 +48,21 @@ function PageCheckbox({ ids }: { ids: string[] }) {
 }
 
 /**
- * Columns in the Figma order, after a checkbox column for bulk tagging. The header sticks to the top of the scrolling
- * area, so it stays visible while the rows scroll under it. From 1280 px,
+ * Columns in the Figma order, after a checkbox column for bulk tagging. The
+ * header sticks to the top of the scrolling area, so it stays visible while
+ * the rows scroll under it. From 1280 px,
  * with a contact open beside the list, Email and Phone are hidden so the
  * table fits (design spec, "Desktop layout").
  */
 export function ContactsTable({
   items,
   loading,
+  selectable = true,
 }: {
   items: ContactListItem[];
   loading: boolean;
+  /** Off while old rows wait for a new page or sort. */
+  selectable?: boolean;
 }) {
   const openId = useOpenContactId();
   const wide = useMediaQuery(WIDE_QUERY);
@@ -75,6 +79,7 @@ export function ContactsTable({
         open={contact.id === openId}
         selected={selection.ids.has(contact.id)}
         onToggle={selection.toggle}
+        selectable={selectable}
         compact={compact}
       />
     ))
@@ -89,7 +94,7 @@ export function ContactsTable({
       <thead className="sticky top-0 z-10 h-9 bg-surface-subtle text-small text-text-muted shadow-[inset_0_-1px_0_var(--border-subtle)]">
         <tr>
           <th scope="col" className={checkCell}>
-            <PageCheckbox ids={ids} />
+            <PageCheckbox ids={ids} disabled={!selectable} />
           </th>
           <SortHeader column="name" label="Name" />
           <th scope="col" className={headCell}>

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { showServerFieldErrors } from "./serverErrors";
 import { preloadContactsPage } from "@/routes/lazyPages";
-import { useSignIn } from "./hooks";
+import { useSignIn } from "./hooks/useSession";
 
 const FIELDS = ["email", "password"] as const;
 

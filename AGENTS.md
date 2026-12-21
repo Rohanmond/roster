@@ -67,7 +67,7 @@ packages/shared  Zod schemas, types and error codes used by both
 ```
 
 - **API:** routes validate and call services. Services hold rules and transactions. Repositories hold SQL.
-- **Web:** pages handle layout. Each feature has `api.ts` for calls, `hooks.ts` for TanStack Query and custom hooks, and its components. `components/ui/` holds base components that only take props. Two layout routes, `RequireAuth` and `GuestOnly`, decide access.
+- **Web:** pages handle layout. Each feature has `api.ts` for calls, a `hooks/` folder for TanStack Query and custom hooks (each hook file with its test beside it), and its components. Hooks any part can use live in `src/hooks/`. `components/ui/` holds base components that only take props. Two layout routes, `RequireAuth` and `GuestOnly`, decide access.
 - **State:** the URL owns list state, TanStack Query owns server data, including the signed-in user, React Hook Form owns the form, and one `useSelection` hook owns the bulk selection. Never store the same thing twice.
 
 ## Commands

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
-import { tagsApi } from "./api";
+import { tagsApi } from "../api";
 
 /** Every tag in the workspace, for the filter menu. Tags change rarely. */
 export function useTags() {

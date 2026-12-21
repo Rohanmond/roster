@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useSearchParams } from "react-router";
 import { safeReturnPath } from "@/features/auth/returnPath";
-import { useSession } from "@/features/auth/hooks";
+import { useSession } from "@/features/auth/hooks/useSession";
 
 /**
  * A layout route for sign-in and sign-up. A signed-in user goes back to the

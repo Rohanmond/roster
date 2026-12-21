@@ -160,7 +160,7 @@ Build the base set first, then compose features from it.
 | `AccountMenu` | Button, menu | `useSession` |
 | `SignInPage`, `SignUpPage` | Field, Input, Button, Banner | `useSession` |
 
-Keep page components to layout. If a component needs both fetching and more than one piece of local state, move the logic to a custom hook in the feature's `hooks.ts`.
+Keep page components to layout. If a component needs both fetching and more than one piece of local state, move the logic to a custom hook in the feature's `hooks/` folder.
 
 ## Behaviour
 

@@ -2,7 +2,9 @@ import { type ContactListPage, PAGE_SIZE } from "@roster/shared";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatTotal } from "./format";
-import { useCursorHistory, useListQuery, usePrefetchNextPage } from "./hooks";
+import { useCursorHistory } from "./hooks/useCursorHistory";
+import { useListQuery } from "./hooks/useListQuery";
+import { usePrefetchNextPage } from "./hooks/useContactsList";
 
 /**
  * The foot of the list: "50 per page · 1,000+ contacts", then Previous / Next.

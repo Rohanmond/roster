@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Outlet } from "react-router";
 import { AccountMenu } from "@/features/auth/AccountMenu";
 import { QuickViews } from "@/features/contacts/QuickViews";
-import { DESKTOP_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 
 /**
  * The app fills the window and never scrolls as a whole. From 768 px up the

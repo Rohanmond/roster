@@ -1,6 +1,6 @@
 import { Users } from "lucide-react";
 import { allContactsLink, tagViewLinks } from "./listQuery";
-import { useListQuery } from "./hooks";
+import { useListQuery } from "./hooks/useListQuery";
 import { TagDot } from "@/features/tags/TagDot";
 import { ViewLink } from "./ViewLink";
 

@@ -2,7 +2,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { filterCount, noResultsMessage } from "./listQuery";
-import { useListQuery } from "./hooks";
+import { useListQuery } from "./hooks/useListQuery";
 
 /** Small outlined buttons, as in the Figma no-results state. */
 const smallButton = "md:min-h-7 text-small";

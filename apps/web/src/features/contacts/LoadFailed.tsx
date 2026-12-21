@@ -1,7 +1,7 @@
 import { AlertCircle, Check, Copy, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { useCopy } from "@/lib/useCopy";
+import { useCopy } from "@/hooks/useCopy";
 
 /** The list could not load: say why, show the request ID, offer Try again. */
 export function LoadFailed({

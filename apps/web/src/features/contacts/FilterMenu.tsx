@@ -9,13 +9,13 @@ import {
 } from "react";
 import { Button } from "@/components/ui/Button";
 import { TagDot } from "@/features/tags/TagDot";
-import { useTags } from "@/features/tags/hooks";
-import { DESKTOP_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { useTags } from "@/features/tags/hooks/useTags";
+import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { CompanyField } from "./CompanyField";
 import { SortChoices } from "./SortChoices";
 import { sectionLabel } from "./panelClasses";
 import { filterCount } from "./listQuery";
-import { useListQuery } from "./hooks";
+import { useListQuery } from "./hooks/useListQuery";
 
 /** Applies as you choose: each tick is one navigation, undoable from its chip. */
 export function FilterMenu() {

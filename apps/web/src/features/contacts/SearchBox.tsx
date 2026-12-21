@@ -9,7 +9,7 @@ import {
 } from "react";
 import { inputClass } from "@/components/ui/TextField";
 import { SEARCH_MIN } from "./listQuery";
-import { useListQuery } from "./hooks";
+import { useListQuery } from "./hooks/useListQuery";
 
 export const SEARCH_DEBOUNCE_MS = 250;
 

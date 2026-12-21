@@ -10,7 +10,7 @@ import { TextField } from "@/components/ui/TextField";
 import { RoutePath } from "@/routePaths";
 import { showServerFieldErrors } from "./serverErrors";
 import { preloadContactsPage } from "@/routes/lazyPages";
-import { useSignUp } from "./hooks";
+import { useSignUp } from "./hooks/useSession";
 
 /** The design spec's wording for a taken email. */
 const EMAIL_TAKEN_TEXT = "An account with this email already exists.";

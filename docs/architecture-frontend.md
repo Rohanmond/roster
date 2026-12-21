@@ -15,7 +15,7 @@ pages/             one component per route. Layout only: places feature componen
    ▼
 features/*/        the product, one folder per part
    │                 api.ts         the calls for this feature, through api/client.ts
-   │                 hooks.ts       TanStack Query hooks and other custom hooks
+   │                 hooks/         TanStack Query hooks and other custom hooks, tests beside them
    │                 *.tsx          feature components that use those hooks
    ▼
 components/ui/     base components: Button, TextField, Banner. Props in, callbacks out
@@ -80,20 +80,23 @@ apps/web/src/
   pages/
     SignInPage.tsx  SignUpPage.tsx  ContactsPage.tsx
   features/
-    auth/      api.ts, hooks.ts (useSession, useSignIn, useSignUp, useSignOut),
+    auth/      api.ts, hooks/useSession.ts (useSession, useSignIn, useSignUp, useSignOut),
                returnPath.ts, SignInForm, SignUpForm, AccountMenu
-    contacts/  api.ts, hooks.ts, mergeContact.ts,
+    contacts/  api.ts, mergeContact.ts,
+               hooks/  useContactsList.ts (useContacts, contactsQuery, usePrefetchNextPage),
+                       useListQuery.ts, useCursorHistory.ts (+ test), useCompanyNames.ts
                listQuery.ts (pure URL functions), format.ts (fullName, formatDate, formatTotal),
                ContactsTable, ContactRow, SortHeader, SkeletonRow, ContactsResults,
                ResultsFrame, NoContacts, LoadFailed, SearchBox, FilterMenu,
                CompanyField, FilterChips, ListPager, QuickViews, ViewLink, SortChoices,
                OfflineBanner, ContactCards, ContactCard, MobileSummary (phones),
                ContactPanel, ContactForm, ConflictReview, BulkTagBar
-    tags/      api.ts, hooks.ts, TagPill, TagDot
+    tags/      api.ts, hooks/useTags.ts, TagPill, TagDot
   components/
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
     ui/        Button, TextField, Banner, Avatar, EmptyState (more as screens need them)
-  lib/         queryClient.ts, initials.ts, useMediaQuery.ts, useOnline.ts, useCopy.ts,
+  hooks/       hooks any part can use: useMediaQuery.ts, useOnline.ts, useCopy.ts
+  lib/         plain functions, no React: queryClient.ts, initials.ts,
                tones.ts (TONES, tagTone, avatarTone)
   test/        setup.ts, server.ts (MSW), renderApp.tsx
 ```
@@ -103,7 +106,7 @@ A file lands in `features/` when it belongs to one part of the product, and in `
 ## Rules
 
 - `api/client.ts` is the only file that imports axios. Its instance prefixes every path with `VITE_API_URL` and sets `withCredentials: true`, because the API is a different origin. Its interceptor turns every failure into a `RequestError` carrying the API's error code.
-- Each feature's `api.ts` holds its calls, and its `hooks.ts` wraps them in TanStack Query. No component writes a query key or a `queryFn` inline.
+- Each feature's `api.ts` holds its calls, and the hooks in its `hooks/` folder wrap them in TanStack Query. No component writes a query key or a `queryFn` inline.
 - API paths, query keys and route paths come from `api/paths.ts`, `api/queryKeys.ts` and `routePaths.ts`. No path is written as a string anywhere else.
 - Forms use React Hook Form with `zodResolver` and the schemas from `packages/shared`.
 - Lists are keyed by ID, never by index.
@@ -117,6 +120,7 @@ A file lands in `features/` when it belongs to one part of the product, and in `
   - A small helper used by one component lives in that component's file, above the component function. It is created once when the file loads, not on every render, and needs no file of its own. It moves to a util file only when a second file needs it or it grows enough to want its own tests.
   - A handler that reads props or state stays inside the component, as a named function (see the order below).
   - Class strings or constants shared by several files get their own file (`tableCells.ts`, `panelClasses.ts`).
+  - Hooks live in a `hooks/` folder, never beside components: a feature's hooks in `features/<feature>/hooks/`, hooks any part can use in `src/hooks/`. A hook file is named after its main hook (`useListQuery.ts`) and holds that hook plus the small hooks and query options that work with it (`useContactsList.ts` holds `useContacts`, `contactsQuery` and `usePrefetchNextPage`). Its unit test sits beside it (`useCursorHistory.test.ts`, with `renderHook`). Tests of whole screens stay in the feature folder. No `index.ts` barrel: import the file (`./hooks/useListQuery`).
 - Every component reads top to bottom in the same order:
   1. Hooks: `useState`, `useRef`, `useId`, queries, custom hooks, `useEffectEvent`. React requires them before any early return.
   2. Derived values and constants: text, classes, flags, conditional pieces.
@@ -139,7 +143,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 - [x] `api/client.ts` is the only file that imports axios. *Check:* `grep -rln "axios" apps/web/src` names that file only. (PR 8)
 - [x] Every request sets `withCredentials: true` and goes through `VITE_API_URL`. *Check:* read `api/client.ts`; no other file builds a URL. (PR 8)
-- [x] Query keys and fetchers live only in `hooks.ts` files. *Check:* `grep -rln "queryFn" apps/web/src` names `hooks.ts` files only. (PR 8)
+- [x] Query keys and fetchers live only in `hooks/` folders. *Check:* `grep -rln "queryFn" apps/web/src --include=*.ts | grep -v /hooks/` finds nothing outside tests. (PR 8)
 - [x] Base components never fetch. *Check:* `grep -rln "useQuery\|useMutation" apps/web/src/components` finds nothing. (PR 8)
 - [x] Pages hold no rules: no filtering, sorting or merging in a page. *Check:* read the files in `pages/`. (PR 9)
 - [ ] `mergeContact.ts` imports nothing from React. *Check:* `grep -n "from \"react\"" apps/web/src/features/contacts/mergeContact.ts` finds nothing. (PR 11)
@@ -147,7 +151,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 ### State
 
-- [x] No `useState` holds a search term, filter, sort or cursor. *Check:* read `features/contacts/hooks.ts`; it reads `useSearchParams()`. (PR 9)
+- [x] No `useState` holds a search term, filter, sort or cursor. *Check:* read `features/contacts/hooks/useListQuery.ts`; it reads `useSearchParams()`. (PR 9)
 - [x] Changing a filter clears the cursor, and Back restores the earlier page. *Check:* test 10. (PR 9)
 - [x] A slow response for an earlier search never replaces a newer one. *Check:* test 9. (PR 9)
 - [ ] The open edit form keeps its base contact and version through a background refetch. *Check:* a component test with a refetch mid-edit. (PR 10)

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 import { RequestError } from "@/api/client";
-import { DESKTOP_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { ContactCards } from "./ContactCards";
 import { ContactsTable } from "./ContactsTable";
 import { ListPager } from "./ListPager";
@@ -9,7 +9,8 @@ import { NoContacts } from "./NoContacts";
 import { ResultsFrame } from "./ResultsFrame";
 import { MobileSummary } from "./MobileSummary";
 import { toApiParams, toSearchParams } from "./listQuery";
-import { useContacts, useListQuery } from "./hooks";
+import { useContacts } from "./hooks/useContactsList";
+import { useListQuery } from "./hooks/useListQuery";
 
 /**
  * The list below the toolbar, in exactly one of four states, each an early

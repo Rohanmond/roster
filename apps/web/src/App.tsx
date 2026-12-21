@@ -29,6 +29,7 @@ export function App() {
           <Route element={<RequireAuth />}>
             <Route element={<AppShell />}>
               <Route path={RoutePath.contacts} element={<ContactsPage />} />
+              <Route path={RoutePath.contact} element={<ContactsPage />} />
             </Route>
           </Route>
           {/* Home and any unknown address go to the contacts (or on to sign-in). */}

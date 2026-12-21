@@ -29,7 +29,7 @@ Screens: [contacts](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=
 | Width | Quick views | List | Contact |
 | --- | --- | --- | --- |
 | 1280 px and up | 232 px sidebar | Table. It narrows and hides Email and Phone while a contact is open. | 440 px panel on the right |
-| 768–1279 px | Drawer behind a menu button | Table | Sheet over the list, up to 480 px wide |
+| 768–1279 px | 232 px sidebar | Table | Sheet over the list, up to 480 px wide |
 | Under 768 px | Drawer behind a menu button | Cards | Full page with a Back button |
 
 The sidebar holds only real destinations: All contacts and four quick views. The theme switch and the account menu sit at its foot. If dark theme is cut, remove the theme switch too.
@@ -152,7 +152,7 @@ Build the base set first, then compose features from it.
 | `ContactsTable`, `ContactCards` | Checkbox, Tag | `useContacts` (TanStack Query) |
 | `Pager` | Button | `useCursorHistory` |
 | `BulkTagBar` | Button, Combobox | `useSelection`, `useBulkTag` |
-| `ContactPanel` | Button, Tag, Banner | `useContact` |
+| `ContactPanel`, `ContactPanelBody` | Close or Back link, `ContactDetails`, `ActivityList`, `EmptyState` | `ContactPanel` calls `useContact` |
 | `ContactForm` | Field, Input | `useContactForm` (frozen base, validation, dirty guard) |
 | `ConflictReview` | Banner, Field, Input | `mergeContact`, a plain tested function |
 | `TagEditor` | Tag, Combobox | `useContactTags` |
@@ -271,12 +271,12 @@ An empty database shows “No contacts yet. Run the seed script to load sample c
 
 ## Accessibility checklist
 
-- [ ] The list is a real `<table>` with a caption. Sortable headers are buttons, and the sorted one has `aria-sort`.
-- [ ] The contact name is a link, so rows open from the keyboard. The whole row is not the only target.
+- [x] The list is a real `<table>` with a caption. Sortable headers are buttons, and the sorted one has `aria-sort`.
+- [x] The contact name is a link, so rows open from the keyboard. The whole row is not the only target.
 - [ ] Every input has a visible label, and its error is tied to it with `aria-describedby`.
 - [ ] Each row checkbox has a name, such as “Select Maya Patel”.
-- [ ] Opening the panel moves focus to the contact name. Closing it returns focus to the row.
-- [ ] Dialogs and sheets trap focus, close on Esc and return focus.
+- [x] Opening the panel moves focus to the contact name. Closing it returns focus to the row (or card) that opened it.
+- [ ] Dialogs and sheets trap focus, close on Esc and return focus. (The contact sheet does, from PR 12.)
 - [ ] Conflict choices are one radio group per field, labelled with the field name.
 - [ ] Result counts, saves and bulk results are announced politely.
 - [ ] Focus is always visible: a 2 px accent border on inputs, and a 2 px accent ring with a 2 px gap on everything else.

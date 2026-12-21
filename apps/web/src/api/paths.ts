@@ -17,6 +17,8 @@ export const ApiPath = {
   contacts: {
     list: CONTACTS,
     companies: `${CONTACTS}/companies`,
+    detail: (id: string) => `${CONTACTS}/${encodeURIComponent(id)}`,
+    activity: (id: string) => `${CONTACTS}/${encodeURIComponent(id)}/activity`,
   },
   tags: {
     list: TAGS,

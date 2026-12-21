@@ -47,7 +47,7 @@ Nothing is stored twice. If two owners could hold the same fact, the table decid
 
 | Owner | Holds | Example |
 | --- | --- | --- |
-| The URL, through `useSearchParams` | List state | `?q=john&tag=VIP&sort=name&dir=asc&cursor=…&contact=…` |
+| The URL, through `useParams` and `useSearchParams` | Open contact ID in the path, list state in the query | `/contacts/:id?q=john&tag=VIP&sort=name&dir=asc&cursor=…` |
 | TanStack Query | Everything the server knows, the signed-in user included | the contacts page, the tag list, `GET /api/auth/me` |
 | React Hook Form, inside the form component | A form while it is open | the draft, field errors, dirty fields |
 | `useState` in the component that needs it | UI-only state | a menu being open, the text being typed in search |
@@ -84,24 +84,41 @@ apps/web/src/
                returnPath.ts, SignInForm, SignUpForm, AccountMenu
     contacts/  api.ts, mergeContact.ts,
                hooks/  useContactsList.ts (useContacts, contactsQuery, usePrefetchNextPage),
+                       useContact.ts (useOpenContactId, useContact, useActivity,
+                                       useCloseContactLink, useReturnFocusOnClose),
                        useListQuery.ts, useCursorHistory.ts (+ test), useCompanyNames.ts
                listQuery.ts (pure URL functions), format.ts (fullName, formatDate, formatTotal),
                ContactsTable, ContactRow, SortHeader, SkeletonRow, ContactsResults,
                ResultsFrame, NoContacts, LoadFailed, SearchBox, FilterMenu,
                CompanyField, FilterChips, ListPager, QuickViews, ViewLink, SortChoices,
                OfflineBanner, ContactCards, ContactCard, MobileSummary (phones),
-               ContactPanel, ContactForm, ConflictReview, BulkTagBar
+               ContactPanel (frame: side, sheet or page), ContactPanelBody (states),
+               ContactDetails, ActivityList, activity.ts (describeActivity),
+               ContactForm, ConflictReview, BulkTagBar
     tags/      api.ts, hooks/useTags.ts, TagPill, TagDot
   components/
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
     ui/        Button, TextField, Banner, Avatar, EmptyState (more as screens need them)
-  hooks/       hooks any part can use: useMediaQuery.ts, useOnline.ts, useCopy.ts
+  hooks/       hooks any part can use: useMediaQuery.ts (DESKTOP_QUERY, WIDE_QUERY),
+               useOnline.ts, useCopy.ts
   lib/         plain functions, no React: queryClient.ts, initials.ts,
                tones.ts (TONES, tagTone, avatarTone)
   test/        setup.ts, server.ts (MSW), renderApp.tsx
 ```
 
 A file lands in `features/` when it belongs to one part of the product, and in `components/` when any part could use it. `listQuery.ts`, `format.ts`, `lib/tones.ts` and `mergeContact.ts` are plain functions with no React in them, so they can be unit tested on their own.
+
+## Contact panel
+
+Both `/contacts` and `/contacts/:id` render `ContactsPage`. Opening a name or card keeps the query string. The panel’s Close and Back links return to the same filtered page, even for a direct link.
+
+- At 1280 px and above, the 440 px panel sits beside the table. The table hides Email and Phone while it is open.
+- From 768 to 1279 px, a modal sheet traps Tab and Shift+Tab. Escape and the backdrop close it.
+- Below 768 px, the contact fills the screen. The list stays mounted and inert under both overlays so it keeps its scroll position.
+
+The name heading receives focus when details load. On close, `useReturnFocusOnClose` looks up the original link by `data-contact-link` and focuses it if it is still present.
+
+`ContactPanel` calls `useContact(id)`. A 404 takes precedence over cached data. Once details are available, `ActivityList` calls `useActivity(contact.id)`. The timeline uses `useInfiniteQuery` for 20 entries at a time, newest first. **Show more** follows the activity cursor independently of list pagination.
 
 ## Rules
 
@@ -110,7 +127,7 @@ A file lands in `features/` when it belongs to one part of the product, and in `
 - API paths, query keys and route paths come from `api/paths.ts`, `api/queryKeys.ts` and `routePaths.ts`. No path is written as a string anywhere else.
 - Forms use React Hook Form with `zodResolver` and the schemas from `packages/shared`.
 - Lists are keyed by ID, never by index.
-- Code splitting: every page and the signed-in shell load with `React.lazy` from `routes/lazyPages.ts`, so the sign-in screen never downloads the table and the list never downloads the auth forms (zod and React Hook Form). `Suspense` draws nothing while a chunk loads, like the session check, and a second `Suspense` inside `AppShell` keeps the sidebar on screen when another page loads. A large piece that opens on demand (the contact panel, conflict review) is lazy too. Check: `pnpm --filter @roster/web build` shows no chunk over 500 kB.
+- Code splitting: every page and the signed-in shell load with `React.lazy` from `routes/lazyPages.ts`, so the sign-in screen never downloads the table and the list never downloads the auth forms (zod and React Hook Form). `Suspense` draws nothing while a chunk loads, like the session check, and a second `Suspense` inside `AppShell` keeps the sidebar on screen when another page loads. The contact panel ships inside the contacts chunk, because it is small and only opens from that page. A large piece that opens on demand (conflict review) is lazy. Check: `pnpm --filter @roster/web build` shows no chunk over 500 kB.
 - Prefetching: sign-in and sign-up start downloading the contacts chunk when the form is submitted (`preloadContactsPage`). The pager loads the next page when the pointer enters Next or Next gets focus, through `queryClient.query(contactsQuery(...))` (`prefetchQuery` is deprecated), with the same options the list uses, so the click finds it cached. A list page stays fresh for 30 s.
 - Paging while results load: the old page stays on screen, dimmed, while a new search, filter, sort or page loads (`isPlaceholderData`). Its cursor belongs to the old filters, so Previous, Next and the prefetch are off until the new page arrives; otherwise Next would send the old cursor with the new filters and get a 400. The results area scrolls back to the top whenever the list's URL changes, so Next never lands at the bottom of the new page.
 - Failures: the query client retries once, and only when trying again can help (a dropped connection or a 5xx, `retryTransient` in `lib/queryClient.ts`). A 4xx, such as a validation error, an expired session or a missing contact, fails at once. `RouteErrorBoundary` wraps the routes, so a chunk that cannot download shows "Couldn’t load this page" with a Reload button instead of a blank screen. Cursor history tolerates blocked `sessionStorage`: Next still works, and Previous offers "First page".
@@ -159,6 +176,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [ ] The open edit form keeps its base contact and version through a background refetch. *Check:* a component test with a refetch mid-edit. (PR 10)
 - [ ] The bulk selection is a set of IDs in `useSelection`, and nothing else. *Check:* read it; it holds IDs only. (PR 12)
 - [x] The signed-in user comes from TanStack Query, not a context or a prop chain. *Check:* `grep -rn "useSession" apps/web/src` shows every reader calling it. (PR 8)
+- [x] Opening and closing a contact preserves the list query, scroll position and focus on the originating link. `panel.test.ts` covers the URL, keyboard navigation, mobile return and a 404 after a cached read.
 
 ### Accounts
 

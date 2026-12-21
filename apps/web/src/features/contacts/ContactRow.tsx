@@ -1,25 +1,59 @@
 import type { ContactListItem } from "@roster/shared";
+import { Link, useLocation } from "react-router";
 import { Avatar } from "@/components/ui/Avatar";
 import { TagPill } from "@/features/tags/TagPill";
 import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
+import { contactPath } from "@/routePaths";
 import { formatDate, fullName } from "./format";
 import { cell } from "./tableCells";
 
-/** One contact as a table row, in the Figma column order. */
-export function ContactRow({ contact }: { contact: ContactListItem }) {
+/**
+ * One contact as a table row, in the Figma column order. The name is a link
+ * to the contact, keeping the list's query, so rows open from the keyboard.
+ * The open contact's row stays highlighted. `compact` hides Email and Phone
+ * while the panel takes the right side.
+ */
+export function ContactRow({
+  contact,
+  open,
+  compact,
+}: {
+  contact: ContactListItem;
+  open: boolean;
+  compact: boolean;
+}) {
+  const { search } = useLocation();
   const name = fullName(contact);
+  const rowClass = open
+    ? "bg-state-selected shadow-[inset_2px_0_0_var(--accent-default)]"
+    : "hover:bg-state-hover";
+  const nameClass = open ? "text-accent-fg" : "";
+
   return (
-    <tr className="h-10 border-b border-border-subtle hover:bg-state-hover">
+    <tr
+      aria-current={open || undefined}
+      className={`h-10 border-b border-border-subtle ${rowClass}`}
+    >
       <td className={cell}>
         <span className="flex items-center gap-2 font-medium">
           <Avatar initials={initials(name)} tone={avatarTone(contact.id)} />
-          {name}
+          <Link
+            to={{ pathname: contactPath(contact.id), search }}
+            data-contact-link={contact.id}
+            className={`hover:underline ${nameClass}`}
+          >
+            {name}
+          </Link>
         </span>
       </td>
       <td className={cell}>{contact.company ?? ""}</td>
-      <td className={`${cell} text-text-muted`}>{contact.email ?? ""}</td>
-      <td className={`${cell} text-text-muted`}>{contact.phone ?? ""}</td>
+      {!compact && (
+        <td className={`${cell} text-text-muted`}>{contact.email ?? ""}</td>
+      )}
+      {!compact && (
+        <td className={`${cell} text-text-muted`}>{contact.phone ?? ""}</td>
+      )}
       <td className="px-4">
         <span className="flex flex-wrap gap-1">
           {contact.tags.map((tag) => (

@@ -205,8 +205,8 @@ describe("filters (R3)", () => {
     expect(screen.getByRole("heading", { name: "VIP" })).toBeInTheDocument();
   });
 
-  it("treats ?tag=vip as the VIP tag: quick view and filter checkbox", async () => {
-    renderApp("/contacts?tag=vip");
+  it("shows VIP for ?tag=vip in the chip, quick view and filter menu", async () => {
+    const app = renderApp("/contacts?tag=vip");
     const nav = await screen.findByRole("navigation", { name: "Quick views" });
     expect(within(nav).getByRole("link", { name: "VIP" })).toHaveAttribute(
       "aria-current",
@@ -216,6 +216,36 @@ describe("filters (R3)", () => {
       .setup()
       .click(await screen.findByRole("button", { name: /^Filter/ }));
     expect(await screen.findByRole("checkbox", { name: "VIP" })).toBeChecked();
+    const chips = screen.getByRole("list", { name: "Active filters" });
+    expect(within(chips).getByText("VIP")).toBeVisible();
+    expect(within(chips).getByText("Tag is VIP")).toBeInTheDocument();
+    expect(app.location()).toBe("/contacts?tag=vip");
+  });
+
+  it("uses saved tag names in URL order and keeps unknown names removable", async () => {
+    let tagRequests = 0;
+    server.use(
+      http.get(`${API}${ApiPath.tags.list}`, () => {
+        tagRequests++;
+        return HttpResponse.json([
+          { id: "t1", name: "iOS Partner" },
+          { id: "t2", name: "Lead" },
+        ]);
+      }),
+    );
+    const url = "/contacts?tag=LEAD&tag=ios+partner&tag=OldTag&company=Acme";
+    const app = renderApp(url);
+    const chips = await screen.findByRole("list", { name: "Active filters" });
+    const label = "Lead or iOS Partner or OldTag";
+    expect(await within(chips).findByText(label)).toBeVisible();
+    expect(tagRequests).toBe(1);
+    expect(app.location()).toBe(url);
+
+    const remove = within(chips).getByRole("button", {
+      name: `Remove filter: Tag is ${label}`,
+    });
+    await userEvent.setup().click(remove);
+    await waitFor(() => expect(app.location()).toBe("/contacts?company=Acme"));
   });
 
   it("highlights none with two tags, and the chip names both", async () => {

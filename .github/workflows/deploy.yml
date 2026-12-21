@@ -1,0 +1,67 @@
+# After CI passes on main: update the Lightsail server over SSH, rebuild the API if its
+# code changed, and check the live site answers through Vercel.
+name: Deploy API
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: # a "Run workflow" button in the Actions tab; always rebuilds
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false # never stop a deploy halfway
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Only a CI run that passed on a push to main deploys. A PR's CI run never does.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host server\n  HostName %s\n  User ubuntu\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n' \
+            "$SSH_HOST" > ~/.ssh/config
+
+      - name: Update the server
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+        # $SHA and $FORCE are filled in here; \$OLD runs on the server.
+        run: |
+          ssh server "set -e
+            cd /opt/roster
+            OLD=\$(git rev-parse HEAD)
+            git fetch --quiet origin main
+            git reset --hard --quiet $SHA
+            echo \"Server now at \$(git log --oneline -1)\"
+            if [ $FORCE != true ] && git diff --quiet \$OLD HEAD -- apps/api packages/shared Dockerfile .dockerignore deploy pnpm-lock.yaml; then
+              echo 'No API changes since the last deploy: nothing to rebuild.'
+            else
+              cd deploy
+              docker compose up -d --build
+              docker image prune -f
+            fi"
+
+      - name: Check the live site
+        run: |
+          for i in $(seq 1 36); do
+            if curl -fsS https://roster-contact.vercel.app/api/healthz; then
+              echo " Roster is live"; exit 0
+            fi
+            sleep 5
+          done
+          echo "The API didn't answer. On the server: cd /opt/roster/deploy && docker compose ps && docker compose logs --tail 50 api"
+          exit 1

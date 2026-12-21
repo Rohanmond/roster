@@ -1,24 +1,39 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useLocation, useParams } from "react-router";
 import { queryKeys } from "@/api/queryKeys";
 import { RoutePath } from "@/routePaths";
 import { contactsApi } from "../api";
+import { newestDetail, updateListRows } from "../contactCache";
 
 /** The id in `/contacts/:id`, or undefined on the plain list. */
 export function useOpenContactId(): string | undefined {
   return useParams().id;
 }
 
-/** One contact, for the panel. */
+/**
+ * One contact, for the panel. A fresher copy than the list row (someone else
+ * saved since the list loaded) is copied into the row too, so the panel and
+ * the table never disagree about the same contact. A fetch that finishes
+ * after a save or a 412 never replaces their newer copy.
+ */
 export function useContact(id: string) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: queryKeys.contacts.detail(id),
-    queryFn: ({ signal }) => contactsApi.get(id, signal),
+    queryFn: async ({ signal }) => {
+      const fetched = await contactsApi.get(id, signal);
+      updateListRows(queryClient, fetched);
+      return newestDetail(queryClient, fetched);
+    },
   });
 }
 
-/** A contact's activity, newest first, 20 at a time, with "Show more". */
+/** A contact's activity, newest first, 5 at a time, with "Show more". */
 export function useActivity(id: string) {
   return useInfiniteQuery({
     queryKey: queryKeys.contacts.activity(id),

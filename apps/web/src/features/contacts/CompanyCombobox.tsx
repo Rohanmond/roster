@@ -86,6 +86,11 @@ export function CompanyCombobox({
     }
   }
 
+  /** A click shows the suggestions for what is already in the box. */
+  function openList() {
+    setOpen(true);
+  }
+
   function onLeave() {
     close();
     onBlur();
@@ -112,7 +117,9 @@ export function CompanyCombobox({
         value={value}
         onChange={onType}
         onKeyDown={onKeyDown}
+        onClick={openList}
         onBlur={onLeave}
+        aria-required="true"
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={expanded}

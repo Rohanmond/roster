@@ -31,7 +31,7 @@ import { toPrefixPattern, toSearchPattern } from "./search.js";
 
 /** Above this the UI shows "1,000+". We count one more to know the cap was reached. */
 const COUNT_CAP = 1000;
-const ACTIVITY_PAGE = 20;
+const ACTIVITY_PAGE = 5;
 
 export async function listContacts(
   db: Db,

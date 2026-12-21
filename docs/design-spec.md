@@ -62,6 +62,7 @@ Screens: [review changes](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?no
 - “Discard my edits” is the only action that drops the draft, and it asks first.
 - Use the person’s name, never “theirs” or “server version”.
 - Focus moves to the banner when it appears, and the banner is announced to screen readers.
+- The title “Review changes” is the first heading in the panel body, because the panel header keeps one fixed title. A second conflict reviews again from the newest contact, with no answers carried over.
 
 ## Mobile layout
 
@@ -223,7 +224,7 @@ Changing sort clears the cursor and returns to the first page.
 
 - Edit turns the fields into inputs in place, with Save and Cancel at the bottom of the panel.
 - A field is checked when the user leaves it, then on every keystroke once it has an error. A failed save moves focus to the first invalid field.
-- Company suggests existing company names as you type and hides the list when nothing matches. Whatever is in the box is saved, picked or typed.
+- Company is required. A click in the box shows the suggestions for what it holds (all names when empty), typing narrows them, and the list hides when nothing matches. Whatever is in the box is saved, picked or typed.
 - Tags and activity are hidden while editing. Tags are changed from the contact view and save immediately.
 - Closing, opening another contact, signing out, navigating or reloading with unsaved edits asks first. The dialog starts on **Keep editing**, and Esc keeps editing.
 
@@ -231,7 +232,6 @@ Changing sort clears the cursor and returns to the first page.
 
 - The sidebar foot shows the signed-in person’s avatar, name and email. Its menu holds one item, Sign out.
 - If the session ends during an edit, the form stays open with a banner. Its button opens sign-in in a new tab, and the user then saves as normal. The banner goes away by itself once the session is back.
-- Until the conflict review exists (PR 14), a stale save shows a notice that someone else saved first, and keeps the edits.
 
 ## States and copy
 
@@ -250,7 +250,7 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 | No results | Message in the table area | No contacts match “acme” with 2 filters. Try a different spelling, or clear filters. Buttons: Clear search, **Clear filters** |
 | List failed | Message in the table area, request ID below | Couldn’t load contacts. **Try again** |
 | Contact not found | Message in the panel | This contact doesn’t exist. **Back to contacts** |
-| Required field | Under the field | Enter a first name |
+| Required field | Under the field | Enter a first name · Enter a company |
 | Invalid email | Under the field | Enter an email like name@company.com |
 | Invalid phone | Under the field | Enter 7 to 15 digits |
 | Duplicate email | Under the email field | Another contact already uses this email |
@@ -280,8 +280,8 @@ An empty database shows “No contacts yet. Run the seed script to load sample c
 - [ ] Every input has a visible label, and its error is tied to it with `aria-describedby`.
 - [ ] Each row checkbox has a name, such as “Select Maya Patel”.
 - [x] Opening the panel moves focus to the contact name. Closing it returns focus to the row (or card) that opened it.
-- [ ] Dialogs and sheets trap focus, close on Esc and return focus. (The contact sheet does, from PR 12, and the discard dialog from PR 13. The conflict review is still to come.)
-- [ ] Conflict choices are one radio group per field, labelled with the field name.
+- [ ] Dialogs and sheets trap focus, close on Esc and return focus. (The contact sheet does, from PR 12, and the discard dialog from PR 13. The conflict review's only dialog is the same discard dialog.)
+- [x] Conflict choices are one radio group per field, labelled with the field name.
 - [ ] Result counts, saves and bulk results are announced politely.
 - [ ] Focus is always visible: a 2 px accent border on inputs, and a 2 px accent ring with a 2 px gap on everything else.
 - [ ] Colour is never the only signal. Tags have names and errors have text.

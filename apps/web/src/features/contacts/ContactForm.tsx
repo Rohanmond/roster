@@ -4,19 +4,20 @@ import {
   type ContactDetail,
   contactFormSchema,
   ErrorCode,
+  type VersionConflict,
 } from "@roster/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
+  type FieldErrors,
   type Resolver,
   useController,
   useForm,
   useWatch,
 } from "react-hook-form";
-import { useBlocker, useLocation } from "react-router";
+import { useBlocker } from "react-router";
 import { RequestError } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
-import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { useSession } from "@/features/auth/hooks/useSession";
@@ -24,7 +25,6 @@ import { showServerFieldErrors } from "@/features/auth/serverErrors";
 import { useOnline } from "@/hooks/useOnline";
 import { useToast } from "@/hooks/useToast";
 import { useReportUnsavedEdits } from "@/hooks/useUnsavedEdits";
-import { RoutePath } from "@/routePaths";
 import {
   changedFields,
   changedLabels,
@@ -33,24 +33,15 @@ import {
 } from "./contactFormValues";
 import { CompanyCombobox } from "./CompanyCombobox";
 import { DiscardDialog } from "./DiscardDialog";
+import { ConflictReview } from "./ConflictReview";
 import { fullName } from "./format";
 import { useUpdateContact } from "./hooks/useUpdateContact";
+import type { ConflictState } from "./mergeContact";
+import { type Failure, SaveFailureBanner } from "./SaveFailureBanner";
+import { SignedOutBanner } from "./SignedOutBanner";
 
 /** The design spec's wording for a taken email. */
 const EMAIL_TAKEN_TEXT = "Another contact already uses this email";
-const SIGNED_OUT_TEXT =
-  "You’ve been signed out. Your edits are still here. Sign in again, then save.";
-
-type Failure = "network" | "server" | "conflict";
-
-const failureText: Record<Failure, string> = {
-  network: "Couldn’t save changes. Network error. Your edits are still here.",
-  server:
-    "Couldn’t save changes. Something went wrong on our side. Your edits are still here.",
-  // Until the conflict review (PR 14) this says so and keeps the draft.
-  conflict: "Someone else saved this contact first. Your edits are still here.",
-};
-
 /**
  * Edits one contact in place (R8, R9, R10, R18). Only fields that changed are
  * sent. The form never closes on a failure, so a draft is never lost, and any
@@ -65,14 +56,25 @@ export function ContactForm({
   /** Leaves edit mode: after a save, or when the person drops their edits. */
   onClose: () => void;
 }) {
-  const { register, handleSubmit, setError, setFocus, control, formState } =
-    useForm<ContactFormValues>({
-      // The schema reads text and returns null for a blank field; the form
-      // holds text throughout, so the types differ only on that.
-      resolver: zodResolver(contactFormSchema) as Resolver<ContactFormValues>,
-      defaultValues: toFormValues(contact),
-      mode: "onTouched",
-    });
+  const {
+    register,
+    handleSubmit,
+    setError,
+    setFocus,
+    getValues,
+    control,
+    formState,
+  } = useForm<ContactFormValues>({
+    // The schema reads text and returns null for a blank field; the form
+    // holds text throughout, so the types differ only on that.
+    resolver: zodResolver(contactFormSchema) as Resolver<ContactFormValues>,
+    defaultValues: toFormValues(contact),
+    mode: "onTouched",
+    // Company registers first (useController runs before the JSX), so the
+    // built-in focus would skip ahead of First name. focusFirstError keeps
+    // the form's order.
+    shouldFocusError: false,
+  });
   const { errors } = formState;
   const values = useWatch({ control });
   const company = useController({ name: "company", control });
@@ -81,9 +83,9 @@ export function ContactForm({
   const session = useSession();
   const online = useOnline();
   const toast = useToast();
-  const { pathname, search } = useLocation();
   const [failure, setFailure] = useState<Failure | null>(null);
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const [conflict, setConflict] = useState<ConflictState | null>(null);
 
   const changes = changedFields(contact, {
     ...toFormValues(contact),
@@ -95,7 +97,6 @@ export function ContactForm({
   const blocker = useBlocker(hasEdits);
   const asking = blocker.state === "blocked" || leaving !== null;
   const name = fullName(contact);
-  const signInHref = `${RoutePath.signIn}?${new URLSearchParams({ redirect: pathname + search })}`;
 
   useReportUnsavedEdits(hasEdits, askToLeave);
 
@@ -149,7 +150,12 @@ export function ContactForm({
         void queryClient.invalidateQueries({ queryKey: queryKeys.session });
         return;
       case ErrorCode.VERSION_CONFLICT:
-        setFailure("conflict");
+        // Nothing was saved. The review keeps the draft and sorts the fields.
+        setConflict({
+          base: contact,
+          mine: { ...toFormValues(contact), ...getValues() },
+          theirs: error.body as unknown as VersionConflict,
+        });
         return;
       case ErrorCode.VALIDATION_FAILED:
         if (
@@ -167,6 +173,12 @@ export function ContactForm({
     setFailure(error.status === 0 ? "network" : "server");
   }
 
+  /** A failed check moves focus to the first invalid field, top to bottom. */
+  function focusFirstError(invalid: FieldErrors<ContactFormValues>) {
+    const first = CONTACT_FIELDS.find((field) => invalid[field]);
+    if (first) setFocus(first);
+  }
+
   const save = handleSubmit(async () => {
     setFailure(null);
     try {
@@ -176,7 +188,36 @@ export function ContactForm({
     } catch (error) {
       showFailure(error);
     }
-  });
+  }, focusFirstError);
+
+  const dialog = asking && (
+    <DiscardDialog
+      changed={changedLabels(changes)}
+      name={name}
+      onKeep={keepEditing}
+      onDiscard={discard}
+    />
+  );
+
+  function onMergedSave(message: string) {
+    toast(message);
+    onClose();
+  }
+
+  if (conflict) {
+    return (
+      <>
+        <ConflictReview
+          key={conflict.theirs.current.version}
+          state={conflict}
+          onConflict={setConflict}
+          onSaved={onMergedSave}
+          onDiscard={cancel}
+        />
+        {dialog}
+      </>
+    );
+  }
 
   return (
     <form
@@ -186,59 +227,46 @@ export function ContactForm({
       className="flex min-h-full flex-col"
     >
       <div className="flex flex-col gap-4 p-5">
-        {signedOut && (
-          <Banner tone="warning">
-            <p>{SIGNED_OUT_TEXT}</p>
-            <a
-              href={signInHref}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium underline"
-            >
-              Sign in
-            </a>
-          </Banner>
-        )}
+        {signedOut && <SignedOutBanner />}
         {failure && (
-          <Banner>
-            <p>{failureText[failure]}</p>
-            <button
-              type="button"
-              className="font-medium underline"
-              onClick={save}
-            >
-              Try again
-            </button>
-          </Banner>
+          <SaveFailureBanner
+            failure={failure}
+            onRetry={save}
+            retryDisabled={saving}
+          />
         )}
-        <TextField
-          {...register("firstName")}
-          label="First name"
-          autoComplete="given-name"
-          aria-required="true"
-          error={errors.firstName?.message}
-        />
-        <TextField
-          {...register("lastName")}
-          label="Last name"
-          autoComplete="family-name"
-          error={errors.lastName?.message}
-        />
-        <TextField
-          {...register("email")}
-          label="Email"
-          type="email"
-          autoComplete="email"
-          error={errors.email?.message}
-        />
-        <TextField
-          {...register("phone")}
-          label="Phone"
-          type="tel"
-          autoComplete="tel"
-          error={errors.phone?.message}
-        />
-        <CompanyCombobox {...company.field} error={errors.company?.message} />
+        {/* Fields are frozen while a save is in flight, so what is sent is
+            what is on screen. `contents` keeps the column's gaps. */}
+        <fieldset disabled={saving} className="contents">
+          <TextField
+            {...register("firstName")}
+            label="First name"
+            autoComplete="given-name"
+            aria-required="true"
+            error={errors.firstName?.message}
+          />
+          <TextField
+            {...register("lastName")}
+            label="Last name"
+            autoComplete="family-name"
+            error={errors.lastName?.message}
+          />
+          <TextField
+            {...register("email")}
+            label="Email"
+            type="email"
+            autoComplete="email"
+            error={errors.email?.message}
+          />
+          <TextField
+            {...register("phone")}
+            label="Phone"
+            type="tel"
+            autoComplete="tel"
+            error={errors.phone?.message}
+          />
+          <CompanyCombobox {...company.field} error={errors.company?.message} />
+        </fieldset>
       </div>
       <div className="sticky bottom-0 mt-auto flex items-center justify-end gap-2 border-t border-border-subtle bg-surface-default px-5 py-3">
         {!online && (
@@ -257,14 +285,7 @@ export function ContactForm({
           {saving ? "Saving…" : "Save"}
         </Button>
       </div>
-      {asking && (
-        <DiscardDialog
-          changed={changedLabels(changes)}
-          name={name}
-          onKeep={keepEditing}
-          onDiscard={discard}
-        />
-      )}
+      {dialog}
     </form>
   );
 }

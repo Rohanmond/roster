@@ -75,8 +75,8 @@ Use these IDs in commits, tests and the README.
 | R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
 | R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
 | R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |
-| R7 | View contact | Open `/contacts/:id` beside the list, in a sheet or on a full page according to screen width. Show fields, tags, timestamps and paged activity. Keep the list query when opening and closing. |
-| R8 | Edit contact | Edit, then Save. First name is required and everything else is optional. A phone, when given, holds 7 to 15 digits. Errors sit next to their field. Save is disabled while nothing has changed or a save is running. |
+| R7 | View contact | Open `/contacts/:id` beside the list, in a sheet or on a full page according to screen width. Show fields, tags, timestamps and paged activity, 5 entries per page. Keep the list query when opening and closing. |
+| R8 | Edit contact | Edit, then Save. First name and company are required, and everything else is optional. Contacts saved before this rule can still hold no company; it is asked for on their next edit. A phone, when given, holds 7 to 15 digits. Errors sit next to their field. Save is disabled while nothing has changed or a save is running. |
 | R9 | Unique email | An email already in use, in any letter case, is rejected on the email field. Several contacts may have no email. |
 | R10 | Unsaved changes | Closing, switching contact, navigating or reloading with edits asks first. |
 | R11 | Conflicts | A stale save changes nothing. One-sided changes merge automatically, fields both people changed need a choice, and the draft is never lost. |

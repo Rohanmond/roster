@@ -155,6 +155,10 @@ describe("editing a contact (R8)", () => {
     await user.tab();
     expect(await screen.findByText("Enter 7 to 15 digits")).toBeInTheDocument();
 
+    await typeInto(user, "Company", "   ");
+    await user.tab();
+    expect(await screen.findByText("Enter a company")).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(sent).toHaveLength(0);
     // A failed save moves focus to the first invalid field.
@@ -212,6 +216,23 @@ describe("the company field", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.body).toEqual({ company: "Aperture" });
+  });
+
+  it("shows the suggestions on a click, before anything is typed", async () => {
+    const { user } = await startEditing();
+    const box = screen.getByRole("combobox", { name: "Company" });
+    await user.clear(box);
+    await user.tab();
+    expect(box).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(box);
+    const list = await screen.findByRole("listbox", {
+      name: "Company suggestions",
+    });
+    await waitFor(() =>
+      expect(within(list).getAllByRole("option")).toHaveLength(3),
+    );
+    expect(box).toHaveAttribute("aria-expanded", "true");
   });
 
   it("picks a suggestion with the mouse", async () => {
@@ -295,28 +316,27 @@ describe("a failed save keeps the draft", () => {
     expect(await screen.findByText("Maya Patel saved")).toBeInTheDocument();
   });
 
-  it("says another person saved first on a version conflict, and keeps the edits", async () => {
+  it("freezes the fields while a save runs", async () => {
+    let answer: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
     server.use(
-      http.patch(DETAIL, () =>
-        HttpResponse.json(
-          {
-            code: "VERSION_CONFLICT",
-            message: "Someone else saved this contact first.",
-            current: { ...maya, version: 3 },
-            changes: [],
-          },
-          { status: 412 },
-        ),
-      ),
+      http.patch(DETAIL, async () => {
+        await gate;
+        return HttpResponse.json({ ...maya, company: "Globex", version: 2 });
+      }),
     );
     const { user } = await startEditing();
     await typeInto(user, "Company", "Globex");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Someone else saved this contact first. Your edits are still here.",
-    );
-    expect(screen.getByLabelText("Company")).toHaveValue("Globex");
+    await screen.findByRole("button", { name: "Saving…" });
+    for (const label of ["First name", "Email", "Company"]) {
+      expect(screen.getByLabelText(label)).toBeDisabled();
+    }
+    answer();
+    expect(await screen.findByText("Maya Patel saved")).toBeInTheDocument();
   });
 
   it("keeps the form open when the session ends, and offers sign-in in a new tab (R18)", async () => {

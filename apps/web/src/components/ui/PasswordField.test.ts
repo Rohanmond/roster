@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createElement } from "react";
+import { createElement, type FormEvent } from "react";
 import { describe, expect, it } from "vitest";
 import { PasswordField } from "./PasswordField";
 
@@ -20,5 +20,32 @@ describe("PasswordField", () => {
     await user.click(screen.getByRole("button", { name: "Hide password" }));
 
     expect(field).toHaveAttribute("type", "password");
+  });
+
+  it("hides the password again whenever its form is submitted", async () => {
+    const user = userEvent.setup();
+    function stay(event: FormEvent) {
+      event.preventDefault();
+    }
+    render(
+      createElement(
+        "form",
+        { onSubmit: stay },
+        createElement(PasswordField, { label: "Password" }),
+        createElement("button", { type: "submit" }, "Sign in"),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(screen.getByLabelText("Password")).toHaveAttribute(
+      "type",
+      "password",
+    );
+    expect(
+      screen.getByRole("button", { name: "Show password" }),
+    ).toBeInTheDocument();
   });
 });

@@ -4,7 +4,22 @@ A CRM contact workspace: React 19, Express, PostgreSQL. **Work in progress.**
 
 This README will be replaced with the full submission README (run instructions, stack, decisions, data model, concurrency approach, known issues, scale considerations, AI usage).
 
-Until then:
+## Demo accounts
+
+`pnpm --filter @roster/api db:seed` creates two users. They share one contact list, so two people can edit the same contact at once.
+
+| Name | Email | Password |
+| --- | --- | --- |
+| Rohan Mondal | `rohan@roster.app` | `roster-demo-1` |
+| Dana Whitfield | `dana@roster.app` | `roster-demo-2` |
+
+To see a conflict, sign in as each user in a separate browser profile (or one normal and one private window), since the session is a cookie per browser. Open the same contact in both, edit the same field differently, and save one after the other: the second save shows the conflict review.
+
+These are local demo passwords only. Never reuse them anywhere real.
+
+## Docs
+
+Until the full README lands:
 
 - `docs/plan.md`: pull requests, progress and the next step
 - `docs/prd.md`: scope, requirements, data model, API, conflict rules, tests

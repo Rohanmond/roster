@@ -71,7 +71,7 @@ Screens: [review changes](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?no
 Screens: [all mobile frames](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-108), M1 to M6.
 
 - The menu button opens the quick views drawer, with the account menu at its foot. The account menu opens upward on every width, so Sign out stays on screen. The filter button opens a bottom sheet that also holds sort.
-- “Select”, a secondary button with a checklist icon beside the count, turns on checkboxes; while selecting it becomes “Cancel” with an ×. While contacts are selected, the Add tag button sticks to the bottom of the screen and replaces the pager.
+- “Select”, a secondary button with a checklist icon beside the count, turns on checkboxes; while selecting it becomes “Cancel” with an ×. While contacts are selected, “Add tag to N contacts” sticks to the bottom of the screen above the pager, so the selection can still cross pages.
 - Inputs use 16 px text so iOS does not zoom in. Inputs, buttons and icon buttons have a touch area of at least 44 px, even where the drawing is smaller.
 - In edit mode, Save and Cancel stick to the bottom.
 

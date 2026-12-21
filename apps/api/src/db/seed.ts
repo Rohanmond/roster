@@ -96,6 +96,11 @@ const COMPANIES = [
   "Aperture",
 ];
 
+/** "Chloé" becomes "Chloe": the shared email rule accepts only ASCII before the @. */
+function asciiName(name: string): string {
+  return name.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
+
 const pick = <T>(list: readonly T[], i: number): T =>
   list[i % list.length] as T;
 
@@ -149,7 +154,8 @@ export async function seed(
         const email =
           i % 17 === 0
             ? null
-            : `${first}.${last}${i}`.toLowerCase() + "@example.com";
+            : `${asciiName(first)}.${asciiName(last)}${i}`.toLowerCase() +
+              "@example.com";
         const phone =
           i % 23 === 0
             ? null

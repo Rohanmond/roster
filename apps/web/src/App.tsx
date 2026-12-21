@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
+import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { GuestOnly } from "@/routes/GuestOnly";
 import {
   AppShell,
@@ -13,27 +14,30 @@ import { RoutePath } from "@/routePaths";
 /**
  * The route table. Access is decided by the two layout routes. While a
  * chunk loads nothing is drawn, the same as while the session check runs,
- * so a fast load never flashes a spinner.
+ * so a fast load never flashes a spinner. If a chunk fails to download, the
+ * boundary shows a reload button instead of a blank screen.
  */
 export function App() {
   return (
-    <Suspense fallback={null}>
-      <Routes>
-        <Route element={<GuestOnly />}>
-          <Route path={RoutePath.signIn} element={<SignInPage />} />
-          <Route path={RoutePath.signUp} element={<SignUpPage />} />
-        </Route>
-        <Route element={<RequireAuth />}>
-          <Route element={<AppShell />}>
-            <Route path={RoutePath.contacts} element={<ContactsPage />} />
+    <RouteErrorBoundary>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route element={<GuestOnly />}>
+            <Route path={RoutePath.signIn} element={<SignInPage />} />
+            <Route path={RoutePath.signUp} element={<SignUpPage />} />
           </Route>
-        </Route>
-        {/* Home and any unknown address go to the contacts (or on to sign-in). */}
-        <Route
-          path="*"
-          element={<Navigate to={RoutePath.contacts} replace />}
-        />
-      </Routes>
-    </Suspense>
+          <Route element={<RequireAuth />}>
+            <Route element={<AppShell />}>
+              <Route path={RoutePath.contacts} element={<ContactsPage />} />
+            </Route>
+          </Route>
+          {/* Home and any unknown address go to the contacts (or on to sign-in). */}
+          <Route
+            path="*"
+            element={<Navigate to={RoutePath.contacts} replace />}
+          />
+        </Routes>
+      </Suspense>
+    </RouteErrorBoundary>
   );
 }

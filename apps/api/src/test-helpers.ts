@@ -1,9 +1,12 @@
 import path from "node:path";
 import request from "supertest";
-import { Pool } from "pg";
+import type { Pool } from "pg";
 import { buildApp } from "./app.js";
 import { migrate } from "./db/migrate.js";
 import { ACCOUNT_ID, DEMO_USERS, seed } from "./db/seed.js";
+import { resetSchema, testPool } from "./test-database.js";
+
+export { testPool };
 
 /** Shared by the API tests. Not a test file itself. */
 
@@ -11,17 +14,9 @@ export const APP_ORIGIN = "http://localhost:5173";
 export const OTHER_ACCOUNT = "00000000-0000-0000-0000-000000000002";
 const MIGRATIONS = path.join(import.meta.dirname, "..", "migrations");
 
-export function testPool(): Pool {
-  return new Pool({
-    connectionString:
-      process.env["TEST_DATABASE_URL"] ??
-      "postgres://roster:roster@localhost:5433/roster_test",
-  });
-}
-
 /** A fresh schema with the two users and four tags, and no contacts. */
 export async function resetDatabase(pool: Pool): Promise<void> {
-  await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+  await resetSchema(pool);
   await migrate(pool, MIGRATIONS);
   await seed(pool, 0);
 }

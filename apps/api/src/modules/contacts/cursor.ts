@@ -15,6 +15,11 @@ const payloadSchema = z.object({
   f: z.string(),
 });
 
+function isCanonicalTimestamp(value: string): boolean {
+  const time = Date.parse(value);
+  return !Number.isNaN(time) && new Date(time).toISOString() === value;
+}
+
 /** A short fingerprint of the filters, sort and direction a cursor was made for. */
 export function filterHash(filters: unknown): string {
   return createHash("sha256")
@@ -57,8 +62,11 @@ export function decodeCursor(
   const result = payloadSchema.safeParse(parsed);
   if (!result.success || result.data.f !== hash) throw invalid();
   // A created cursor goes into a timestamptz comparison. Check it here, so a
-  // hand-made cursor is a 400 and not a Postgres error and a 500.
-  if (sort === "created" && Number.isNaN(Date.parse(result.data.v))) {
+  // hand-made cursor is a 400 and not a Postgres error and a 500. Date.parse
+  // alone is too kind: it reads 30 February as 2 March, and Postgres does not.
+  // A cursor this API made is the ISO string of a real instant, so it must
+  // survive a round trip unchanged.
+  if (sort === "created" && !isCanonicalTimestamp(result.data.v)) {
     throw invalid();
   }
 

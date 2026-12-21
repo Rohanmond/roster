@@ -2,21 +2,16 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { Pool } from "pg";
 import { migrate } from "./migrate.js";
+import { resetSchema, testPool } from "../test-database.js";
 
 const MIGRATIONS = path.join(import.meta.dirname, "..", "..", "migrations");
 
-const URL =
-  process.env["TEST_DATABASE_URL"] ??
-  "postgres://roster:roster@localhost:5433/roster_test";
-const pool = new Pool({ connectionString: URL });
+const pool = testPool();
 
-async function resetSchema(): Promise<void> {
-  await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-}
+const reset = () => resetSchema(pool);
 
-beforeEach(resetSchema);
+beforeEach(reset);
 afterAll(async () => {
   await pool.end();
 });
@@ -24,7 +19,7 @@ afterAll(async () => {
 describe("the migration runner", () => {
   it("creates the tables and records the version, then does nothing on a second run", async () => {
     const first = await migrate(pool, MIGRATIONS);
-    expect(first).toEqual(["0001", "0002"]);
+    expect(first).toEqual(["0001", "0002", "0003"]);
 
     const { rows: tables } = await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables
@@ -63,11 +58,8 @@ describe("five runners starting together on an empty database", () => {
     // Five pools, each already connected, so the runners really overlap in
     // Postgres. One shared pool tends to run them one after another.
     for (let round = 0; round < 3; round++) {
-      await resetSchema();
-      const pools = Array.from(
-        { length: 5 },
-        () => new Pool({ connectionString: URL }),
-      );
+      await reset();
+      const pools = Array.from({ length: 5 }, () => testPool());
       await Promise.all(pools.map((p) => p.query("SELECT 1")));
       const results = await Promise.allSettled(
         pools.map((p) => migrate(p, MIGRATIONS)),
@@ -78,7 +70,7 @@ describe("five runners starting together on an empty database", () => {
       const applied = results.flatMap((r) =>
         r.status === "fulfilled" ? r.value : [],
       );
-      expect(applied.sort()).toEqual(["0001", "0002"]);
+      expect(applied.sort()).toEqual(["0001", "0002", "0003"]);
     }
   });
 });

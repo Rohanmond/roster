@@ -5,7 +5,12 @@ import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
 import { useSession, useSignOut } from "./hooks/useSession";
 
-/** The account button at the sidebar's foot, with a one-item menu: Sign out. */
+/**
+ * The account button at the foot of the sidebar (and of the phone drawer),
+ * with a one-item menu: Sign out. The button sits at the bottom of the screen
+ * on every width, so the menu always opens upward; opening down put Sign out
+ * below the fold on a phone.
+ */
 export function AccountMenu() {
   const { data: user } = useSession();
   const signOut = useSignOut();
@@ -75,7 +80,7 @@ export function AccountMenu() {
         id={menuId}
         role="menu"
         hidden={!open}
-        className="absolute top-full left-0 z-10 mt-1 w-full rounded-md border border-border-default bg-surface-raised p-1 shadow-md md:top-auto md:bottom-full md:mt-0 md:mb-1"
+        className="absolute bottom-full left-0 z-10 mb-1 w-full rounded-md border border-border-default bg-surface-raised p-1 shadow-md"
       >
         <button
           ref={firstItem}

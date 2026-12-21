@@ -67,7 +67,7 @@ Screens: [review changes](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?no
 
 Screens: [all mobile frames](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-108), M1 to M6.
 
-- The menu button opens the quick views drawer, with the account menu at its foot. The filter button opens a bottom sheet that also holds sort.
+- The menu button opens the quick views drawer, with the account menu at its foot. The account menu opens upward on every width, so Sign out stays on screen. The filter button opens a bottom sheet that also holds sort.
 - “Select” turns on checkboxes. While contacts are selected, the Add tag button sticks to the bottom of the screen and replaces the pager.
 - Inputs use 16 px text so iOS does not zoom in. Inputs, buttons and icon buttons have a touch area of at least 44 px, even where the drawing is smaller.
 - In edit mode, Save and Cancel stick to the bottom.
@@ -209,6 +209,7 @@ Changing sort clears the cursor and returns to the first page.
 
 - Previous and Next sit under the table. Previous is disabled on page 1. Both are disabled while new results load, and a new page starts scrolled to the top.
 - On a shared link to a later page, Previous becomes “First page”.
+- Under 2 characters the old results stay, and the hint says which search they belong to: “Still showing results for “maya”. Type at least 2 characters to search again.”
 
 **Selection and bulk tagging**
 

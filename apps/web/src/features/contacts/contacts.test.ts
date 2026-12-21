@@ -126,6 +126,21 @@ describe("search (R2)", () => {
     expect(requests.some((params) => params.has("q"))).toBe(false);
   });
 
+  it("says which search the results still belong to when the box drops under 2 characters", async () => {
+    listReturns(() => page([contact()]));
+    const app = renderApp("/contacts?q=maya");
+    await screen.findByRole("row", { name: /Maya/ });
+    const user = userEvent.setup();
+
+    await user.clear(screen.getByLabelText("Search contacts"));
+    await user.type(screen.getByLabelText("Search contacts"), "m");
+
+    expect(
+      screen.getByText(/Still showing results for “maya”/),
+    ).toBeInTheDocument();
+    expect(app.query().get("q")).toBe("maya");
+  });
+
   it("empties the box and the URL from the × button", async () => {
     listReturns(() => page([contact()]));
     const app = renderApp("/contacts?q=maya");
@@ -188,6 +203,19 @@ describe("filters (R3)", () => {
       "page",
     );
     expect(screen.getByRole("heading", { name: "VIP" })).toBeInTheDocument();
+  });
+
+  it("treats ?tag=vip as the VIP tag: quick view and filter checkbox", async () => {
+    renderApp("/contacts?tag=vip");
+    const nav = await screen.findByRole("navigation", { name: "Quick views" });
+    expect(within(nav).getByRole("link", { name: "VIP" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: /^Filter/ }));
+    expect(await screen.findByRole("checkbox", { name: "VIP" })).toBeChecked();
   });
 
   it("highlights none with two tags, and the chip names both", async () => {
@@ -362,6 +390,21 @@ describe("paging and URL state (R5, R6)", () => {
       await screen.findByRole("row", { name: /Maya/ }),
     ).toBeInTheDocument();
     expect(app.query().has("cursor")).toBe(false);
+  });
+
+  it("still goes to the next page when session storage is blocked", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    const app = renderApp("/contacts");
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Next" }));
+    expect(
+      await screen.findByRole("row", { name: /Theo/ }),
+    ).toBeInTheDocument();
+    expect(app.query().get("cursor")).toBe("c2");
+    vi.restoreAllMocks();
   });
 
   it("offers “First page” on a shared link to a later page", async () => {

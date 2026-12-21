@@ -1,19 +1,16 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import path from "node:path";
-import { Pool } from "pg";
 import { migrate } from "./migrate.js";
 import { ACCOUNT_ID, DEMO_USERS, TAG_NAMES, seed } from "./seed.js";
+import { resetSchema, testPool } from "../test-database.js";
 
 const MIGRATIONS = path.join(import.meta.dirname, "..", "..", "migrations");
 
-const pool = new Pool({
-  connectionString:
-    process.env["TEST_DATABASE_URL"] ??
-    "postgres://roster:roster@localhost:5433/roster_test",
-});
+const pool = testPool();
 
 beforeEach(async () => {
-  await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+  await resetSchema(pool);
   await migrate(pool, MIGRATIONS);
 });
 afterAll(async () => {
@@ -34,6 +31,17 @@ describe("the seed", () => {
       [ACCOUNT_ID],
     );
     expect(rows.map((r) => r.name)).toEqual([...TAG_NAMES].sort());
+  });
+
+  it("gives every contact an email the app itself accepts, accents included", async () => {
+    await seed(pool, 400);
+    const { rows } = await pool.query<{ email: string }>(
+      "SELECT email FROM contacts WHERE email IS NOT NULL",
+    );
+    const rejected = rows.filter(
+      (r) => !z.string().email().safeParse(r.email).success,
+    );
+    expect(rejected).toEqual([]);
   });
 
   it("includes contacts with no email and no phone, because those break sorting and uniqueness", async () => {

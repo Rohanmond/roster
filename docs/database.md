@@ -23,7 +23,7 @@ erDiagram
 | `tags` | The label list | 4 |
 | `contact_tags` | Which contact has which tag | varies with the seed |
 | `contact_activity` | What changed, who did it, when | 0, then one row per change |
-| `schema_migrations` | Which SQL files have run | 2 |
+| `schema_migrations` | Which SQL files have run | 3 |
 
 `contact_tags` is a join table because a contact has many tags and a tag is on many contacts. Its primary key is both columns together, so the same pair cannot be inserted twice. That is what makes bulk tagging idempotent: `ON CONFLICT DO NOTHING` returns the count that was actually new, which is test 6's "N, then 0".
 
@@ -106,6 +106,9 @@ The row comparison `(sort_name, id) > ($2, $3)` matches `contacts_name_idx` colu
 - **The cursor** is base64url JSON holding the sort value, the id, and a hash of the filters. The hash makes a cursor from a different filter set invalid instead of silently wrong.
 - **`timestamptz(3)` is load-bearing.** Postgres stores microseconds, and the cursor round-trips through JSON as milliseconds. At full precision the value that comes back no longer equals the value stored, and rows at the boundary are skipped. Storing at millisecond precision makes the round trip exact. Test 3 is the one that catches this: 200 rows inserted in a single transaction share a timestamp to the millisecond, so they page correctly only if `id` breaks the tie and the precision survives.
 
+- **A cursor must be a real timestamp, written the way the API writes it.** `Date.parse` reads 30 February as 2 March, but Postgres refuses it, which would be a 500. So a `created` cursor is accepted only if `new Date(value).toISOString()` gives the same string back. Anything else is a 400.
+- **The page and its total come from one snapshot.** `GET /contacts` runs the page query and the capped count inside one `REPEATABLE READ` transaction. Side by side on two connections they could see different commits, and a page with a match could come back with a total of 0. The two queries now run one after the other, and the count stops at 1,001 rows, so the extra time is small.
+
 ## Search
 
 The two sorts take different shapes, because the trigram index and the sort index cannot both be used at once.
@@ -143,7 +146,7 @@ These are the intended plans. PR 5 confirms them with `EXPLAIN ANALYZE` rather t
 
 ## Migrations
 
-Plain SQL files in `apps/api/migrations`, named `0001_init.sql` and upward. The runner:
+Plain SQL files in `apps/api/migrations`, named `0001_init.sql` and upward. `0003` adds `CHECK (version >= 1)` on contacts, since a version starts at 1 and only goes up. The runner:
 
 1. Takes a Postgres advisory lock, so two processes starting together cannot both migrate.
 2. Creates `schema_migrations` if it is missing. This must come after the lock: `CREATE TABLE IF NOT EXISTS` run by two sessions at once can fail with a unique violation on `pg_type`.

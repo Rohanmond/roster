@@ -38,10 +38,15 @@ export function SearchBox() {
 
   const text = draft.trim();
   const tooShort = text.length > 0 && text.length < SEARCH_MIN;
+  // Under the minimum the old results stay on screen, so say which search
+  // they belong to instead of leaving them unexplained.
+  const hintText = q
+    ? `Still showing results for “${q}”. Type at least ${SEARCH_MIN} characters to search again.`
+    : `Type at least ${SEARCH_MIN} characters to search name, email or phone.`;
   const hint = tooShort && (
     <>
       <Info size={14} aria-hidden="true" className="shrink-0" />
-      Type at least {SEARCH_MIN} characters to search name, email or phone.
+      {hintText}
     </>
   );
   const clearButton = draft && (
@@ -101,7 +106,7 @@ export function SearchBox() {
       <p
         id={hintId}
         aria-live="polite"
-        className="flex items-start gap-1.5 text-small text-text-muted empty:hidden md:whitespace-nowrap [&>svg]:mt-0.5"
+        className="mt-1.5 flex items-start gap-1.5 text-small text-text-muted empty:hidden md:whitespace-nowrap [&>svg]:mt-px"
       >
         {hint}
       </p>

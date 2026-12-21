@@ -104,13 +104,14 @@ apps/web/src/
                (useAddTag, useRemoveTag), hooks/useBulkTag.ts, tagChoices.ts (+ test:
                tagOptions, bulkResultMessage, tagFailureMessage), TagPill (removable),
                TagDot, TagDialog, TagEditor
-  components/
+  components/  ThemeSwitch (System, Light, Dark), CopyLinkButton, RouteErrorBoundary
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
     ui/        Button, TextField, Banner, Avatar, EmptyState, Toast (more as screens need them)
   hooks/       hooks any part can use: useMediaQuery.ts (DESKTOP_QUERY, WIDE_QUERY),
-               useOnline.ts, useCopy.ts, useToast.ts, useUnsavedEdits.ts
+               useOnline.ts, useCopy.ts, useToast.ts, useUnsavedEdits.ts, useTheme.ts
   lib/         plain functions, no React: queryClient.ts, focusTrap.ts, initials.ts,
-               tones.ts (TONES, tagTone, avatarTone)
+               tones.ts (TONES, tagTone, avatarTone), theme.ts (readTheme, applyTheme,
+               setTheme)
   test/        setup.ts, server.ts (MSW), renderApp.tsx
 ```
 
@@ -238,6 +239,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [x] Opening and closing a contact preserves the list query, scroll position and focus on the originating link. `panel.test.ts` covers the URL, keyboard navigation, mobile return and a 404 after a cached read.
 - [x] `panel.test.ts` holds the details response open and checks that activity starts once. Another case verifies that an activity error leaves the contact visible.
 - [x] `conflict.test.ts` holds the first list and activity requests open through a 412 and verifies the row and timeline after discard. `contactCache.test.ts` checks that opening another contact leaves an invalidated page stale.
+- [x] The theme pick lives in memory in `lib/theme.ts`, read through `useTheme`; `localStorage` (`roster-theme`) only carries it to the next visit and to other tabs, through the `storage` event. `<html data-theme>` is derived from it, and no pick means follow the device. Blocked or full storage never breaks the app or the switch. `public/theme-init.js`, a blocking same-origin script in `<head>`, applies a saved pick before the first paint, so the CSP needs no inline script. *Check:* `ThemeSwitch.test.ts` and `lib/theme.test.ts`. (PR 16)
 - [x] `contacts.test.ts` checks the initial suggestion request and advances fake timers to verify a single lookup 250 ms after the last change.
 
 ### Accounts

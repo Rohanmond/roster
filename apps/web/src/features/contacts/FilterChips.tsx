@@ -21,7 +21,7 @@ const segment = "flex items-center px-2";
 function Chip({ field, value, onRemove }: Omit<ChipParts, "key">) {
   const sentence = `${field} is ${value}`;
   return (
-    <li className="flex h-7 items-stretch divide-x divide-border-default rounded-md border border-border-default bg-surface-default text-small">
+    <li className="flex min-h-7 min-w-0 max-w-full items-stretch divide-x divide-border-default rounded-md border border-border-default bg-surface-default text-small">
       <span className="sr-only">{sentence}</span>
       <span aria-hidden="true" className={`${segment} text-text-muted`}>
         {field}
@@ -29,14 +29,14 @@ function Chip({ field, value, onRemove }: Omit<ChipParts, "key">) {
       <span aria-hidden="true" className={`${segment} text-text-muted`}>
         is
       </span>
-      <span aria-hidden="true" className={`${segment} font-medium`}>
+      <span aria-hidden="true" className={`${segment} min-w-0 py-1 font-medium wrap-anywhere`}>
         {value}
       </span>
       <button
         type="button"
         aria-label={`Remove filter: ${sentence}`}
         onClick={onRemove}
-        className="flex w-7 items-center justify-center rounded-r-md text-text-muted hover:bg-state-pressed hover:text-text-fg"
+        className="flex w-7 shrink-0 items-center justify-center rounded-r-md text-text-muted hover:bg-state-pressed hover:text-text-fg"
       >
         <X size={12} aria-hidden="true" />
       </button>

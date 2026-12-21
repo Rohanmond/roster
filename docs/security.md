@@ -40,6 +40,10 @@ The salt and the parameters live inside it, so `password_hash` needs no second c
 
 The browser receives a random session ID in a host-only cookie with `HttpOnly`, `SameSite=Lax` and `Path=/`. The API adds `Secure` in production. PostgreSQL stores a digest and expiry, and the API checks the session before protected operations. Sign-out deletes the session and clears the cookie.
 
+The browser clears cached workspace data when sign-out starts. A `roster-sign-out-pending` flag contains no session or user data. It prevents the app from restoring contacts on reload and signals other tabs. On a failed request the user can retry the idempotent sign-out endpoint. Only its 204 response confirms completion.
+
+This flag is a UI safeguard. Clearing or blocking local storage can bypass it, and a failed network request can leave the server session active. On a shared device, retry and confirm sign-out before leaving.
+
 ### Why there is no CSRF token
 
 Roster relies on the following controls for its browser client.

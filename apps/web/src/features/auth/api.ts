@@ -1,5 +1,5 @@
 import type { CurrentUser, SignInInput, SignUpInput } from "@roster/shared";
-import { api, RequestError } from "@/api/client";
+import { api, http, RequestError } from "@/api/client";
 import { ApiPath } from "@/api/paths";
 
 /** The auth endpoints. Plain async functions: no React, no cache. */
@@ -18,5 +18,10 @@ export const authApi = {
     api.post<CurrentUser>(ApiPath.auth.signIn, input),
   signUp: (input: SignUpInput) =>
     api.post<CurrentUser>(ApiPath.auth.signUp, input),
-  signOut: () => api.post<void>(ApiPath.auth.signOut),
+  signOut: async () => {
+    // A proxy returning a 200 HTML fallback has not confirmed session deletion.
+    await http.post<void>(ApiPath.auth.signOut, undefined, {
+      validateStatus: (status) => status === 204,
+    });
+  },
 };

@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
+import { SignOutBoundary } from "@/features/auth/SignOutBoundary";
 import { GuestOnly } from "@/routes/GuestOnly";
 import {
   AppShell,
   ContactsPage,
+  NotFoundPage,
   SignInPage,
   SignUpPage,
 } from "@/routes/lazyPages";
@@ -20,25 +22,27 @@ import { RoutePath } from "@/routePaths";
 export function App() {
   return (
     <RouteErrorBoundary>
-      <Suspense fallback={null}>
-        <Routes>
-          <Route element={<GuestOnly />}>
-            <Route path={RoutePath.signIn} element={<SignInPage />} />
-            <Route path={RoutePath.signUp} element={<SignUpPage />} />
-          </Route>
-          <Route element={<RequireAuth />}>
-            <Route element={<AppShell />}>
-              <Route path={RoutePath.contacts} element={<ContactsPage />} />
-              <Route path={RoutePath.contact} element={<ContactsPage />} />
+      <SignOutBoundary>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route element={<GuestOnly />}>
+              <Route path={RoutePath.signIn} element={<SignInPage />} />
+              <Route path={RoutePath.signUp} element={<SignUpPage />} />
             </Route>
-          </Route>
-          {/* Home and any unknown address go to the contacts (or on to sign-in). */}
-          <Route
-            path="*"
-            element={<Navigate to={RoutePath.contacts} replace />}
-          />
-        </Routes>
-      </Suspense>
+            <Route element={<RequireAuth />}>
+              <Route element={<AppShell />}>
+                <Route path={RoutePath.contacts} element={<ContactsPage />} />
+                <Route path={RoutePath.contact} element={<ContactsPage />} />
+              </Route>
+            </Route>
+            <Route
+              path={RoutePath.home}
+              element={<Navigate to={RoutePath.contacts} replace />}
+            />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </SignOutBoundary>
     </RouteErrorBoundary>
   );
 }

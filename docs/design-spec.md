@@ -254,7 +254,10 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 | Search too short | Hint under the search box | Type at least 2 characters to search name, email or phone. |
 | No results | Message in the table area | No contacts match “acme” with 2 filters. Try a different spelling, or clear filters. Buttons: Clear search, **Clear filters** |
 | List failed | Message in the table area, request ID below | Couldn’t load contacts. **Try again** |
-| Contact not found | Message in the panel | This contact doesn’t exist. **Back to contacts** |
+| Unmatched URL | Branded 404 page, primary return link | Page not found. **Back to contacts** |
+| Sign-out failed | Hide the workspace and offer a retry | Sign out wasn’t confirmed. **Retry sign out** |
+| Empty later page | Keep the pager below the empty state | No contacts on this page. Go back a page to see earlier results. |
+| Contact not found | Contact icon, explanation and primary return link in the panel | This contact doesn’t exist. **Back to contacts** |
 | Required field | Under the field | Enter a first name · Enter a company |
 | Invalid email | Under the field | Enter an email like name@company.com |
 | Invalid phone | Under the field | Enter 7 to 15 digits |
@@ -270,7 +273,7 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 | Bulk tag failed | Toast, selection kept | Couldn’t add tag. Network error, with the request ID. Retrying is safe, because adding a tag twice changes nothing. **Try again** |
 | No tags | Panel | No tags yet. **Add tag** |
 | Activity loading | Panel, below the contact details | Loading activity… |
-| Activity failed | Panel, below the contact details | Couldn’t load activity. |
+| Activity failed | Inline banner below any loaded entries | Couldn’t load activity. **Try again** |
 | No activity | Panel | No activity yet. Edits and tag changes appear here. |
 | Offline | Banner above the table, Save disabled | You’re offline. Showing the last loaded contacts; saving is paused. |
 

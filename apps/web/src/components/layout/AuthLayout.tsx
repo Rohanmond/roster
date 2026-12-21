@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
  * padding on phones; centred in the window from 768 px up.
  */
 export function AuthLayout({
+  eyebrow,
   title,
   description,
   footer,
@@ -15,7 +16,8 @@ export function AuthLayout({
 }: {
   title: string;
   description: string;
-  footer: ReactNode;
+  eyebrow?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -27,12 +29,13 @@ export function AuthLayout({
         </p>
         <section className="flex w-full flex-col gap-4 rounded-xl border border-border-default bg-surface-default p-5 shadow-sm md:p-7">
           <div className="flex flex-col gap-2">
+            {eyebrow}
             <h1 className="text-page-title">{title}</h1>
             <p className="text-text-muted">{description}</p>
           </div>
           {children}
         </section>
-        <p className="text-center text-text-muted">{footer}</p>
+        {footer && <p className="text-center text-text-muted">{footer}</p>}
       </div>
     </main>
   );

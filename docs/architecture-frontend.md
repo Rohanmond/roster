@@ -41,6 +41,10 @@ Access is decided by two **layout routes**. Each is a small component that rende
 
 Both read `useSession()`. While the first `GET /api/auth/me` is in flight they render nothing, so a signed-out visitor never sees the shell flash. `redirect` always goes through `safeReturnPath`, so an outside address is ignored.
 
+Only `/` redirects to the contact list by default. Unmatched paths keep their URL and render `NotFoundPage` outside the guards. This is a client-side 404 screen. The Vercel SPA rewrite still serves the HTML shell. A missing contact opens a recovery state inside the panel. Its return link preserves the list query. The reserved `companies` segment never runs a contact query.
+
+`SignOutBoundary` sits above both route guards. Signing out hides the workspace and clears cached queries. A pending flag in local storage keeps the retry screen in place across reloads and tabs until the API confirms sign-out. See [session handling](security.md#sessions-and-csrf).
+
 ## Who owns which state
 
 Nothing is stored twice. If two owners could hold the same fact, the table decides.
@@ -78,9 +82,9 @@ apps/web/src/
   routes/
     RequireAuth.tsx  GuestOnly.tsx
   pages/
-    SignInPage.tsx  SignUpPage.tsx  ContactsPage.tsx
+    SignInPage.tsx  SignUpPage.tsx  ContactsPage.tsx  NotFoundPage.tsx
   features/
-    auth/      api.ts, hooks/useSession.ts (useSession, useSignIn, useSignUp, useSignOut),
+    auth/      api.ts, hooks/useSession.ts (useSession, useSignIn, useSignUp, useSignOut, useSignOutGuard), SignOutBoundary,
                returnPath.ts, SignInForm, SignUpForm, AccountMenu
     contacts/  api.ts, mergeContact.ts,
                hooks/  useContactsList.ts (useContacts, contactsQuery, usePrefetchNextPage),
@@ -168,10 +172,10 @@ The mutation waits for cancellation and the cache update. Active lists and activ
 
 ### Loading details and activity
 
-`ContactPanelBody` calls `useContact(id)` and `useActivity(id)` in the same render. Both use the route ID, so the timeline request can start while the details response is pending. The two queries have separate cache keys and pass their abort signals to the HTTP client.
+`ContactContent` inside `ContactPanelBody` calls `useContact(id)` and `useActivity(id)` in the same render. Both use the route ID, so the timeline request can start while the details response is pending. The two queries have separate cache keys and pass their abort signals to the HTTP client.
 
 - If activity arrives first, the panel waits for the contact before displaying the timeline. A 404 takes precedence over cached details.
-- If details arrive first, they are immediately readable. The timeline shows its own loading or error message. If both queries failed, **Try again** in the contact error state retries both.
+- If details arrive first, they are immediately readable. The timeline has its own **Try again** button. It retries the failed request, including a failed **Show more** cursor, while keeping previously loaded activity visible. If both queries failed, **Try again** in the contact error state retries both.
 - `ActivityList` receives the activity query result. **Show more** follows its cursor for 5 older entries at a time (`ACTIVITY_PAGE` in the API's contacts service), independently of list pagination.
 
 ### Company suggestions
@@ -189,6 +193,7 @@ The previous suggestions stay visible during the request. Each prefix stays fres
 - Lists are keyed by ID, never by index.
 - Code splitting: every page and the signed-in shell load with `React.lazy` from `routes/lazyPages.ts`, so the sign-in screen never downloads the table and the list never downloads the auth forms (zod and React Hook Form). `Suspense` draws nothing while a chunk loads, like the session check, and a second `Suspense` inside `AppShell` keeps the sidebar on screen when another page loads. The contact panel ships inside the contacts chunk, because it is small and only opens from that page. A large piece that opens on demand (conflict review) is lazy. Check: `pnpm --filter @roster/web build` shows no chunk over 500 kB.
 - Prefetching: sign-in and sign-up start downloading the contacts chunk when the form is submitted (`preloadContactsPage`). The pager loads the next page when the pointer enters Next or Next gets focus, through `queryClient.query(contactsQuery(...))` (`prefetchQuery` is deprecated), with the same options the list uses, so the click finds it cached. A list page stays fresh for 30 s.
+- Empty pages with a cursor keep the pager. Use **Previous** in an existing browsing history or **First page** on a shared URL. Both retain the filters.
 - Paging while results load: the old page stays on screen, dimmed, while a new search, filter, sort or page loads (`isPlaceholderData`). Its cursor belongs to the old filters, so Previous, Next and the prefetch are off until the new page arrives; otherwise Next would send the old cursor with the new filters and get a 400. The results area scrolls back to the top whenever the list's URL changes, so Next never lands at the bottom of the new page.
 - Failures: the query client retries once, and only when trying again can help (a dropped connection or a 5xx, `retryTransient` in `lib/queryClient.ts`). A 4xx, such as a validation error, an expired session or a missing contact, fails at once. `RouteErrorBoundary` wraps the routes, so a chunk that cannot download shows "Couldn’t load this page" with a Reload button instead of a blank screen. Cursor history tolerates blocked `sessionStorage`: Next still works, and Previous offers "First page".
 - Tag names match case-insensitively. `FilterChips` builds a lowercase lookup from `QUICK_VIEWS` and the same cached `useTags()` result as the filter menu. Workspace names take precedence. `?tag=vip` displays “VIP” without rewriting the URL or changing the API request.

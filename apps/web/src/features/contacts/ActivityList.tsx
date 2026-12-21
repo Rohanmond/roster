@@ -1,5 +1,6 @@
 import type { ActivityItem } from "@roster/shared";
-import { History, Pencil, Tag, X } from "lucide-react";
+import { History, Pencil, RefreshCw, Tag, X } from "lucide-react";
+import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { useSession } from "@/features/auth/hooks/useSession";
 import { TagPill } from "@/features/tags/TagPill";
@@ -23,6 +24,11 @@ export function ActivityList({
     void query.fetchNextPage();
   }
 
+  function retry() {
+    if (query.isFetchNextPageError) loadMore();
+    else void query.refetch();
+  }
+
   return (
     <section aria-labelledby="activity-heading" className="px-5 py-5">
       <h3
@@ -33,9 +39,6 @@ export function ActivityList({
         Recent activity
       </h3>
       {loading && <p className="text-text-muted">Loading activity…</p>}
-      {query.isError && (
-        <p className="text-text-muted">Couldn’t load activity.</p>
-      )}
       {empty && (
         <p className="text-text-muted">
           No activity yet. Edits and tag changes appear here.
@@ -46,12 +49,21 @@ export function ActivityList({
           <ActivityEntry key={item.id} item={item} userId={user?.id} />
         ))}
       </ol>
-      {query.hasNextPage && (
-        <Button
-          className="mt-2"
-          disabled={query.isFetchingNextPage}
-          onClick={loadMore}
-        >
+      {query.isError && (
+        <div className="flex flex-col items-start gap-2">
+          <Banner>
+            {query.isFetchNextPageError
+              ? "Couldn’t load older activity."
+              : "Couldn’t load activity."}
+          </Banner>
+          <Button onClick={retry} disabled={query.isFetching}>
+            <RefreshCw size={14} aria-hidden="true" />
+            Try again
+          </Button>
+        </div>
+      )}
+      {query.hasNextPage && !query.isError && (
+        <Button className="mt-2" disabled={query.isFetching} onClick={loadMore}>
           {moreLabel}
         </Button>
       )}

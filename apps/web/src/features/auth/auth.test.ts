@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -276,6 +276,63 @@ describe("signing up", () => {
 });
 
 describe("signing out", () => {
+  it.each(["network failure", "unexpected 200"])(
+    "locks contacts after %s, across reload, until a retry succeeds",
+    async (failure) => {
+      signedIn = true;
+      server.use(
+        http.post(
+          API + ApiPath.auth.signOut,
+          () =>
+            failure === "network failure"
+              ? HttpResponse.error()
+              : HttpResponse.text("Unexpected response"),
+          {
+            once: true,
+          },
+        ),
+      );
+      const app = renderApp("/contacts");
+      const user = userEvent.setup();
+      await user.click(
+        await screen.findByRole("button", { name: /Rohan Mondal/ }),
+      );
+      await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+      await screen.findByRole("button", { name: "Retry sign out" });
+      expect(signedIn).toBe(true);
+      expect(screen.queryByText("All contacts")).toBeNull();
+      expect(app.queryClient.getQueryCache().getAll()).toHaveLength(0);
+      app.unmount();
+
+      const next = renderApp("/contacts");
+      await user.click(
+        await screen.findByRole("button", { name: "Retry sign out" }),
+      );
+      await waitFor(() => expect(next.location()).toMatch(/^\/sign-in/));
+      expect(signedIn).toBe(false);
+      expect(next.queryClient.getQueryData(queryKeys.session)).toBeNull();
+    },
+  );
+
+  it("hides cached data when another tab starts signing out", async () => {
+    signedIn = true;
+    const app = renderApp("/contacts");
+    await screen.findByRole("button", { name: /Rohan Mondal/ });
+    const key = "roster-sign-out-pending";
+    try {
+      localStorage.setItem(key, "1");
+      fireEvent(window, new StorageEvent("storage", { key, newValue: "1" }));
+      await screen.findByRole("button", { name: "Retry sign out" });
+      expect(app.queryClient.getQueryCache().getAll()).toHaveLength(0);
+      signedIn = false;
+      localStorage.removeItem(key);
+      fireEvent(window, new StorageEvent("storage", { key, newValue: null }));
+      await waitFor(() => expect(app.location()).toMatch(/^\/sign-in/));
+    } finally {
+      localStorage.removeItem(key);
+    }
+  });
+
   it("ends the session and returns to sign-in", async () => {
     signedIn = true;
     const { location, queryClient } = renderApp("/contacts");

@@ -154,12 +154,18 @@ export function sameTag(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
+/** A–Z by tag name, ignoring letter case: the order the API gives the tag list (`ORDER BY lower(name)`). */
+function byTagName(a: { tag: string }, b: { tag: string }): number {
+  return a.tag.localeCompare(b.tag, undefined, { sensitivity: "base" });
+}
+
 /**
- * One link per quick view, then one per other workspace tag (by its saved
- * name), so a tag made from the panel or the bulk bar shows up too. Each
- * sets the tag filter to exactly its tag. `tagNames` is the tag list in the
- * API's order; a name that matches a quick view in any letter case is not
- * listed twice.
+ * One link per quick view and one per other workspace tag (by its saved
+ * name), so a tag made from the panel or the bulk bar shows up too. All of
+ * them sort A–Z by tag name, the same order as the Filter menu, while the
+ * quick views keep their plural labels. Each sets the tag filter to exactly
+ * its tag. A name that matches a quick view in any letter case is not listed
+ * twice.
  */
 export function tagViewLinks(
   state: ListState,
@@ -169,7 +175,7 @@ export function tagViewLinks(
   const others = tagNames
     .filter((name) => !QUICK_VIEWS.some((view) => sameTag(view.tag, name)))
     .map((name) => ({ label: name, tag: name }));
-  return [...builtIn, ...others].map((view) => ({
+  return [...builtIn, ...others].sort(byTagName).map((view) => ({
     label: view.label,
     tag: view.tag,
     search: withTags(state, [view.tag]),

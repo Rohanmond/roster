@@ -150,11 +150,11 @@ describe("parseListQuery", () => {
 });
 
 describe("quickViewLinks", () => {
-  it("lists All contacts first, then each quick view", () => {
+  it("lists All contacts first, then each quick view A–Z by tag", () => {
     expect(quickViewLinks(plain).map((link) => link.label)).toEqual([
       "All contacts",
-      "Leads",
       "Customers",
+      "Leads",
       "Prospects",
       "VIP",
     ]);
@@ -179,20 +179,24 @@ describe("tagViewLinks", () => {
     expect(vip(["VIP"])?.search).toBe("?tag=VIP");
   });
 
-  it("adds the workspace's other tags after the quick views, once each", () => {
+  it("mixes the workspace's other tags in A–Z, like the Filter menu, once each", () => {
     const links = tagViewLinks({ ...plain, tags: ["rohit"] }, [
       "Customer",
       "lead",
       "Rohan",
       "Rohit",
+      "zebra",
+      "alpha",
     ]);
     expect(links.map((link) => link.label)).toEqual([
-      "Leads",
+      "alpha",
       "Customers",
+      "Leads",
       "Prospects",
-      "VIP",
       "Rohan",
       "Rohit",
+      "VIP",
+      "zebra",
     ]);
     expect(links.find((link) => link.label === "Rohit")).toMatchObject({
       search: "?tag=Rohit",

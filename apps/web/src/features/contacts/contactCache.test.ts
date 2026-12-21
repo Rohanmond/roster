@@ -130,6 +130,64 @@ describe("after a tag change", () => {
     stop();
   });
 
+  it("keeps a removed tag gone when an older panel GET answers late", async () => {
+    const vip = { id: "t4", name: "VIP" };
+    const queryClient = new QueryClient();
+    const key = queryKeys.contacts.detail(roha.id);
+    queryClient.setQueryData(key, { ...roha, tags: [vip] });
+    let answerOld: (value: ContactDetail) => void = () => {};
+    let calls = 0;
+    const observer = new QueryObserver(queryClient, {
+      queryKey: key,
+      queryFn: () => {
+        calls += 1;
+        // The reopen's GET is slow and still has VIP; the refetch after the
+        // removal answers with the server's tags.
+        return calls === 1
+          ? new Promise<ContactDetail>((resolve) => (answerOld = resolve))
+          : Promise.resolve({ ...roha, tags: [] });
+      },
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe(() => {});
+    void observer.refetch();
+    await Promise.resolve();
+
+    await setContactTags(queryClient, roha.id, []);
+    answerOld({ ...roha, tags: [vip] });
+    await settle();
+
+    expect(queryClient.getQueryData<ContactDetail>(key)?.tags).toEqual([]);
+    stop();
+  });
+
+  it("refetches the panel, so a late single answer can't hide a bulk tag", async () => {
+    const vip = { id: "t4", name: "VIP" };
+    const lead = { id: "t1", name: "Lead" };
+    const prospect = { id: "t3", name: "Prospect" };
+    const queryClient = new QueryClient();
+    const key = queryKeys.contacts.detail(roha.id);
+    // The bulk refresh already brought Prospect in.
+    queryClient.setQueryData(key, { ...roha, tags: [vip, lead, prospect] });
+    const observer = new QueryObserver(queryClient, {
+      queryKey: key,
+      queryFn: () => Promise.resolve({ ...roha, tags: [vip, lead, prospect] }),
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe(() => {});
+
+    // The single add answers last, with the tags from before the bulk tag.
+    await setContactTags(queryClient, roha.id, [vip, lead]);
+    await settle();
+
+    expect(queryClient.getQueryData<ContactDetail>(key)?.tags).toEqual([
+      vip,
+      lead,
+      prospect,
+    ]);
+    stop();
+  });
+
   it("refreshes only the lists and the tagged contacts after a bulk tag", async () => {
     const queryClient = cacheWith([roha]);
     const tagged = queryKeys.contacts.detail(roha.id);
@@ -149,6 +207,13 @@ describe("after a tag change", () => {
     expect(stale(companies)).toBe(false);
   });
 });
+
+/** Lets pending fetches and their cache writes finish. */
+async function settle() {
+  for (let i = 0; i < 5; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
 
 /** Waits until the list query holds data. */
 async function waitForData(queryClient: QueryClient) {

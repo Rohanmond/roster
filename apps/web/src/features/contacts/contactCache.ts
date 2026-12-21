@@ -121,17 +121,23 @@ export async function refreshAfterBulkTag(
 /**
  * A tag was added or removed. Tag changes never bump the version, so the
  * version rule above can't apply: the panel entry and every row with this ID
- * take the new tags as they are. The activity refetches for the new entry,
- * and the lists refetch, since a tag filter may now include or drop the row.
+ * take the new tags as they are. Because no version orders them, a pending
+ * panel GET is cancelled first (its older tags would otherwise win), and the
+ * panel refetches after the write: a bulk tag runs outside this contact's
+ * mutation scope, so this answer can be older than one the bulk refresh
+ * already brought in. The activity and the lists refetch as after any change.
  */
-export function setContactTags(
+export async function setContactTags(
   queryClient: QueryClient,
   contactId: string,
   tags: TagRef[],
 ) {
-  return patchThenRefresh(queryClient, contactId, () =>
+  const detail = { queryKey: queryKeys.contacts.detail(contactId) };
+  await queryClient.cancelQueries(detail);
+  await patchThenRefresh(queryClient, contactId, () =>
     writeTags(queryClient, contactId, tags),
   );
+  void queryClient.invalidateQueries(detail);
 }
 
 function writeTags(

@@ -2,7 +2,7 @@ import type { ContactListItem } from "@roster/shared";
 import type { ChangeEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { Avatar } from "@/components/ui/Avatar";
-import { TagSummary } from "@/features/tags/TagSummary";
+import { TagPill } from "@/features/tags/TagPill";
 import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
 import { contactPath } from "@/routePaths";
@@ -40,6 +40,8 @@ export function ContactRow({
   const { search } = useLocation();
   const name = fullName(contact);
   const rowClass = rowClassFor(open, selected);
+  // Reserve space for a typical pair only when the page has multi-tag rows.
+  const tagWidth = contact.tags.length > 1 ? "min-w-40" : "min-w-20";
   const nameClass = open ? "text-accent-fg" : "";
 
   function onTick(event: ChangeEvent<HTMLInputElement>) {
@@ -80,8 +82,14 @@ export function ContactRow({
       {!compact && (
         <td className={`${cell} text-text-muted`}>{contact.phone ?? ""}</td>
       )}
-      <td className="px-4">
-        <TagSummary tags={contact.tags} contactName={name} />
+      <td className="px-4 py-1.5">
+        <span
+          className={`flex max-w-80 flex-wrap items-center gap-1 ${tagWidth}`}
+        >
+          {contact.tags.map((tag) => (
+            <TagPill key={tag.id} name={tag.name} compact />
+          ))}
+        </span>
       </td>
       <td className={`${cell} text-right text-text-muted`}>
         {formatDate(contact.createdAt)}

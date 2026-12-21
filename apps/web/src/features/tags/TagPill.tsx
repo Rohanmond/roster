@@ -18,16 +18,16 @@ export function TagPill({
   removing?: boolean;
 }) {
   const tone = TONES[tagTone(name)];
-  const width = compact ? "max-w-24" : "max-w-full";
+  const spacing = compact ? "gap-0.5 px-1" : "gap-1 px-1.5";
   return (
     <span
-      className={`inline-flex min-w-0 items-center gap-1 rounded px-1.5 text-small font-medium ${width} ${tone.tint}`}
+      className={`inline-flex min-w-0 max-w-full items-center rounded text-small font-medium ${spacing} ${tone.tint}`}
     >
       <span
         aria-hidden="true"
         className={`size-1.5 shrink-0 rounded-full ${tone.dot}`}
       />
-      <span className={compact ? "truncate" : "wrap-anywhere"}>{name}</span>
+      <span className="wrap-anywhere">{name}</span>
       {onRemove && (
         <button
           type="button"

@@ -41,58 +41,26 @@ beforeEach(() => {
 
 const rows = () => screen.getAllByRole("row").slice(1); // minus the header row
 
-describe("compact contact tags", () => {
-  it("keeps one pill in a row and describes the remaining tags on hover or focus", async () => {
-    window.innerWidth = 1440;
-    listReturns(() => page([contact({ tags })]));
-    renderApp("/contacts");
-    const user = userEvent.setup();
-    const row = within(await screen.findByRole("row", { name: /Maya Patel/ }));
-    expect(row.getByText("Customer")).toBeVisible();
-    expect(row.queryByText("Lead")).toBeNull();
-    const more = row.getByRole("button", {
-      name: "3 more tags for Maya Patel",
-    });
-    expect(more).toHaveTextContent("+3");
-    await user.hover(more);
-    const tooltip = screen.getByRole("tooltip");
-    expect(more).toHaveAttribute("aria-describedby", tooltip.id);
-    for (const tag of tags.slice(1))
-      expect(within(tooltip).getByText(tag.name)).toBeVisible();
-    await user.unhover(more);
-    expect(screen.queryByRole("tooltip")).toBeNull();
-    act(() => more.focus());
-    expect(screen.getByRole("tooltip")).toBeVisible();
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("tooltip")).toBeNull();
-    expect(more).toHaveFocus();
-  });
-
-  it("shows two pills on mobile and opens the remaining tags without following the card link", async () => {
-    window.innerWidth = 360;
-    listReturns(() => page([contact({ tags })]));
-    const app = renderApp("/contacts");
-    const user = userEvent.setup();
-    const more = await screen.findByRole("button", {
-      name: "2 more tags for Maya Patel",
-    });
-    expect(more.closest("a")).toBeNull();
-    const card = within(more.closest("li")!);
-    expect(card.getByText("Customer")).toBeVisible();
-    expect(card.getByText("Lead")).toBeVisible();
-    await user.click(more);
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Prospect");
-    expect(app.location()).toBe("/contacts");
-    await user.click(document.body);
-    expect(screen.queryByRole("tooltip")).toBeNull();
-  });
-
-  it("omits the counter for empty and single-tag rows", async () => {
-    listReturns(() => page([contact(), contact({ tags: tags.slice(0, 1) })]));
-    renderApp("/contacts");
-    await screen.findByText("Customer", { selector: "td span" });
-    expect(screen.queryByRole("button", { name: /more tags for/ })).toBeNull();
-  });
+describe("contact tags", () => {
+  it.each([1440, 360])(
+    "shows every tag in order without opening an overlay at %i px",
+    async (width) => {
+      window.innerWidth = width;
+      const labels = [...tags, { id: "long", name: "a".repeat(40) }];
+      listReturns(() => page([contact({ tags: labels })]));
+      renderApp("/contacts");
+      const link = await screen.findByRole("link", { name: /Maya Patel/ });
+      const entry = within(link.closest<HTMLElement>("tr, li")!);
+      const pills = labels.map(({ name }) => entry.getByText(name));
+      for (const [index, pill] of pills.entries()) {
+        expect(pill).toBeVisible();
+        if (index) expect(pills[index - 1]).toAppearBefore(pill);
+      }
+      expect(
+        entry.queryByRole("button", { name: /more tags? for/ }),
+      ).toBeNull();
+    },
+  );
 });
 
 describe("the list (R1)", () => {

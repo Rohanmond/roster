@@ -92,12 +92,9 @@ describe("tags in the panel (R12)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(posted).toEqual([{ tagId: "t2" }]);
     expect(within(panel).getByText("Lead")).toBeVisible();
-    const row = within(screen.getByRole("row", { current: true }));
-    expect(row.getByText("VIP")).toBeVisible();
-    await user.hover(
-      row.getByRole("button", { name: "1 more tag for Maya Patel" }),
+    expect(screen.getByRole("row", { current: true })).toHaveTextContent(
+      "Lead",
     );
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Lead");
     // The new activity entry is asked for.
     await waitFor(() => expect(activityCalls).toBe(2));
   });

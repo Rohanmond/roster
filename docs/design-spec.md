@@ -40,9 +40,7 @@ All three use the same address, `/contacts/:id`, with the list state in the quer
 
 ### Tags in the contact list
 
-Keep tags on one line. Show one pill per table row and up to two per phone card. Truncate long labels and show the remaining count as a neutral **+N** button with a 44 px touch area on phones. Keep the full set in contact details.
-
-Hover, focus or tap **+N** to see the remaining pills. The tooltip borrows the filter menu’s raised surface, hairline border, rounded corners and shadow. Place it above the count when there is too little room below. Escape dismisses it. Arrow keys scroll long lists while focus stays on the count.
+Show every tag in the saved order on desktop and mobile. Fit as many compact pills side by side as the available width allows, then continue on the next line. Use a 4 px gap. A single line keeps the 40 px desktop row height. Additional lines expand the row with breathing room above and below. Long labels can wrap inside a pill.
 
 ## Sign-in and sign-up
 

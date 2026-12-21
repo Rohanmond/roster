@@ -97,7 +97,7 @@ describe("PATCH /api/contacts/:id", () => {
     const first = await save(dana, id, 1, { company: "Globex" });
     const second = await save(rohan, id, 1, {
       company: "Initech",
-      phone: "123",
+      phone: "4155550100",
     });
 
     expect(first.status).toBe(200);
@@ -154,6 +154,20 @@ describe("PATCH /api/contacts/:id", () => {
   });
 
   // Test 2
+  it("rejects a phone without 7 to 15 digits, and accepts any layout of one", async () => {
+    const id = await insertContact(pool, { first: "Maya" });
+    const agent = await signIn(pool);
+
+    for (const phone of ["12", "1234567890123456", "call me"]) {
+      const res = await save(agent, id, 1, { phone });
+      expect(res.status).toBe(400);
+      expect(res.body.fieldErrors.phone).toBe("Enter 7 to 15 digits");
+    }
+    const ok = await save(agent, id, 1, { phone: "+1 (415) 555-0142" });
+    expect(ok.status).toBe(200);
+    expect(ok.body.phone).toBe("+1 (415) 555-0142");
+  });
+
   it("allows several contacts with no email", async () => {
     await insertContact(pool, { first: "One", email: "one@x.com" });
     await insertContact(pool, { first: "Two" });

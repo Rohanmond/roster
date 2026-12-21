@@ -66,4 +66,6 @@ export const api = {
     (await http.get<T>(path, config)).data,
   post: async <T>(path: string, body?: unknown) =>
     (await http.post<T>(path, body)).data,
+  patch: async <T>(path: string, body: unknown, config?: AxiosRequestConfig) =>
+    (await http.patch<T>(path, body, config)).data,
 };

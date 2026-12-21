@@ -1,25 +1,33 @@
+import type { ContactDetail } from "@roster/shared";
 import { AlertCircle } from "lucide-react";
+import { useState } from "react";
 import { Link, type To } from "react-router";
 import { RequestError } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ActivityList } from "./ActivityList";
+import { ContactForm } from "./ContactForm";
 import { ContactDetails } from "./ContactDetails";
 import { useActivity, useContact } from "./hooks/useContact";
 
 /** The panel's body in exactly one state: loading, not found, failed or loaded. */
-export function ContactPanelBody({
-  id,
-  closeTo,
-}: {
-  id: string;
-  closeTo: To;
-}) {
+export function ContactPanelBody({ id, closeTo }: { id: string; closeTo: To }) {
   // Both requests need only the route id. Neither waits for the other.
   const details = useContact(id);
   const activity = useActivity(id);
+  // The contact as it was when Edit was clicked. The form keeps this copy, so a
+  // background refetch never changes the version a save is checked against.
+  const [editing, setEditing] = useState<ContactDetail | null>(null);
   const { data: contact, error } = details;
   const notFound = error instanceof RequestError && error.status === 404;
+
+  function startEditing() {
+    setEditing(contact ?? null);
+  }
+
+  function stopEditing() {
+    setEditing(null);
+  }
 
   function retry() {
     void details.refetch();
@@ -40,10 +48,14 @@ export function ContactPanelBody({
       />
     );
   }
+  // Tags and activity step aside while the fields are being edited.
+  if (editing) {
+    return <ContactForm contact={editing} onClose={stopEditing} />;
+  }
   if (contact) {
     return (
       <>
-        <ContactDetails contact={contact} />
+        <ContactDetails contact={contact} onEdit={startEditing} />
         <ActivityList query={activity} />
       </>
     );

@@ -30,13 +30,13 @@ Data flows down as props and changes flow up as callbacks. A feature component m
 
 ## Routing
 
-React Router 7 in declarative mode: `BrowserRouter` in `main.tsx`, and one `Routes` table in `App.tsx`.
+React Router 7 with the route table in declarative form: `App.tsx` holds one `Routes` table. `main.tsx` mounts it under a data router (`createBrowserRouter` with a single catch-all route, and `RouterProvider`), because only a data router has `useBlocker`, which the edit form needs to stop navigation while there are unsaved edits. There are no loaders or actions. Tests do the same with `createMemoryRouter` in `renderApp`.
 
 Access is decided by two **layout routes**. Each is a small component that renders `Outlet` or redirects with `Navigate replace`:
 
 | Guard | Wraps | Signed out | Signed in |
 | --- | --- | --- | --- |
-| `RequireAuth` | the app shell and the contacts page | `Navigate` to `/sign-in?redirect=<the address asked for>` | renders the page |
+| `RequireAuth` | the app shell and the contacts page | `Navigate` to `/sign-in?redirect=<the address asked for>`, unless a form holds unsaved edits (it then renders the page, and the form shows its signed-out banner) | renders the page |
 | `GuestOnly` | sign-in and sign-up | renders the page | `Navigate` to `redirect`, or to the contacts |
 
 Both read `useSession()`. While the first `GET /api/auth/me` is in flight they render nothing, so a signed-out visitor never sees the shell flash. `redirect` always goes through `safeReturnPath`, so an outside address is ignored.
@@ -59,14 +59,14 @@ Consequences worth knowing:
 - **No `useState` copies server data.** A copy goes stale the moment someone else saves.
 - **No `useEffect` fetches data.** TanStack Query owns fetching. An effect only talks to something outside React: a timer, focus, a listener.
 - **Derive, don't sync.** A value that follows from props, the URL or the cache is computed during render, never copied into state by an effect.
-- **The edit form freezes its base.** It keeps the contact and the version from the moment Edit was clicked. A background refetch updates the table behind it and never the open form, or the user's typing would jump.
-- **A 401 while editing keeps the draft.** The form stays open, the user signs in again, and the save is retried.
+- **The edit form freezes its base.** `ContactPanelBody` keeps the contact as it was when Edit was clicked and hands that copy to `ContactForm`. A background refetch updates the table behind it and never the open form, so the typing does not jump and a save is always checked against the version that was edited.
+- **A 401 while editing keeps the draft.** The form stays open with a banner whose Sign in link opens a new tab. The user signs in there, comes back and saves. `RequireAuth` does not redirect while `useUnsavedEdits()` is true.
 
 ## Files
 
 ```
 apps/web/src/
-  main.tsx           renders the providers (TanStack Query, BrowserRouter) and App
+  main.tsx           renders the providers (TanStack Query, the data router) and App
   App.tsx            the route table
   routePaths.ts      every route path, as constants
   styles.css         Tailwind and the design tokens
@@ -86,7 +86,8 @@ apps/web/src/
                hooks/  useContactsList.ts (useContacts, contactsQuery, usePrefetchNextPage),
                        useContact.ts (useOpenContactId, useContact, useActivity,
                                        useCloseContactLink, useReturnFocusOnClose),
-                       useListQuery.ts, useCursorHistory.ts (+ test), useCompanyNames.ts
+                       useUpdateContact.ts, useListQuery.ts, useCursorHistory.ts (+ test),
+                       useCompanyNames.ts
                listQuery.ts (pure URL functions), format.ts (fullName, formatDate, formatTotal),
                ContactsTable, ContactRow, SortHeader, SkeletonRow, ContactsResults,
                ResultsFrame, NoContacts, LoadFailed, SearchBox, FilterMenu,
@@ -94,14 +95,16 @@ apps/web/src/
                OfflineBanner, ContactCards, ContactCard, MobileSummary (phones),
                ContactPanel (frame: side, sheet or page), ContactPanelBody (states),
                ContactDetails, ActivityList, activity.ts (describeActivity),
-               ContactForm, ConflictReview, BulkTagBar
+               ContactForm (+ contactFormValues.ts: changedFields, changedLabels),
+               CompanyCombobox, DiscardDialog,
+               ConflictReview, BulkTagBar
     tags/      api.ts, hooks/useTags.ts, TagPill, TagDot
   components/
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
-    ui/        Button, TextField, Banner, Avatar, EmptyState (more as screens need them)
+    ui/        Button, TextField, Banner, Avatar, EmptyState, Toast (more as screens need them)
   hooks/       hooks any part can use: useMediaQuery.ts (DESKTOP_QUERY, WIDE_QUERY),
-               useOnline.ts, useCopy.ts
-  lib/         plain functions, no React: queryClient.ts, initials.ts,
+               useOnline.ts, useCopy.ts, useToast.ts, useUnsavedEdits.ts
+  lib/         plain functions, no React: queryClient.ts, focusTrap.ts, initials.ts,
                tones.ts (TONES, tagTone, avatarTone)
   test/        setup.ts, server.ts (MSW), renderApp.tsx
 ```
@@ -117,6 +120,17 @@ Both `/contacts` and `/contacts/:id` render `ContactsPage`. Opening a name or ca
 - Below 768 px, the contact fills the screen. The list stays mounted and inert under both overlays so it keeps its scroll position.
 
 The name heading receives focus when details load. On close, `useReturnFocusOnClose` looks up the original link by `data-contact-link` and focuses it if it is still present.
+
+### Editing
+
+**Edit** turns the fields into a form in place (`ContactForm`). Tags and activity step aside while it is open.
+
+- Fields hold text. Only fields whose trimmed text differs from the saved contact are sent (`changedFields`), with the version in `If-Match`. A blank field is sent as `null`. Save stays off until something changed, while a save runs, and while offline.
+- The form checks with `contactFormSchema` from `packages/shared`, the same rules the API applies to a PATCH. It checks a field when the user leaves it, then on every keystroke. A failed save focuses the first invalid field.
+- Errors by code: `EMAIL_TAKEN` and a 400's `fieldErrors` sit under their fields; `UNAUTHENTICATED` shows the signed-out banner; a network error or a 5xx shows "Couldn’t save changes" with **Try again**; `VERSION_CONFLICT` shows a notice that someone else saved first (the conflict review replaces it in PR 14). The form never closes on a failure.
+- Company is a free-text combobox (`CompanyCombobox`). As the user types it suggests the account's company names that start with the text (`useCompanyNames`, the same 250 ms pause as the filter), and the list goes away when none match. The value is whatever is in the box, picked or typed, so a new company needs no extra step. ↑ ↓ move, Enter picks without submitting, Esc closes only the list.
+- A save writes the answer into the contact's cache entry, refetches its activity and the list, and shows the toast “Maya Patel saved”.
+- **Unsaved edits.** `useBlocker` stops any navigation (close, Back, another contact, a link), Cancel asks, and the account menu's Sign out asks through `askBeforeLeaving`. All of them show `DiscardDialog`, where focus starts on **Keep editing** and Esc keeps editing. A reload or closing the tab asks through the browser's `beforeunload` prompt. `useReportUnsavedEdits` publishes whether edits exist, so `RequireAuth` and the account menu can see it.
 
 ### Loading details and activity
 
@@ -195,12 +209,12 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 ### Accounts
 
 - [x] A signed-out user reaches sign-in, then the page they asked for. An outside address is ignored. *Check:* test 14. (PR 8)
-- [ ] A 401 on save keeps the draft and the form open. *Check:* test 15. (PR 10)
+- [x] A 401 on save keeps the draft and the form open. *Check:* test 15. (PR 13)
 - [x] No password or session ID is ever kept outside the form, or put in the URL or a log. *Check:* read `features/auth/`. (PR 8)
 
 ### Form and errors
 
-- [ ] An invalid email and a 409 both land on the email field. *Check:* test 11. (PR 10)
+- [x] An invalid email and a 409 both land on the email field. *Check:* test 11. (PR 13)
 - [x] The app branches on error codes from `packages/shared`, never on message text. *Check:* `grep -rn "message ===\|message.includes" apps/web/src` finds nothing. (PR 8)
 - [ ] A 412 shows only contested fields, then saves with the new version. *Check:* tests 4 and 5. (PR 11)
 

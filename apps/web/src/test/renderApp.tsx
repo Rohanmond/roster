@@ -1,9 +1,10 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import {
-  MemoryRouter,
+  createMemoryRouter,
   type NavigateFunction,
   NavigationType,
+  RouterProvider,
   useLocation,
   useNavigate,
   useNavigationType,
@@ -13,7 +14,7 @@ import { createQueryClient } from "@/lib/queryClient";
 
 /**
  * Renders the whole app at `path`, with a fresh cache and in-memory history:
- * the same tree as main.tsx, with MemoryRouter in place of BrowserRouter.
+ * the same tree as main.tsx, with a memory router in place of the browser one.
  *
  * A small probe inside the router reports what the app is showing, so a test
  * can read the address and go Back without reaching into the router.
@@ -34,12 +35,23 @@ export function renderApp(path: string) {
     return null;
   }
 
+  const router = createMemoryRouter(
+    [
+      {
+        path: "*",
+        element: (
+          <>
+            <App />
+            <Probe />
+          </>
+        ),
+      },
+    ],
+    { initialEntries: [path] },
+  );
   const utils = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-        <Probe />
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 

@@ -6,17 +6,24 @@ import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
  * field the form does not have would set an error nobody can see.
  *
  * Returns false when nothing landed on a field, so the caller shows its banner
- * instead and the user is never left with a silent failure.
+ * instead and the user is never left with a silent failure. `focusFirst` moves
+ * focus to the first field that got an error.
  */
 export function showServerFieldErrors<T extends FieldValues>(
   setError: UseFormSetError<T>,
   fieldErrors: Record<string, string>,
   fields: readonly Path<T>[],
+  focusFirst = false,
 ): boolean {
   let shown = false;
   for (const [field, message] of Object.entries(fieldErrors)) {
     if (!fields.includes(field as Path<T>)) continue;
-    setError(field as Path<T>, { type: "server", message });
+    const error = { type: "server", message };
+    if (focusFirst && !shown) {
+      setError(field as Path<T>, error, { shouldFocus: true });
+    } else {
+      setError(field as Path<T>, error);
+    }
     shown = true;
   }
   return shown;

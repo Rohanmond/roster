@@ -7,13 +7,14 @@ export function SignUpPage() {
   const { search } = useLocation();
   return (
     <AuthLayout
-      title="Create account"
+      title="Create your account"
+      description="Everyone signed in shares the same contact list."
       footer={
         <>
           Already have an account?{" "}
           <Link
             to={{ pathname: RoutePath.signIn, search }}
-            className="font-medium text-accent-fg underline"
+            className="font-medium text-accent-fg hover:underline"
           >
             Sign in
           </Link>

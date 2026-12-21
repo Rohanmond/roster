@@ -8,15 +8,16 @@ export function SignInPage() {
   const { search } = useLocation();
   return (
     <AuthLayout
-      title="Sign in"
+      title="Sign in to Roster"
+      description="Welcome back. Use the demo accounts from the README to try two users at once."
       footer={
         <>
-          No account yet?{" "}
+          New here?{" "}
           <Link
             to={{ pathname: RoutePath.signUp, search }}
-            className="font-medium text-accent-fg underline"
+            className="font-medium text-accent-fg hover:underline"
           >
-            Create one
+            Create an account
           </Link>
         </>
       }

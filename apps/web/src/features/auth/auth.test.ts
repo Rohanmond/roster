@@ -67,7 +67,7 @@ async function signInAs(email: string, password: string) {
 describe("the return address (test 14)", () => {
   it("sends a signed-out user to sign-in, then back to the page they asked for", async () => {
     const { location } = renderApp("/contacts?q=maya&tag=VIP");
-    await screen.findByRole("heading", { name: "Sign in" });
+    await screen.findByRole("heading", { name: "Sign in to Roster" });
     const url = new URL(location(), "http://app.test");
     expect(url.pathname).toBe("/sign-in");
     expect(url.searchParams.get("redirect")).toBe("/contacts?q=maya&tag=VIP");

@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { RequestError } from "@/api/client";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
 import { showServerFieldErrors } from "./serverErrors";
 import { preloadContactsPage } from "@/routes/lazyPages";
@@ -70,10 +71,9 @@ export function SignInForm() {
           autoComplete="email"
           error={errors.email?.message}
         />
-        <TextField
+        <PasswordField
           {...register("password")}
           label="Password"
-          type="password"
           autoComplete="current-password"
           error={errors.password?.message}
         />

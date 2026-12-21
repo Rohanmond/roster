@@ -3,10 +3,10 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { ContactPanel } from "@/features/contacts/ContactPanel";
 import { ContactsResults } from "@/features/contacts/ContactsResults";
 import { FilterChips } from "@/features/contacts/FilterChips";
-import { FilterMenu } from "@/features/contacts/FilterMenu";
+import { ListToolbar } from "@/features/contacts/ListToolbar";
 import { OfflineBanner } from "@/features/contacts/OfflineBanner";
 import { quickViewLinks } from "@/features/contacts/listQuery";
-import { SearchBox } from "@/features/contacts/SearchBox";
+import { SelectionProvider } from "@/features/contacts/SelectionProvider";
 import { useListQuery } from "@/features/contacts/hooks/useListQuery";
 import {
   useOpenContactId,
@@ -63,13 +63,12 @@ export function ContactsPage() {
           </div>
           <CopyLinkButton />
         </header>
-        <div className="flex min-h-13 shrink-0 items-start gap-2 px-4 py-2.5">
-          <SearchBox />
-          <FilterMenu />
-        </div>
-        <FilterChips />
-        <OfflineBanner />
-        <ContactsResults />
+        <SelectionProvider>
+          <ListToolbar />
+          <FilterChips />
+          <OfflineBanner />
+          <ContactsResults />
+        </SelectionProvider>
       </div>
       {openId && <ContactPanel id={openId} layout={panelLayout} />}
     </div>

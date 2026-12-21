@@ -1,4 +1,4 @@
-import type { ContactDetail, ContactListPage } from "@roster/shared";
+import type { ContactDetail, ContactListPage, TagRef } from "@roster/shared";
 import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
 
@@ -65,6 +65,39 @@ export function rememberContact(
   updateListRows(queryClient, contact);
   void queryClient.invalidateQueries({
     queryKey: queryKeys.contacts.activity(contact.id),
+  });
+  void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+}
+
+/**
+ * A tag was added or removed. Tag changes never bump the version, so the
+ * version rule above can't apply: the panel entry and every row with this ID
+ * take the new tags as they are. The activity refetches for the new entry,
+ * and the lists refetch, since a tag filter may now include or drop the row.
+ */
+export function setContactTags(
+  queryClient: QueryClient,
+  contactId: string,
+  tags: TagRef[],
+) {
+  queryClient.setQueryData<ContactDetail>(
+    queryKeys.contacts.detail(contactId),
+    (cached) => cached && { ...cached, tags },
+  );
+  queryClient.setQueriesData<ContactListPage>(
+    { queryKey: LIST_KEY },
+    (page) => {
+      if (!page?.items.some((row) => row.id === contactId)) return page;
+      return {
+        ...page,
+        items: page.items.map((row) =>
+          row.id === contactId ? { ...row, tags } : row,
+        ),
+      };
+    },
+  );
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.contacts.activity(contactId),
   });
   void queryClient.invalidateQueries({ queryKey: LIST_KEY });
 }

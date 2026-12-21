@@ -1,10 +1,13 @@
 import type { ContactListItem } from "@roster/shared";
+import { type ChangeEvent, useEffect, useRef } from "react";
 import { WIDE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { ContactRow } from "./ContactRow";
 import { SkeletonRow } from "./SkeletonRow";
 import { SortHeader } from "./SortHeader";
 import { useOpenContactId } from "./hooks/useContact";
-import { headCell } from "./tableCells";
+import { useSelection } from "./hooks/useSelection";
+import { pageTicked } from "./selection";
+import { checkCell, headCell } from "./tableCells";
 
 const SKELETON_ROWS = 12;
 
@@ -15,7 +18,37 @@ function SkeletonRows({ compact }: { compact: boolean }) {
 }
 
 /**
- * Columns in the Figma order. The header sticks to the top of the scrolling
+ * The header checkbox: ticks or unticks the visible page. It reads as mixed
+ * when only some rows are ticked, which only a DOM property can show.
+ */
+function PageCheckbox({ ids }: { ids: string[] }) {
+  const box = useRef<HTMLInputElement>(null);
+  const selection = useSelection();
+  const ticked = pageTicked(selection.ids, ids);
+
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = ticked === "some";
+  }, [ticked]);
+
+  function onChange(event: ChangeEvent<HTMLInputElement>) {
+    selection.setPage(ids, event.target.checked);
+  }
+
+  return (
+    <input
+      ref={box}
+      type="checkbox"
+      aria-label="Select all on this page"
+      checked={ticked === "all"}
+      disabled={ids.length === 0}
+      onChange={onChange}
+      className="size-4 accent-accent-default"
+    />
+  );
+}
+
+/**
+ * Columns in the Figma order, after a checkbox column for bulk tagging. The header sticks to the top of the scrolling
  * area, so it stays visible while the rows scroll under it. From 1280 px,
  * with a contact open beside the list, Email and Phone are hidden so the
  * table fits (design spec, "Desktop layout").
@@ -30,6 +63,8 @@ export function ContactsTable({
   const openId = useOpenContactId();
   const wide = useMediaQuery(WIDE_QUERY);
   const compact = Boolean(openId) && wide;
+  const selection = useSelection();
+  const ids = items.map((contact) => contact.id);
   const rows = loading ? (
     <SkeletonRows compact={compact} />
   ) : (
@@ -38,6 +73,8 @@ export function ContactsTable({
         key={contact.id}
         contact={contact}
         open={contact.id === openId}
+        selected={selection.ids.has(contact.id)}
+        onToggle={selection.toggle}
         compact={compact}
       />
     ))
@@ -51,6 +88,9 @@ export function ContactsTable({
       <caption className="sr-only">Contacts</caption>
       <thead className="sticky top-0 z-10 h-9 bg-surface-subtle text-small text-text-muted shadow-[inset_0_-1px_0_var(--border-subtle)]">
         <tr>
+          <th scope="col" className={checkCell}>
+            <PageCheckbox ids={ids} />
+          </th>
           <SortHeader column="name" label="Name" />
           <th scope="col" className={headCell}>
             Company

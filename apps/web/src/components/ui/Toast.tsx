@@ -1,7 +1,23 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { ToastContext } from "@/hooks/useToast";
+import {
+  type ShowToast,
+  ToastContext,
+  type ToastOptions,
+} from "@/hooks/useToast";
 
 const TOAST_MS = 5000;
+/** A failure with an action stays longer, so there is time to press it. */
+const ACTION_TOAST_MS = 10_000;
+
+const toneClass = {
+  success: "bg-success-bg text-success-fg",
+  danger: "bg-danger-bg text-danger-fg",
+};
+
+interface Shown extends ToastOptions {
+  id: number;
+  message: string;
+}
 
 /**
  * Holds one toast at a time. The region is always on screen and empty until
@@ -9,18 +25,24 @@ const TOAST_MS = 5000;
  * `role="status"`, which the empty states already use).
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(
-    null,
-  );
-  const show = useCallback((message: string) => {
-    setToast((last) => ({ id: (last?.id ?? 0) + 1, message }));
+  const [toast, setToast] = useState<Shown | null>(null);
+  const show = useCallback<ShowToast>((message, options = {}) => {
+    setToast((last) => ({ id: (last?.id ?? 0) + 1, message, ...options }));
   }, []);
+  const tone = toneClass[toast?.tone ?? "success"];
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    const wait = toast.action ? ACTION_TOAST_MS : TOAST_MS;
+    const timer = setTimeout(() => setToast(null), wait);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  function runAction() {
+    const action = toast?.action;
+    setToast(null);
+    action?.onAction();
+  }
 
   return (
     <ToastContext value={show}>
@@ -30,12 +52,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4"
       >
         {toast && (
-          <p
+          <div
             key={toast.id}
-            className="rounded-md bg-success-bg px-4 py-2 text-success-fg shadow-md"
+            className={`pointer-events-auto flex items-center gap-3 rounded-md px-4 py-2 shadow-md ${tone}`}
           >
-            {toast.message}
-          </p>
+            <p>{toast.message}</p>
+            {toast.action && (
+              <button
+                type="button"
+                className="shrink-0 font-medium underline"
+                onClick={runAction}
+              >
+                {toast.action.label}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </ToastContext>

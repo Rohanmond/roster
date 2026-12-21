@@ -152,11 +152,11 @@ Build the base set first, then compose features from it.
 | `ContactsToolbar` | Input, Button, Combobox | `useListQuery` (URL state, debounce) |
 | `ContactsTable`, `ContactCards` | Checkbox, Tag | `useContacts` (TanStack Query) |
 | `Pager` | Button | `useCursorHistory` |
-| `BulkTagBar` | Button, Combobox | `useSelection`, `useBulkTag` |
+| `BulkTagBar` | Button, `TagDialog` | `useSelection`, `useBulkTag` |
 | `ContactPanel`, `ContactPanelBody` | Close or Back link, `ContactDetails`, `ActivityList`, `EmptyState` | `ContactPanelBody` starts `useContact` and `useActivity` together |
 | `ContactForm` | Field, Input | `useContactForm` (frozen base, validation, dirty guard) |
 | `ConflictReview` | Banner, Field, Input | `mergeContact`, a plain tested function |
-| `TagEditor` | Tag, Combobox | `useContactTags` |
+| `TagEditor` | Tag, `TagDialog` | `useAddTag`, `useRemoveTag` |
 | `ActivityList` | Timeline and Show more button | Uses the activity query passed by `ContactPanelBody` |
 | `AccountMenu` | Button, menu | `useSession` |
 | `SignInPage`, `SignUpPage` | Field, Input, Button, Banner | `useSession` |
@@ -215,8 +215,9 @@ Changing sort clears the cursor and returns to the first page.
 
 **Selection and bulk tagging**
 
-- While anything is selected, the toolbar becomes “12 selected · Add tag · Clear”. Nothing shifts and no row is covered.
-- The header checkbox selects the visible page. Selection carries across pages and stops at 500.
+- While anything is selected, the toolbar becomes “12 contacts selected · Clear · Add tag”, as in the Figma frame. Nothing shifts and no row is covered. On phones the search stays, the line above the cards reads “3 selected · Cancel”, and “Add tag to 3 contacts” replaces the pager.
+- Add tag opens “Add a tag to 12 contacts”: search, one radio per tag, “Create “name”” for a new name, and “Contacts that already have VIP are skipped.” under the list. The panel's + opens the same dialog, titled “Add a tag to Maya Patel”, without the tags the contact has.
+- The header checkbox selects the visible page, and shows mixed when only some rows are ticked. Selection carries across pages and stops at 500, with the toast “You can select up to 500 contacts.”
 - Changing search, filters or sort clears the selection.
 - After a failed bulk tag, the selection stays so the user can retry.
 
@@ -278,9 +279,9 @@ An empty database shows “No contacts yet. Run the seed script to load sample c
 - [x] The list is a real `<table>` with a caption. Sortable headers are buttons, and the sorted one has `aria-sort`.
 - [x] The contact name is a link, so rows open from the keyboard. The whole row is not the only target.
 - [ ] Every input has a visible label, and its error is tied to it with `aria-describedby`.
-- [ ] Each row checkbox has a name, such as “Select Maya Patel”.
+- [x] Each row checkbox has a name, such as “Select Maya Patel”. (PR 15, cards too)
 - [x] Opening the panel moves focus to the contact name. Closing it returns focus to the row (or card) that opened it.
-- [ ] Dialogs and sheets trap focus, close on Esc and return focus. (The contact sheet does, from PR 12, and the discard dialog from PR 13. The conflict review's only dialog is the same discard dialog.)
+- [x] Dialogs and sheets trap focus, close on Esc and return focus. (The contact sheet from PR 12, the discard dialog from PR 13, and the tag dialog from PR 15. The conflict review's only dialog is the same discard dialog.)
 - [x] Conflict choices are one radio group per field, labelled with the field name.
 - [ ] Result counts, saves and bulk results are announced politely.
 - [ ] Focus is always visible: a 2 px accent border on inputs, and a 2 px accent ring with a 2 px gap on everything else.

@@ -1,5 +1,6 @@
 import type { ContactListItem } from "@roster/shared";
 import { ContactCard } from "./ContactCard";
+import { useSelection } from "./hooks/useSelection";
 
 const SKELETON_CARDS = 6;
 
@@ -29,6 +30,7 @@ export function ContactCards({
   items: ContactListItem[];
   loading: boolean;
 }) {
+  const selection = useSelection();
   return (
     <ul
       aria-label="Contacts"
@@ -39,7 +41,13 @@ export function ContactCards({
         <SkeletonCards />
       ) : (
         items.map((contact) => (
-          <ContactCard key={contact.id} contact={contact} />
+          <ContactCard
+            key={contact.id}
+            contact={contact}
+            selecting={selection.selecting}
+            selected={selection.ids.has(contact.id)}
+            onToggle={selection.toggle}
+          />
         ))
       )}
     </ul>

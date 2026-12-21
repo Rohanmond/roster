@@ -68,4 +68,7 @@ export const api = {
     (await http.post<T>(path, body)).data,
   patch: async <T>(path: string, body: unknown, config?: AxiosRequestConfig) =>
     (await http.patch<T>(path, body, config)).data,
+  delete: async (path: string) => {
+    await http.delete(path);
+  },
 };

@@ -32,7 +32,7 @@ Screens: [contacts](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=
 | 768–1279 px | 232 px sidebar | Table | Sheet over the list, up to 480 px wide |
 | Under 768 px | Drawer behind a menu button | Cards | Full page with a Back button |
 
-The sidebar holds only real destinations: All contacts and four quick views. The theme switch and the account menu sit at its foot. If dark theme is cut, remove the theme switch too.
+The sidebar holds only real destinations: All contacts, the four quick views, then every other workspace tag by its saved name. The list scrolls when there are many. The theme switch and the account menu sit at its foot. If dark theme is cut, remove the theme switch too.
 
 All three use the same address, `/contacts/:id`, with the list state in the query string. The open contact stays highlighted in the table.
 

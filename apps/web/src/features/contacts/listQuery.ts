@@ -130,8 +130,11 @@ export function parseListQuery(params: URLSearchParams): ListState {
 }
 
 /** Every sidebar link in order: "All contacts", then the tag views. */
-export function quickViewLinks(state: ListState): QuickViewLink[] {
-  return [allContactsLink(state), ...tagViewLinks(state)];
+export function quickViewLinks(
+  state: ListState,
+  tagNames: readonly string[] = [],
+): QuickViewLink[] {
+  return [allContactsLink(state), ...tagViewLinks(state, tagNames)];
 }
 
 const LABELS: Record<`${SortKey}-${SortDir}`, string> = {
@@ -151,9 +154,22 @@ export function sameTag(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
-/** One link per quick view. Each sets the tag filter to exactly its tag. */
-export function tagViewLinks(state: ListState): QuickViewLink[] {
-  return QUICK_VIEWS.map((view) => ({
+/**
+ * One link per quick view, then one per other workspace tag (by its saved
+ * name), so a tag made from the panel or the bulk bar shows up too. Each
+ * sets the tag filter to exactly its tag. `tagNames` is the tag list in the
+ * API's order; a name that matches a quick view in any letter case is not
+ * listed twice.
+ */
+export function tagViewLinks(
+  state: ListState,
+  tagNames: readonly string[] = [],
+): QuickViewLink[] {
+  const builtIn: { label: string; tag: string }[] = [...QUICK_VIEWS];
+  const others = tagNames
+    .filter((name) => !QUICK_VIEWS.some((view) => sameTag(view.tag, name)))
+    .map((name) => ({ label: name, tag: name }));
+  return [...builtIn, ...others].map((view) => ({
     label: view.label,
     tag: view.tag,
     search: withTags(state, [view.tag]),

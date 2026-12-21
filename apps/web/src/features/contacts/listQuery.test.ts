@@ -178,6 +178,27 @@ describe("tagViewLinks", () => {
     expect(vip(["VIP", "Lead"])?.active).toBe(false);
     expect(vip(["VIP"])?.search).toBe("?tag=VIP");
   });
+
+  it("adds the workspace's other tags after the quick views, once each", () => {
+    const links = tagViewLinks({ ...plain, tags: ["rohit"] }, [
+      "Customer",
+      "lead",
+      "Rohan",
+      "Rohit",
+    ]);
+    expect(links.map((link) => link.label)).toEqual([
+      "Leads",
+      "Customers",
+      "Prospects",
+      "VIP",
+      "Rohan",
+      "Rohit",
+    ]);
+    expect(links.find((link) => link.label === "Rohit")).toMatchObject({
+      search: "?tag=Rohit",
+      active: true,
+    });
+  });
 });
 
 describe("toApiParams", () => {

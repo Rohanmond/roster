@@ -71,7 +71,7 @@ Use these IDs in commits, tests and the README.
 | --- | --- | --- |
 | R1 | List | Shows name, email, phone, company, tags and created date. Newest first, 50 per page. |
 | R2 | Search | Matches any part of name, email or phone. Waits 250 ms after typing. Under 2 characters shows a hint and sends nothing. |
-| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views (Leads, Customers, Prospects, VIP) are one-click tag filters. |
+| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views (Leads, Customers, Prospects, VIP) are one-click tag filters, followed by one for every other tag in the workspace, so a new tag appears as soon as it is created. |
 | R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
 | R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
 | R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |

@@ -2,13 +2,22 @@ import { Users } from "lucide-react";
 import { allContactsLink, tagViewLinks } from "./listQuery";
 import { useListQuery } from "./hooks/useListQuery";
 import { TagDot } from "@/features/tags/TagDot";
+import { useTags } from "@/features/tags/hooks/useTags";
 import { ViewLink } from "./ViewLink";
 
-/** "All contacts", then the tag views under a small "Quick views" label. */
+/**
+ * "All contacts", then the tag views under a small "Quick views" label: the
+ * four built in, then every other tag in the workspace, so a new tag appears
+ * as soon as the tag list refetches after it is created.
+ */
 export function QuickViews() {
   const { state } = useListQuery();
+  const { data: tags = [] } = useTags();
   const all = allContactsLink(state);
-  const views = tagViewLinks(state);
+  const views = tagViewLinks(
+    state,
+    tags.map((tag) => tag.name),
+  );
   const allIcon = (
     <Users size={16} aria-hidden="true" className="text-text-muted" />
   );

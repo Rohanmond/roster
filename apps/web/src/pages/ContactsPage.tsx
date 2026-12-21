@@ -6,6 +6,7 @@ import { FilterChips } from "@/features/contacts/FilterChips";
 import { ListToolbar } from "@/features/contacts/ListToolbar";
 import { OfflineBanner } from "@/features/contacts/OfflineBanner";
 import { quickViewLinks } from "@/features/contacts/listQuery";
+import { useTags } from "@/features/tags/hooks/useTags";
 import { SelectionProvider } from "@/features/contacts/SelectionProvider";
 import { useListQuery } from "@/features/contacts/hooks/useListQuery";
 import {
@@ -32,6 +33,7 @@ function panelLayoutFor(desktop: boolean, wide: boolean): PanelLayout {
  */
 export function ContactsPage() {
   const { state } = useListQuery();
+  const { data: tags = [] } = useTags();
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const wide = useMediaQuery(WIDE_QUERY);
   const openId = useOpenContactId();
@@ -42,7 +44,10 @@ export function ContactsPage() {
   const covered = Boolean(openId) && panelLayout !== "side";
   // A quick view's name when the filter is exactly that view, else "Contacts".
   const view =
-    quickViewLinks(state).find((link) => link.active)?.label ?? "Contacts";
+    quickViewLinks(
+      state,
+      tags.map((tag) => tag.name),
+    ).find((link) => link.active)?.label ?? "Contacts";
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">

@@ -68,14 +68,14 @@ Screens: [review changes](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?no
 
 Screens: [all mobile frames](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-108), M1 to M6.
 
-- The menu button opens the quick views drawer, with the account menu at its foot. The account menu opens upward on every width, so Sign out stays on screen. The filter button opens a bottom sheet that also holds sort.
+- The menu button opens the quick views drawer, with the theme switch and the account menu at its foot. The account menu opens upward on every width, so Sign out stays on screen. The filter button opens a bottom sheet that also holds sort.
 - “Select” turns on checkboxes. While contacts are selected, the Add tag button sticks to the bottom of the screen and replaces the pager.
 - Inputs use 16 px text so iOS does not zoom in. Inputs, buttons and icon buttons have a touch area of at least 44 px, even where the drawing is smaller.
 - In edit mode, Save and Cancel stick to the bottom.
 
 ## Tokens
 
-Define these once as CSS variables and map them in Tailwind’s `@theme`. Names match the Figma variables, with a dash for the slash. Components use token names, never raw hex. Light ships first; the dark values are ready if time allows.
+Define these once as CSS variables and map them in Tailwind’s `@theme`. Names match the Figma variables, with a dash for the slash. Components use token names, never raw hex. Both themes ship. Each variable holds its light and dark value through `light-dark()`, and `color-scheme` picks one: the device’s setting by default, or the user’s pick from the theme switch. The dots and the overlay scrims are the same in both.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -231,7 +231,8 @@ Changing sort clears the cursor and returns to the first page.
 
 **Account**
 
-- The sidebar foot shows the signed-in person’s avatar, name and email. Its menu holds one item, Sign out.
+- The sidebar foot shows the theme switch, then the signed-in person’s avatar, name and email. The account menu holds one item, Sign out.
+- The theme switch is three icon buttons in one group named “Theme”: System (monitor), Light (sun) and Dark (moon), each named by its label, with `aria-pressed` on the current pick. System follows the device. A pick applies at once and is remembered on this device.
 - If the session ends during an edit, the form stays open with a banner. Its button opens sign-in in a new tab, and the user then saves as normal. The banner goes away by itself once the session is back.
 
 ## States and copy

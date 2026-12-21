@@ -43,7 +43,7 @@ Everything in the brief ships. Accounts are the one extra that ships with it, be
 1. Created-date filter
 2. 1M-row seed script with `EXPLAIN ANALYZE` results in the README
 3. Two-browser conflict test in Playwright
-4. Dark theme (colours are already in the design spec)
+4. Dark theme (colours are already in the design spec). Done: a System, Light, Dark switch in the sidebar foot
 5. Live URL
 6. AI filter, “Describe a view”
 7. Demo video

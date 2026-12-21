@@ -2,15 +2,17 @@ import { Diamond } from "lucide-react";
 import { Suspense } from "react";
 import { Outlet } from "react-router";
 import { ToastProvider } from "@/components/ui/Toast";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { AccountMenu } from "@/features/auth/AccountMenu";
 import { QuickViews } from "@/features/contacts/QuickViews";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 
 /**
  * The app fills the window and never scrolls as a whole. From 768 px up the
- * 232 px sidebar stands still at full height, with the account menu at its
- * foot, and each page scrolls only its own content area. Below 768 px there
- * is no sidebar: the page's menu button opens the same links in a drawer.
+ * 232 px sidebar stands still at full height, with the theme switch and the
+ * account menu at its foot, and each page scrolls only its own content area.
+ * Below 768 px there is no sidebar: the page's menu button opens the same
+ * links in a drawer.
  */
 export function AppShell() {
   const desktop = useMediaQuery(DESKTOP_QUERY);
@@ -30,7 +32,8 @@ export function AppShell() {
             >
               <QuickViews />
             </nav>
-            <div className="border-t border-border-subtle p-2">
+            <div className="flex flex-col gap-2 border-t border-border-subtle p-2">
+              <ThemeSwitch />
               <AccountMenu />
             </div>
           </aside>

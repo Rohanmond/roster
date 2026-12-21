@@ -1,5 +1,11 @@
 import type { ContactListPage } from "@roster/shared";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,6 +42,34 @@ beforeEach(() => {
 const rows = () => screen.getAllByRole("row").slice(1); // minus the header row
 
 describe("the list (R1)", () => {
+  it.each([360, 1440])(
+    "keeps a way back on an empty cursor page at %i px",
+    async (width) => {
+      window.innerWidth = width;
+      listReturns((params) =>
+        params.has("cursor") ? page([]) : page([contact()]),
+      );
+      const app = renderApp("/contacts?tag=VIP&cursor=c2");
+      const first = await screen.findByRole("button", { name: "First page" });
+      expect(screen.getByText("No contacts on this page")).toBeVisible();
+      await userEvent.setup().click(first);
+      await waitFor(() => expect(app.location()).toBe("/contacts?tag=VIP"));
+    },
+  );
+
+  it("keeps Previous when the last row leaves a later page", async () => {
+    window.innerWidth = 1440;
+    listReturns((params) =>
+      params.has("cursor") ? page([]) : page([contact()], "c2"),
+    );
+    const app = renderApp("/contacts?company=Acme");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await screen.findByText("No contacts on this page");
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    await waitFor(() => expect(app.location()).toBe("/contacts?company=Acme"));
+  });
+
   it("shows name, email, phone, company, tags and created date", async () => {
     listReturns(() =>
       page([

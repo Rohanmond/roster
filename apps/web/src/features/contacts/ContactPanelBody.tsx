@@ -1,9 +1,9 @@
 import type { ContactDetail } from "@roster/shared";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, UserRoundX } from "lucide-react";
 import { useState } from "react";
-import { Link, type To } from "react-router";
+import type { To } from "react-router";
 import { RequestError } from "@/api/client";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ActivityList } from "./ActivityList";
 import { ContactForm } from "./ContactForm";
@@ -12,6 +12,30 @@ import { useActivity, useContact } from "./hooks/useContact";
 
 /** The panel's body in exactly one state: loading, not found, failed or loaded. */
 export function ContactPanelBody({ id, closeTo }: { id: string; closeTo: To }) {
+  // Express reserves this path for company suggestions, which return an array.
+  if (id.toLowerCase() === "companies")
+    return <MissingContact closeTo={closeTo} />;
+  return <ContactContent id={id} closeTo={closeTo} />;
+}
+
+function MissingContact({ closeTo }: { closeTo: To }) {
+  return (
+    <EmptyState
+      role="alert"
+      icon={<UserRoundX size={18} />}
+      title="This contact doesn’t exist."
+      description="Check the link or return to your list to find another contact."
+      actions={
+        <ButtonLink to={closeTo} replace variant="primary">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to contacts
+        </ButtonLink>
+      }
+    />
+  );
+}
+
+function ContactContent({ id, closeTo }: { id: string; closeTo: To }) {
   // Both requests need only the route id. Neither waits for the other.
   const details = useContact(id);
   const activity = useActivity(id);
@@ -35,19 +59,7 @@ export function ContactPanelBody({ id, closeTo }: { id: string; closeTo: To }) {
   }
 
   // A contact the API now says is gone beats the copy in the cache.
-  if (notFound) {
-    return (
-      <EmptyState
-        role="alert"
-        title="This contact doesn’t exist."
-        actions={
-          <Link to={closeTo} className="font-medium text-accent-fg underline">
-            Back to contacts
-          </Link>
-        }
-      />
-    );
-  }
+  if (notFound) return <MissingContact closeTo={closeTo} />;
   // Tags and activity step aside while the fields are being edited.
   if (editing) {
     return <ContactForm contact={editing} onClose={stopEditing} />;

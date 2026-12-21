@@ -59,11 +59,22 @@ docker compose ps
 
 ### Existing installations and redeploys
 
-**Check `SEED_DEMO=false` in the server’s `deploy/.env` before an API rebuild.** The Compose fallback is `true` when the variable is missing or empty. The example only affects new copies. An existing container retains its environment until Compose recreates it.
+**Check `SEED_DEMO=false` in the server’s `deploy/.env` before an API rebuild.** Compose defaults to `false` for missing or empty values. An explicit `true` in an older deployment overrides that default. The example only affects new copies. An existing container retains its environment until Compose recreates it.
 
 The [startup command](../Dockerfile) applies migrations and runs the seed when enabled. The [seed](../apps/api/src/db/seed.ts) recalculates tag links for existing contacts. Repeating it can restore removed tags or assign a new tag to unrelated contacts without activity history. For a populated workspace, skip the first-deployment steps and keep seeding off. Changing this setting prevents future runs and leaves existing data as-is.
 
-After updating the environment, use `docker compose up -d --build` from `/opt/roster/deploy` during a planned rollout. A named volume persists data across container replacement. Keep independent backups and test restores if you need to recover from instance loss.
+For a flag-only change, edit the existing file on the instance. Keep all other values intact. Check the effective flag before recreating the API with its current image. This briefly interrupts API traffic. The commands leave PostgreSQL and Caddy running.
+
+```sh
+cd /opt/roster/deploy
+docker compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["api"]["environment"]["SEED_DEMO"])'
+# Continue only if the value above is false.
+docker compose up -d --no-deps --no-build --pull never api
+docker compose exec -T api printenv SEED_DEMO
+curl -fsS https://roster-contact.vercel.app/api/healthz
+```
+
+Expect `false` in the running container and a healthy response after startup. For a code rollout, use `docker compose up -d --build` from `/opt/roster/deploy`. A named volume persists data across container replacement. Keep independent backups and test restores if you need to recover from instance loss.
 
 ## Delivery and verification
 

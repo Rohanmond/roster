@@ -1,5 +1,7 @@
+import { Search } from "lucide-react";
 import { useEffect, useEffectEvent } from "react";
 import { RequestError } from "@/api/client";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { BulkTagBar } from "./BulkTagBar";
 import { ContactCards } from "./ContactCards";
@@ -81,11 +83,25 @@ export function ContactsResults() {
   }
 
   if (page.items.length === 0) {
-    // The column headers stay on desktop, so the page does not jump (Figma S4).
+    // Editing the last match can empty a later page. Its cursor still
+    // gives the pager a way back without dropping filters or selection.
     return (
-      <ResultsFrame refreshing={refreshing}>
+      <ResultsFrame
+        refreshing={refreshing}
+        scrollKey={scrollKey}
+        footer={state.cursor && pager}
+      >
         {desktop && <ContactsTable items={[]} loading={false} />}
-        <NoContacts />
+        {state.cursor ? (
+          <EmptyState
+            role="status"
+            icon={<Search size={18} />}
+            title="No contacts on this page"
+            description="Go back a page to see earlier results."
+          />
+        ) : (
+          <NoContacts />
+        )}
       </ResultsFrame>
     );
   }

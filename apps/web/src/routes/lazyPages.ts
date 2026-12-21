@@ -24,6 +24,10 @@ export function preloadContactsPage() {
   void loadContactsPage();
 }
 
+export const NotFoundPage = lazy(() =>
+  import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
+);
+
 export const SignInPage = lazy(() =>
   import("@/pages/SignInPage").then((m) => ({ default: m.SignInPage })),
 );

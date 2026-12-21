@@ -45,10 +45,8 @@ export function AccountMenu() {
 
   function signOutNow() {
     setOpen(false);
-    // The session becomes null either way, and RequireAuth then sends the
-    // user to sign-in.
     // With unsaved edits open, the form asks first.
-    askBeforeLeaving(() => signOut.mutate());
+    askBeforeLeaving(signOut);
   }
 
   if (!user) return null;
@@ -88,7 +86,6 @@ export function AccountMenu() {
           ref={firstItem}
           type="button"
           role="menuitem"
-          disabled={signOut.isPending}
           className="flex min-h-11 w-full items-center rounded px-2 text-left hover:bg-state-hover md:min-h-8"
           onClick={signOutNow}
         >

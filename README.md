@@ -124,10 +124,9 @@ The demo has no workspace invitations, roles, sign-in throttling, password reset
 
 ### Known issues
 
-- A failed sign-out request can show the sign-in page while the server session remains valid. Refresh to check, then retry sign-out if needed.
-- A failed initial session check can redirect to sign-in. If an edit empties a later filtered page, the pager can disappear. Remove `cursor` from the URL to return to page one.
-- An invalid contact link such as `/contacts/companies` can show the page error. Reopen the panel to retry a failed activity request. Long activity values may overflow a narrow panel.
-- Automatic reseeding can change tags on restart. Follow the [deployment instructions](docs/deployment.md#backend-lightsail) to keep it disabled.
+- A failed initial session check can redirect to sign-in. Long activity values may overflow a narrow panel.
+- If sign-out fails, the workspace stays hidden. Select **Retry sign out** before leaving a shared device. The server session can remain active until the request succeeds. Blocking browser storage limits this protection to the current tab until reload.
+- Automatic seeding defaults to off. Older installations can still specify `SEED_DEMO=true`. [Check the running API](docs/deployment.md#existing-installations-and-redeploys) before relying on a restart to preserve tag assignments.
 
 ## Docs
 

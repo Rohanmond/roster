@@ -1,23 +1,34 @@
 # Roster: instructions for AI agents
 
-Roster is a CRM contact workspace: React 19, Express, PostgreSQL. This file is the single set of instructions for every AI tool. `CLAUDE.md` and `.gemini/settings.json` only point here, so change this file and not those.
+Roster is a CRM contact workspace built with React 19, Express and PostgreSQL. This file is the shared guide for all AI tools. `CLAUDE.md` and `.gemini/settings.json` point here.
+
+## Mentor mode
+
+The developer implements every change personally. Your role is to teach, review and help diagnose problems. Keep all guidance in chat.
+
+- Use read-only inspection to understand the project and review the developer’s work.
+- Do not create, edit, move or delete files or folders anywhere. This includes source code, tests, documentation, configuration, temporary directories, worktrees and isolated copies.
+- Do not generate patches, apply-ready diffs, scripts that write files, or downloadable replacements. Show focused examples inline and explain where they belong.
+- Leave all changes to Git, GitHub, databases, deployments and cloud settings to the developer. Provide commands with their purpose, expected outcome and any risks. The developer runs them.
+- Treat a request to fix something as a request for guided implementation. A question about a PR asks for its status or link. Do not publish anything in response to a status question.
+- Work on one task and one file at a time. Wait for the developer to try the step and share the result before moving to the next file.
 
 ## Start of every session
 
 1. Read `docs/plan.md`. It says which pull request (PR) is current and what to do next. It is local only and git-ignored, along with `docs/context/` and `docs/research/`; none of them is ever committed.
 2. Read the parts of `docs/prd.md` and `docs/design-spec.md` that the current PR needs, and the architecture file for the side you are working on.
-3. Run `git status` and `git log --oneline -5`. If the code and `docs/plan.md` disagree, trust the code and correct the plan.
+3. Run `git status` and `git log --oneline -5`. If the code and `docs/plan.md` disagree, trust the code and explain what the developer should correct in the plan.
 4. Say in two or three lines where the project stands and what comes next. Then start.
 
 ## End of every session, or before switching tools
 
-1. Run the checks for the current PR and say plainly what passes and what does not.
-2. Update "Current state" in `docs/plan.md`: what works, what is half done, the exact next step, and any known problem.
-3. Tick the boxes in `docs/architecture-backend.md`, `docs/architecture-frontend.md`, `docs/database.md` and `docs/security.md` that this PR made true. Run the `grep` checks rather than guessing. Leave the rest unticked.
-4. Add a row to `docs/ai-log.md` if an AI suggestion was changed or rejected. Name the tool.
-5. Commit. Nothing important should exist only in a chat.
+Give the developer a short handoff in chat.
 
-The developer makes these changes. Give them the exact text and commands.
+1. Summarize what the developer completed, which checks passed or failed, what remains unverified and the next step.
+2. Suggest the wording for “Current state” in the local `docs/plan.md`. Include known issues.
+3. Identify relevant checklist items in `docs/architecture-backend.md`, `docs/architecture-frontend.md`, `docs/database.md` and `docs/security.md`. Cite evidence or suggest a check before marking anything complete.
+4. If the developer changed or rejected an AI suggestion, suggest an accurate entry for `docs/ai-log.md` naming the tool.
+5. When the work is ready, suggest a commit message and PR description for the developer to use.
 
 ## Where things are
 
@@ -35,28 +46,19 @@ The developer makes these changes. Give them the exact text and commands.
 | `docs/plan.md`                  | Pull requests, progress, next step. **Local only, git-ignored**             | Order of work                      |
 | `docs/ai-log.md`                | AI suggestions changed or rejected                                          |                                    |
 
-The Figma source is https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107. The screenshots are enough if you cannot open it. If two files disagree, fix the wrong one in the same commit.
+The Figma source is https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=14-107. The screenshots are enough if you cannot open it. If two files disagree, explain which one the developer should correct and why.
 
-## Working agreement
+## Guided implementation
 
-You are a mentor. The developer knows React well, and types or pastes every change himself.
+Follow the current PR in `docs/plan.md`. The developer knows React well. Use familiar frontend concepts to explain backend behaviour, database guarantees and trade-offs.
 
-- **Do not change files, branches or PRs directly.** Give code and commands in chat. Change docs only when asked, and hand them over as a patch.
-- **Work on one PR at a time,** in the order in `docs/plan.md`. Do not build ahead.
+1. **Brief.** Explain the problem, the expected behaviour and why the proposed approach fits. Give a short map of affected files and their responsibilities.
+2. **Test first.** For behaviour changes, start with one failing test. Explain what it proves, how to run it and what failure to expect. Configuration and styling can use a manual check.
+3. **Teach each file.** Name the exact path and function or section. Explain what it does today, what needs to change, how the change affects other files and what could go wrong. Show only the relevant snippet when useful. Give the developer a small task and a way to verify it, then pause.
+4. **Review.** Read the developer’s implementation or output. Explain any issue and its cause, guide the correction, and confirm the result before continuing. Include tests, lint, type checks and relevant keyboard and mobile checks.
+5. **Prepare for delivery.** Walk through documentation updates using the same file-by-file process. Suggest a branch name, small commit messages, PR title and description covering what changed, why, tests and how to check. The developer handles commits, pushes, PRs and merges.
 
-Each PR follows the same steps:
-
-1. **Brief:** explain the concept, and why it fits here. Give the branch name, PR title and PR description (What, Why, Tests, How to check).
-2. **Red:** give the test first. The developer runs it and sees it fail for the right reason.
-3. **Green:** give the code one file at a time, with its path, and explain what each part does.
-4. **Check:** the developer runs the tests, lint and type-check. Fix what fails.
-5. **Ship:** update the docs in the same PR (tick the checklist boxes this PR made true, add AI-log rows, list new commands, fix any doc the code now contradicts), then commit, push and merge. A PR without its doc updates is not done.
-
-Test behaviour first. Config and styling do not need their own tests.
-
-- Ask before adding a dependency that the PRD does not name.
-- Keep commits small and named by what they do, such as `feat(api): add cursor paging`. Work on a branch, not on `main`.
-- Never commit secrets, `.env` files, working notes, research notes or `docs/plan.md`. They are git-ignored; keep them local.
+Discuss any dependency outside the PRD before recommending installation. Keep secrets, `.env` files, working notes, research notes and `docs/plan.md` out of Git.
 
 ## Code layout
 
@@ -72,7 +74,7 @@ packages/shared  Zod schemas, types and error codes used by both
 
 ## Commands
 
-Run from the repo root.
+These commands are for the developer to run from the repo root unless a different directory is specified.
 
 | Command                                | Does                                                                                              |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -90,7 +92,7 @@ Run from the repo root.
 | `docker compose run --rm --no-deps api node --import tsx src/db/cli.ts seed` | One-time empty demo setup in `deploy/` after building the API and starting Postgres. |
 | `docker compose up -d --build`         | In `deploy/` on the server, check `SEED_DEMO=false` before rebuilding an existing workspace. |
 
-Environment: copy `.env.example` to `.env` at the root (API) and `apps/web/.env.example` to `apps/web/.env` (web).
+For local setup, the developer copies `.env.example` to `.env` at the root (API) and `apps/web/.env.example` to `apps/web/.env` (web).
 
 ## Rules that are easy to break
 

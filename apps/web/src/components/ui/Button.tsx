@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { Link } from "react-router";
 
 /** The design spec's four button styles, on its tokens. */
 const variants = {
@@ -28,13 +29,36 @@ export function Button({
   className = "",
   ...rest
 }: ButtonProps) {
-  const classes = [
+  return (
+    <button
+      {...rest}
+      type={type}
+      className={buttonClasses(variant, block, className)}
+    />
+  );
+}
+
+/** Keep navigation as a real link, with the same sizing and contrast as a button. */
+export function ButtonLink({
+  variant = "secondary",
+  className = "",
+  ...rest
+}: ComponentProps<typeof Link> & { variant?: keyof typeof variants }) {
+  return (
+    <Link {...rest} className={buttonClasses(variant, false, className)} />
+  );
+}
+
+function buttonClasses(
+  variant: keyof typeof variants,
+  block: boolean,
+  className: string,
+) {
+  return [
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 font-medium md:min-h-8",
     "disabled:cursor-not-allowed disabled:opacity-50",
     variants[variant],
     block ? "w-full" : "",
     className,
   ].join(" ");
-
-  return <button {...rest} type={type} className={classes} />;
 }

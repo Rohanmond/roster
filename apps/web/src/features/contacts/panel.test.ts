@@ -123,15 +123,20 @@ describe("the contact panel (R7)", () => {
     await waitFor(() => expect(app.location()).toBe("/contacts"));
   });
 
-  it("says so when the contact does not exist", async () => {
-    renderApp("/contacts/nope");
-    expect(
-      await screen.findByText("This contact doesn’t exist."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Back to contacts" }),
-    ).toBeInTheDocument();
-  });
+  it.each(["nope", "companies", "COMPANIES"])(
+    "returns from missing contact %s to the same view",
+    async (id) => {
+      const app = renderApp("/contacts/" + id + "?tag=VIP&cursor=second");
+      expect(
+        await screen.findByText("This contact doesn’t exist."),
+      ).toBeVisible();
+      const back = screen.getByRole("link", { name: "Back to contacts" });
+      await userEvent.setup().click(back);
+      await waitFor(() =>
+        expect(app.location()).toBe("/contacts?tag=VIP&cursor=second"),
+      );
+    },
+  );
 
   it("says “doesn’t exist” when a contact seen earlier is gone, not the cached copy", async () => {
     let gone = false;
@@ -284,7 +289,35 @@ describe("activity (R14)", () => {
     renderApp("/contacts/c1");
 
     await screen.findByText("Couldn’t load activity.");
-    expect(screen.getByRole("heading", { name: "Maya Patel" })).toBeVisible();
+    const heading = screen.getByRole("heading", { name: "Maya Patel" });
+    activityReturns({ "": { items: [edit], nextCursor: null } });
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Dana")).toBeVisible();
+    expect(heading).toBeVisible();
+  });
+
+  it("retries the failed activity cursor and keeps earlier entries", async () => {
+    const cursors: (string | null)[] = [];
+    server.use(
+      http.get(API + ApiPath.contacts.activity(maya.id), ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get("cursor");
+        cursors.push(cursor);
+        if (!cursor)
+          return HttpResponse.json({ items: [edit], nextCursor: "older" });
+        if (cursors.length === 2) return HttpResponse.error();
+        return HttpResponse.json({ items: [tagAdded], nextCursor: null });
+      }),
+    );
+    renderApp("/contacts/c1");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Show more" }));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByText("Dana")).toBeVisible();
+    await user.click(retry);
+    expect(await screen.findByText("added a tag")).toBeVisible();
+    expect(cursors).toEqual([null, "older", "older"]);
   });
 
   it("reads as the spec says: who, what, old → new, and the tag", async () => {

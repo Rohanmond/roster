@@ -5,11 +5,14 @@ import { useSession } from "@/features/auth/hooks/useSession";
 import { TagPill } from "@/features/tags/TagPill";
 import { describeActivity } from "./activity";
 import { formatActivityTime, formatExact } from "./format";
-import { useActivity } from "./hooks/useContact";
+import type { useActivity } from "./hooks/useContact";
 
 /** "Recent activity": every field edit and tag change, newest first (R14). */
-export function ActivityList({ contactId }: { contactId: string }) {
-  const query = useActivity(contactId);
+export function ActivityList({
+  query,
+}: {
+  query: ReturnType<typeof useActivity>;
+}) {
   const { data: user } = useSession();
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const loading = query.isPending;

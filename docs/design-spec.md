@@ -152,11 +152,11 @@ Build the base set first, then compose features from it.
 | `ContactsTable`, `ContactCards` | Checkbox, Tag | `useContacts` (TanStack Query) |
 | `Pager` | Button | `useCursorHistory` |
 | `BulkTagBar` | Button, Combobox | `useSelection`, `useBulkTag` |
-| `ContactPanel`, `ContactPanelBody` | Close or Back link, `ContactDetails`, `ActivityList`, `EmptyState` | `ContactPanel` calls `useContact` |
+| `ContactPanel`, `ContactPanelBody` | Close or Back link, `ContactDetails`, `ActivityList`, `EmptyState` | `ContactPanelBody` starts `useContact` and `useActivity` together |
 | `ContactForm` | Field, Input | `useContactForm` (frozen base, validation, dirty guard) |
 | `ConflictReview` | Banner, Field, Input | `mergeContact`, a plain tested function |
 | `TagEditor` | Tag, Combobox | `useContactTags` |
-| `ActivityList` | — | `useActivity` |
+| `ActivityList` | Timeline and Show more button | Uses the activity query passed by `ContactPanelBody` |
 | `AccountMenu` | Button, menu | `useSession` |
 | `SignInPage`, `SignUpPage` | Field, Input, Button, Banner | `useSession` |
 
@@ -183,7 +183,7 @@ The Filter button opens a menu holding the filters themselves (`docs/design/09-f
 | Control | Behaviour |
 | --- | --- |
 | Tag | Checkboxes, any number. Choosing two means a contact with either one matches (any of) |
-| Company | Single select. A text box narrows a scrolling list of the account's company names (up to 50, from `GET /contacts/companies`). Clicking a name applies it; clicking the chosen name again clears it. The chosen name is tinted with a tick. Enter applies exactly what was typed. Leaving the box applies nothing. Not multi-select, by decision |
+| Company | Single select. Show up to 50 suggestions on open. Refresh suggestions 250 ms after typing pauses. Keep the previous results visible while loading. Clicking a name applies it and marks it with a tick. Clicking the selected name clears it. Enter applies the current text immediately. Leaving the field applies nothing. |
 | Clear filters | The menu's footer. Always shown; disabled when no filter is set |
 
 Layout rules, so the menu never breaks:
@@ -262,6 +262,8 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 | Bulk tag done | Toast | Added VIP to 9 contacts. 3 already had it. |
 | Bulk tag failed | Toast, selection kept | Couldn’t add tag. Network error, with the request ID. Retrying is safe, because adding a tag twice changes nothing. **Try again** |
 | No tags | Panel | No tags yet. **Add tag** |
+| Activity loading | Panel, below the contact details | Loading activity… |
+| Activity failed | Panel, below the contact details | Couldn’t load activity. |
 | No activity | Panel | No activity yet. Edits and tag changes appear here. |
 | Offline | Banner above the table, Save disabled | You’re offline. Showing the last loaded contacts; saving is paused. |
 

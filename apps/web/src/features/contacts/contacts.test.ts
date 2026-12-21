@@ -1,5 +1,5 @@
 import type { ContactListPage } from "@roster/shared";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -277,6 +277,36 @@ describe("filters (R3)", () => {
     expect(
       screen.getByRole("button", { name: "Filter · 2" }),
     ).toBeInTheDocument();
+  });
+
+  it("loads initial companies immediately and waits 250 ms after the last change", async () => {
+    const prefixes: string[] = [];
+    server.use(
+      http.get(`${API}${ApiPath.contacts.companies}`, ({ request }) => {
+        const prefix = new URL(request.url).searchParams.get("prefix") ?? "";
+        prefixes.push(prefix);
+        return HttpResponse.json([prefix ? "Northwind" : "Acme"]);
+      }),
+    );
+    renderApp("/contacts");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Filter" }));
+    await screen.findByRole("button", { name: "Acme" });
+    const input = screen.getByLabelText("Company");
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(input, { target: { value: "no" } });
+      await act(() => vi.advanceTimersByTimeAsync(150));
+      fireEvent.change(input, { target: { value: "north" } });
+      expect(input).toHaveValue("north");
+      await act(() => vi.advanceTimersByTimeAsync(249));
+      expect(prefixes).toEqual([""]);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(prefixes).toEqual(["", "north"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("suggests company names as you type, and picking one filters by it", async () => {

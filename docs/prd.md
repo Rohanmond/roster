@@ -40,7 +40,7 @@ Everything in the brief ships. Accounts are the one extra that ships with it, be
 
 **If time allows, in this order**
 
-1. Created-date filter (company suggestions are done: the filter menu lists matching names as you type)
+1. Created-date filter
 2. 1M-row seed script with `EXPLAIN ANALYZE` results in the README
 3. Two-browser conflict test in Playwright
 4. Dark theme (colours are already in the design spec)
@@ -71,7 +71,7 @@ Use these IDs in commits, tests and the README.
 | --- | --- | --- |
 | R1 | List | Shows name, email, phone, company, tags and created date. Newest first, 50 per page. |
 | R2 | Search | Matches any part of name, email or phone. Waits 250 ms after typing. Under 2 characters shows a hint and sends nothing. |
-| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Quick views (Leads, Customers, Prospects, VIP) are one-click tag filters. |
+| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views (Leads, Customers, Prospects, VIP) are one-click tag filters. |
 | R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
 | R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
 | R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |
@@ -243,7 +243,7 @@ REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, reque
 | `POST /auth/sign-out` | Ends the session | 204, even when already signed out |
 | `GET /auth/me` | The signed-in user | 200 `{id, name, email}` · 401 |
 | `GET /contacts` | List: `q, tag, company, sort, dir, limit, cursor` | 200 `{items, nextCursor, total: {value, capped}}` · 400 |
-| `GET /contacts/companies` | `prefix`. Up to 8 company names that start with it, ignoring letter case, A–Z, once each | 200 `string[]` · 400 |
+| `GET /contacts/companies` | `prefix`. Up to 50 company names that start with it, ignoring letter case, A–Z, once each | 200 `string[]` · 400 |
 | `GET /contacts/:id` | One contact with tags | 200 with `ETag: "<version>"` · 404 |
 | `PATCH /contacts/:id` | Changed fields only, with `If-Match: "<version>"` | 200 · 400 · 404 · 409 `EMAIL_TAKEN` · 412 `VERSION_CONFLICT` · 428 missing or malformed `If-Match` |
 | `GET /tags` | All tags | 200 |
@@ -338,5 +338,7 @@ Each test is written first, in the PR that builds its feature. Never cut tests 1
 | 16 | Migrations run once | A run on an empty database creates the tables and records each file (`0001`, `0002`), and a second run applies nothing | API |
 | 17 | Migrations are not edited | Changing an applied file makes the runner stop with a checksum error | API |
 | 18 | Contact navigation | Open from a filtered list, check the sheet keyboard controls and return to the same row or card. A 404 overrides stale details. Show more loads older activity. | Component |
+| 19 | Panel latency | Activity starts while details are pending. Details stay visible if activity fails. | Component |
+| 20 | Suggestion request volume | Open the company picker and type rapidly. Only the initial and settled prefixes trigger lookups. | Component |
 
 CI runs ESLint (TypeScript and React Hooks rules), `tsc` and all tests on every push.

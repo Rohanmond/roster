@@ -118,7 +118,19 @@ Both `/contacts` and `/contacts/:id` render `ContactsPage`. Opening a name or ca
 
 The name heading receives focus when details load. On close, `useReturnFocusOnClose` looks up the original link by `data-contact-link` and focuses it if it is still present.
 
-`ContactPanel` calls `useContact(id)`. A 404 takes precedence over cached data. Once details are available, `ActivityList` calls `useActivity(contact.id)`. The timeline uses `useInfiniteQuery` for 20 entries at a time, newest first. **Show more** follows the activity cursor independently of list pagination.
+### Loading details and activity
+
+`ContactPanelBody` calls `useContact(id)` and `useActivity(id)` in the same render. Both use the route ID, so the timeline request can start while the details response is pending. The two queries have separate cache keys and pass their abort signals to the HTTP client.
+
+- If activity arrives first, the panel waits for the contact before displaying the timeline. A 404 takes precedence over cached details.
+- If details arrive first, they are immediately readable. The timeline shows its own loading or error message. If both queries failed, **Try again** in the contact error state retries both.
+- `ActivityList` receives the activity query result. **Show more** follows its cursor for 20 older entries at a time, independently of list pagination.
+
+### Company suggestions
+
+`useCompanyNames` loads suggestions for the initial prefix when the filter menu opens. Typing updates the field immediately. After 250 ms without another change to the trimmed prefix, the hook updates the TanStack Query key. Changing the prefix or unmounting the field cancels the pending timer.
+
+The previous suggestions stay visible during the request. Each prefix stays fresh for 60 seconds. Pressing Enter applies the current text immediately, even while a timer is pending.
 
 ## Rules
 
@@ -177,6 +189,8 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [ ] The bulk selection is a set of IDs in `useSelection`, and nothing else. *Check:* read it; it holds IDs only. (PR 12)
 - [x] The signed-in user comes from TanStack Query, not a context or a prop chain. *Check:* `grep -rn "useSession" apps/web/src` shows every reader calling it. (PR 8)
 - [x] Opening and closing a contact preserves the list query, scroll position and focus on the originating link. `panel.test.ts` covers the URL, keyboard navigation, mobile return and a 404 after a cached read.
+- [x] `panel.test.ts` holds the details response open and checks that activity starts once. Another case verifies that an activity error leaves the contact visible.
+- [x] `contacts.test.ts` checks the initial suggestion request and advances fake timers to verify a single lookup 250 ms after the last change.
 
 ### Accounts
 

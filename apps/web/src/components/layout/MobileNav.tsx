@@ -1,6 +1,7 @@
 import { Diamond, Menu, X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useState } from "react";
 import { useLocation } from "react-router";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { AccountMenu } from "@/features/auth/AccountMenu";
 import { QuickViews } from "@/features/contacts/QuickViews";
 
@@ -57,7 +58,7 @@ export function MobileNav() {
         <div className="fixed inset-0 z-30" onKeyDown={closeOnEscape}>
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-text-fg/30"
+            className="absolute inset-0 bg-black/30"
             onClick={closeDrawer}
           />
           <nav
@@ -87,7 +88,8 @@ export function MobileNav() {
             <div className="min-h-0 flex-1 overflow-y-auto px-2">
               <QuickViews />
             </div>
-            <div className="border-t border-border-subtle p-2">
+            <div className="flex flex-col gap-2 border-t border-border-subtle p-2">
+              <ThemeSwitch />
               <AccountMenu />
             </div>
           </nav>

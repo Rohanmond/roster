@@ -1,11 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import path from "node:path";
 import request from "supertest";
-import { Pool } from "pg";
 import type { ContactListItem, ContactListPage } from "@roster/shared";
 import { buildApp } from "../../app.js";
 import { migrate } from "../../db/migrate.js";
 import { ACCOUNT_ID, DEMO_USERS, seed } from "../../db/seed.js";
+import { resetSchema, testPool } from "../../test-database.js";
 
 const MIGRATIONS = path.join(
   import.meta.dirname,
@@ -17,11 +17,7 @@ const MIGRATIONS = path.join(
 const APP_ORIGIN = "http://localhost:5173";
 const OTHER_ACCOUNT = "00000000-0000-0000-0000-000000000002";
 
-const pool = new Pool({
-  connectionString:
-    process.env["TEST_DATABASE_URL"] ??
-    "postgres://roster:roster@localhost:5433/roster_test",
-});
+const pool = testPool();
 
 /** A supertest agent that is signed in as Rohan. */
 async function signedIn() {
@@ -103,7 +99,7 @@ async function pageThrough(agent: Agent, query: string): Promise<string[]> {
 const names = (items: ContactListItem[]) => items.map((i) => i.firstName);
 
 beforeEach(async () => {
-  await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+  await resetSchema(pool);
   await migrate(pool, MIGRATIONS);
   await seed(pool, 0); // users and the four tags, no contacts
 });
@@ -376,5 +372,21 @@ describe("GET /api/contacts/companies", () => {
       .get("/api/contacts/companies?prefix=%25")
       .expect(200);
     expect(res.body).toEqual([]);
+  });
+});
+
+describe("the database refuses a version below 1", () => {
+  it("rejects both a new row and an edit with version 0", async () => {
+    const insert = (version: number) =>
+      pool.query(
+        `INSERT INTO contacts (account_id, first_name, version) VALUES ($1, 'Vera', $2)`,
+        [ACCOUNT_ID, version],
+      );
+    await expect(insert(0)).rejects.toThrow(/contacts_version_check/);
+
+    await insert(1);
+    await expect(
+      pool.query("UPDATE contacts SET version = 0 WHERE first_name = 'Vera'"),
+    ).rejects.toThrow(/contacts_version_check/);
   });
 });

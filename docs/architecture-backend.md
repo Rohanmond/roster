@@ -53,6 +53,7 @@ apps/api/
       connection.ts     the Kysely instance and the pg pool
       migrate.ts        the runner that uses schema_migrations
       seed.ts           5,000 contacts, four tags, two users
+    test-database.ts    testPool() and resetSchema(): the only way tests empty a database
     middleware/
       session.ts        reads the cookie, loads the user, or 401
       cors.ts           one allowed origin, and answers OPTIONS
@@ -93,6 +94,7 @@ Why they live there is below. Which index serves which query, and how paging and
 | No two users share a sign-in email | `users_email_uq` |
 | A stale save cannot overwrite a newer one | `UPDATE … WHERE id = $1 AND account_id = $2 AND version = $3`, 0 rows is 412 |
 | A contact cannot hold the same tag twice | `contact_tags` primary key |
+| A contact's version is 1 or more | `contacts_version_check` (migration 0003) |
 
 Never check first and write second. Two requests can pass the same check at the same moment.
 
@@ -102,7 +104,7 @@ A service throws an error carrying a code. The handler maps it:
 
 | Code | Status |
 | --- | --- |
-| `VALIDATION_FAILED` | 400 |
+| `VALIDATION_FAILED` | 400, and 413 for a body over the 100 kB limit (the handler answers it directly) |
 | `UNAUTHENTICATED` | 401 |
 | `NOT_FOUND` | 404 |
 | `EMAIL_TAKEN` | 409 |
@@ -130,6 +132,8 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [x] Every response carries a request ID, errors included. *Check:* the error-handler test. (PR 1)
 
 ### Data
+
+- [x] API tests may empty only a database whose name ends in `_test`. *Check:* `grep -rn "DROP SCHEMA" apps/api/src` finds only `test-database.ts`, which reads `current_database()` first and refuses anything else. (PR 12)
 
 - [x] No service runs a `SELECT` to check uniqueness or a version before an `INSERT` or `UPDATE`. *Check:* read the save path, and tests 1 and 2. (PR 6)
 

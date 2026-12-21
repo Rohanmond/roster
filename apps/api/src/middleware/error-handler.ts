@@ -26,6 +26,17 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     return;
   }
 
+  // express.json() refused a body over its limit (100 kB by default): 413,
+  // not a 500, since the client sent too much.
+  if ((error as { type?: string }).type === "entity.too.large") {
+    res.status(413).json({
+      code: ErrorCode.VALIDATION_FAILED,
+      message: "The request is too large.",
+      requestId: req.id,
+    });
+    return;
+  }
+
   req.log?.error({ err: error }, "request failed");
   res.status(500).json({
     code: ErrorCode.INTERNAL,

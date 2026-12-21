@@ -59,15 +59,22 @@ export async function listContacts(
     ? decodeCursor(query.cursor, hash, query.sort)
     : undefined;
 
-  const [rows, total] = await Promise.all([
-    findContactPage(db, filters, {
-      sort: query.sort,
-      dir: query.dir,
-      after,
-      limit: query.limit + 1,
-    }),
-    countContacts(db, filters, COUNT_CAP + 1),
-  ]);
+  // One snapshot for both reads. Run side by side on two connections they
+  // could see different commits, and a page of matches would come back with a
+  // total of 0. REPEATABLE READ gives the page and the count the same view of
+  // the table; the cost is that they run one after the other.
+  const [rows, total] = await db
+    .transaction()
+    .setIsolationLevel("repeatable read")
+    .execute(async (trx) => {
+      const page = await findContactPage(trx, filters, {
+        sort: query.sort,
+        dir: query.dir,
+        after,
+        limit: query.limit + 1,
+      });
+      return [page, await countContacts(trx, filters, COUNT_CAP + 1)] as const;
+    });
 
   const hasMore = rows.length > query.limit;
   const page = rows.slice(0, query.limit);

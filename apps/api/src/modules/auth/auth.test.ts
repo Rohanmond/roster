@@ -1,10 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import path from "node:path";
 import request from "supertest";
-import { Pool } from "pg";
 import { buildApp } from "../../app.js";
 import { migrate } from "../../db/migrate.js";
 import { DEMO_USERS, seed } from "../../db/seed.js";
+import { resetSchema, testPool } from "../../test-database.js";
 
 const MIGRATIONS = path.join(
   import.meta.dirname,
@@ -15,15 +15,11 @@ const MIGRATIONS = path.join(
 );
 const APP_ORIGIN = "http://localhost:5173";
 
-const pool = new Pool({
-  connectionString:
-    process.env["TEST_DATABASE_URL"] ??
-    "postgres://roster:roster@localhost:5433/roster_test",
-});
+const pool = testPool();
 const app = () => buildApp(pool);
 
 beforeEach(async () => {
-  await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+  await resetSchema(pool);
   await migrate(pool, MIGRATIONS);
   await seed(pool, 5);
 });
@@ -199,6 +195,19 @@ describe("cross-origin rules", () => {
     expect(res.headers["access-control-allow-origin"]).toBe(APP_ORIGIN);
     expect(res.headers["access-control-allow-credentials"]).toBe("true");
     expect(res.headers["access-control-allow-headers"]).toMatch(/If-Match/);
+  });
+});
+
+describe("a body over the size limit", () => {
+  it("is refused with 413, not a 500", async () => {
+    const res = await request(app())
+      .post("/api/auth/sign-in")
+      .set("Origin", APP_ORIGIN)
+      .send({ email: "a@b.co", password: "x".repeat(200_000) });
+
+    expect(res.status).toBe(413);
+    expect(res.body.code).toBe("VALIDATION_FAILED");
+    expect(res.body.requestId).toBeTruthy();
   });
 });
 

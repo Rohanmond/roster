@@ -43,8 +43,6 @@ export function SearchBox() {
   const hintText = q
     ? `Still showing results for “${q}”. Type at least ${SEARCH_MIN} characters to search again.`
     : `Type at least ${SEARCH_MIN} characters to search name, email or phone.`;
-  // The short hint stays on one line; the longer one may wrap.
-  const hintWrap = q ? "" : "md:whitespace-nowrap";
   const hint = tooShort && (
     <>
       <Info size={14} aria-hidden="true" className="shrink-0" />
@@ -108,7 +106,7 @@ export function SearchBox() {
       <p
         id={hintId}
         aria-live="polite"
-        className={`flex items-start gap-1.5 text-small text-text-muted empty:hidden ${hintWrap} [&>svg]:mt-0.5`}
+        className="mt-1.5 flex items-start gap-1.5 text-small text-text-muted empty:hidden md:whitespace-nowrap [&>svg]:mt-px"
       >
         {hint}
       </p>

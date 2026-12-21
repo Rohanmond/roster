@@ -29,6 +29,15 @@ describe("cursor", () => {
     expect(() => decodeCursor(cursor, hash, "created")).toThrow();
   });
 
+  it.each([
+    ["an impossible day (30 February)", "2026-02-30T10:00:00.000Z"],
+    ["a date without a time", "2026-12-20"],
+    ["a time without milliseconds", "2026-12-20T09:00:00Z"],
+  ])("refuses a created cursor with %s", (_label, value) => {
+    const cursor = encodeCursor({ value, id: ID }, hash);
+    expect(() => decodeCursor(cursor, hash, "created")).toThrow();
+  });
+
   it("refuses a created cursor whose value is not a date", () => {
     const cursor = encodeCursor({ value: "smith", id: ID }, hash);
     expect(() => decodeCursor(cursor, hash, "created")).toThrow();

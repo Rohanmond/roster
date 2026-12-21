@@ -44,7 +44,7 @@ Every core requirement ships. Accounts ship with them, because concurrent edits 
 2. 1M-row seed script with `EXPLAIN ANALYZE` results in the README
 3. Two-browser conflict test in Playwright
 4. Dark theme (colours are already in the design spec). Done: a System, Light, Dark switch in the sidebar foot
-5. Live URL
+5. Live URL. Done: https://roster-contact.vercel.app
 6. AI filter, “Describe a view”
 7. Demo video
 
@@ -307,7 +307,7 @@ A pnpm monorepo: `apps/web`, `apps/api` and `packages/shared`, which holds the Z
 | Request logs | `pino-http`, which also gives each request its ID | Latest |
 | Sessions | `cookie-parser`, with Node’s own `crypto` for hashing | Latest |
 | Passwords | `@node-rs/argon2`, with prebuilt binaries so CI needs no compiler | Latest |
-| Deployment, if time allows | Two Lightsail resources, `app.` and `api.` of one domain | — |
+| Deployment | The web app on Vercel, which proxies `/api` to the API and Postgres on one Lightsail instance (`docs/deployment.md`) | — |
 | Database | PostgreSQL and Kysely | Postgres 16 |
 | Migrations | Our own small runner for plain SQL files, tracked in `schema_migrations` | None to install |
 | Tests | Vitest, React Testing Library, MSW, and `supertest` with real Postgres | Latest |

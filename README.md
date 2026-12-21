@@ -1,103 +1,133 @@
 # Roster
 
-A contact workspace for a small sales team: search and filter thousands of contacts, edit them, tag them in bulk, and see who changed what. When two people edit the same contact at once, nobody's work is lost: Roster shows what changed and lets you merge field by field.
+Roster lets a sales team search, edit and tag contacts in a shared workspace. When two people edit the same contact, the second editor can compare both versions, keep independent changes and resolve conflicting fields.
 
-**Live app: [roster-contact.vercel.app](https://roster-contact.vercel.app/)** · **Design: [Figma](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn/CRM-Contact-Workspace?node-id=14-107&m=dev)**
+[Open the live app](https://roster-contact.vercel.app/) · [Try the VIP view](https://roster-contact.vercel.app/contacts?tag=VIP) · [View the design in Figma](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn/CRM-Contact-Workspace?node-id=14-107&m=dev)
 
-React 19 · Vite · TanStack Query · Express 5 · PostgreSQL 16 · TypeScript end to end
+React 19 · TypeScript · Vite · TanStack Query · Express 5 · Kysely · PostgreSQL 16
 
 ## Try it in two minutes
 
-Sign in with a demo account. Both share one workspace of about 5,000 seeded contacts.
+**Use fictional data only.** Both demo accounts and every new signup share the same editable workspace of about 5,000 contacts. Other visitors can see your edits and activity.
 
 | Name | Email | Password |
 | --- | --- | --- |
 | Rohan Mondal | `rohan@roster.app` | `roster-demo-1` |
 | Dana Whitfield | `dana@roster.app` | `roster-demo-2` |
 
-These are demo passwords only. Never reuse them anywhere real.
+1. **Find a contact.** Search for `smith` or `415 555`. Combine a tag with a company filter, sort by name, and use **Next**. Refresh and try **Previous**. **Copy link** shares the current search, filters, sort, page and open contact.
+2. **Try a concurrent edit.** Sign in as Rohan in one browser and Dana in a private window. Open the same contact and click **Edit** in both. Change the company to different values. Also change the phone as Dana. Save as Dana first, then as Rohan. In **Review changes**, confirm that Dana’s phone is preserved, choose a company and click **Save merged contact**. Check **Recent activity** for both edits.
+3. **Tag across pages.** Select contacts on two pages and choose **Add tag**. Repeat with the same contacts and tag. The second result should count them as already tagged without adding duplicate history.
+4. **Try mobile.** Narrow the window to see contact cards. Open a card for full-screen details. The menu contains quick views, theme settings and sign-out.
 
-1. **Search and filter.** Type part of a name, email or phone (`smith`, `415 555`). Open **Filter** and pick tags or a company, or click a quick view in the sidebar (Customer, Lead, Prospect, VIP). Sort by name or created date, and page with Next and Previous.
-2. **Share a view.** Everything is in the URL: search, filters, sort, page and the open contact. Click **Copy link**, open it in another tab, and the same view comes back. Refresh and browser Back work too.
-3. **Open and edit a contact.** Click a row. The panel shows fields, tags and recent activity. Click **Edit**, change something and save; the change appears in activity with your name. Try an email another contact already has: the error appears on the email field.
-4. **Tag in bulk.** Tick several rows (the selection survives paging), then **Add tag**. Pick a tag or create one by name. The result counts added, already tagged and not found.
-5. **Make a conflict.** Sign in as Rohan in a normal window and as Dana in a private window. Open the same contact in both and click **Edit** in both. Change the same field to different values and save one, then the other. The second save is refused and shows **Review changes**: fields only Dana changed merge automatically, and for the field you both changed you pick yours, theirs, or type a new value.
-6. **Small screens and themes.** Narrow the window to a phone width: the list becomes cards and the contact opens as a sheet. Switch System, Light or Dark at the foot of the sidebar.
+## Run locally
 
-## Run it locally
-
-Needs Node 22, pnpm and Docker.
+Use Node.js 22, pnpm 12.30.1 and Docker with Compose. Run these commands from the repository root on a fresh checkout.
 
 ```sh
-pnpm install
-pnpm db:up                                 # Postgres 16 in Docker, port 5433
+pnpm install --frozen-lockfile
 cp .env.example .env
 cp apps/web/.env.example apps/web/.env
-pnpm --filter @roster/api db:migrate
-pnpm --filter @roster/api db:seed          # 5,000 contacts, 4 tags, the two demo users
-pnpm dev                                   # API on http://localhost:3000
-pnpm --filter @roster/web dev              # app on http://localhost:5173
+pnpm db:up
+docker compose exec -T db pg_isready -U roster -d roster
 ```
 
-Checks, the same ones CI runs on every push and pull request:
+Repeat the last command until it reports `accepting connections`. PostgreSQL listens on port 5433 on the host. For an empty database, run the following once.
+
+```sh
+pnpm --filter @roster/api db:migrate
+pnpm --filter @roster/api db:seed
+```
+
+The seed creates 5,000 fictional contacts, four tags and two users. **Skip the seed on subsequent starts.** Running it on an edited workspace can restore removed tags or assign new ones without activity records.
+
+| Terminal | Command | Address |
+| --- | --- | --- |
+| 1 · API | `pnpm dev` | [Health check](http://localhost:3000/api/healthz) |
+| 2 · Web | `pnpm --filter @roster/web dev` | [Open Roster](http://localhost:5173/) |
+
+Use the demo accounts above. After pulling schema changes, rerun `pnpm --filter @roster/api db:migrate`.
+
+### Run the checks
+
+Create the test database **once per fresh local volume** after PostgreSQL is ready. Skip this step if `roster_test` exists. CI provisions it separately.
+
+```sh
+docker compose exec -T db createdb -U roster roster_test
+```
+
+The API tests reset the test database schema. Use a dedicated disposable database if overriding `TEST_DATABASE_URL`. Web tests use MSW to simulate API responses.
 
 ```sh
 pnpm lint
 pnpm typecheck
-pnpm test        # API tests against a real Postgres (roster_test), web tests with MSW
+pnpm test
+pnpm build
 ```
+
+CI runs the first three checks on pull requests and pushes to `main`. Run the build locally to check both applications.
 
 ## What's in it
 
 | Area | What it does |
 | --- | --- |
 | List | Name, email, phone, company, tags and created date, 50 per page, newest first |
-| Search | Any part of name, email or phone, 250 ms after typing; `_` and `%` are literal, and `(415) 555` finds `415555…` |
-| Filters and sort | Tags (any of), company (exact, ignoring case), name A–Z / Z–A, created newest / oldest. Ties never skip or repeat a row |
-| Paging | Cursor-based, so rows added while you page don't shift or repeat results |
+| Search | Enter at least two characters of a name, email or phone number. Search runs after a 250 ms pause. `_` and `%` are literal, and `(415) 555` finds `415555…` |
+| Filters and sort | Tags (any of), company (exact, ignoring case), name A–Z / Z–A, created newest / oldest |
+| Paging | A cursor uses the last sort value and ID to break ties. Editing a sort field can move a record between pages. |
 | Contact panel | Beside the list on desktop, a sheet on tablet, a full page on phone. Fields, tags and paged activity |
-| Edit | First name and company required, phone 7–15 digits, email optional but unique in any letter case. Unsaved changes ask before you leave |
-| Conflicts | Optimistic locking with a version number; a stale save changes nothing and opens a field-by-field merge |
-| Tags | Add, create or remove from the panel; bulk add to up to 500 contacts across pages |
-| Activity | Every real change is recorded with author and time; a save that changes nothing records nothing |
+| Edit | First name and company required. Optional phone (7–15 digits) and email. A warning protects unsaved edits. |
+| Conflicts | A version check prevents stale saves and opens a field-by-field merge |
+| Tags | Create, add or remove tags in the panel. Bulk assign a tag to up to 500 contacts across pages. |
+| Activity | Each edit or tag change records the actor and time. Unchanged saves add no event. |
 | Accounts | Sign up, sign in and sign out. If a session ends mid-edit, the draft stays on screen |
 | States | Loading, refreshing, no results, invalid input, save failed, conflict and offline each have a designed state |
 
 ## How it works
 
-```
-Browser ──> roster-contact.vercel.app  (Vercel: the built React app)
-               └── /api/*  proxied to ──> Lightsail instance (Mumbai)
-                                            Caddy (HTTPS) ──> API container (Express) ──> Postgres container
+```text
+Browser → roster-contact.vercel.app (Vercel serves React)
+          └─ /api/* → Lightsail in Sydney → Caddy → Express → PostgreSQL
 ```
 
-- **Monorepo.** `apps/web` (React), `apps/api` (Express, SQL migrations, seed) and `packages/shared` (Zod schemas, types and error codes both sides import, so a field rule is written once).
-- **API layers.** Routes validate with Zod and call a service; services hold the rules and transactions; repositories hold the SQL (Kysely). Every change and its activity record share one transaction.
-- **State on the web.** The URL owns list state, TanStack Query owns server data, React Hook Form owns the edit form, and one hook owns the bulk selection. Nothing is stored twice.
-- **One origin in production.** Vercel proxies `/api` to the backend, so the session cookie stays first-party and `SameSite=Lax` works in every browser. A push to `main` redeploys the web app on Vercel, and once CI passes, a GitHub Action redeploys the API over SSH. Details in [`docs/deployment.md`](docs/deployment.md).
+The URL holds the current view, TanStack Query caches server responses, React Hook Form owns the draft and a selection provider tracks checked IDs. The contact panel loads details and activity in parallel.
+
+Express routes validate inputs with the Zod schemas in `packages/shared`. Services own transactions and business rules. Repositories use Kysely and parameterized SQL. The API derives the workspace and actor from the session.
+
+### Data model
+
+- `users` sign in through expiring `sessions`. The people they manage live in `contacts`.
+- `contacts` has a unique index on `(account_id, lower(email))`. Multiple contacts may have no email. A duplicate returns **409** on the email field.
+- `contact_tags` links `contacts` and `tags`. Its composite primary key prevents duplicate assignments. Bulk tagging writes events only for newly inserted links.
+- `contact_activity` records the contact, actor, timestamp and change details. A change and its event commit in the same transaction.
 
 ### Concurrent edits
 
-Clicking **Edit** freezes the contact and its `version`. Save sends only the changed fields with that version, and the check happens inside the `UPDATE ... WHERE version = $n` itself, so two saves can never both win. A stale save gets **412** with the latest contact and who changed each field. Each field is then compared three ways: base (when you clicked Edit), mine and theirs. One-sided changes merge automatically; fields both people changed differently need a choice. Background refreshes never touch the open form. Duplicate emails come from a unique index (**409**), never a check-then-write.
+**Edit** captures a snapshot. A save sends changed fields and the original version in `If-Match`. PostgreSQL checks the workspace, ID and version and locks the matching row during the update. A real field change increments the version. Tag operations are independent.
 
-### Search and paging at scale
+A stale save returns **412** with the current record and change history. The form compares the original, the draft and the latest record. It keeps one-sided changes and asks for a choice where both editors changed the same field differently. Confirmation submits against the latest version. Another intervening edit starts a fresh comparison.
 
-- Cursor paging on `(created_at, id)` or `(name, id)`, with `timestamptz(3)` so JavaScript's millisecond dates match Postgres exactly.
-- Name-sorted search finds matches with a trigram index first, then sorts and limits, then joins tags. On 1M rows that took "smith" from about 1.2 s to 54 ms.
-- Every plan is checked with `EXPLAIN ANALYZE`; see [`docs/database.md`](docs/database.md).
+### Scaling considerations
 
-### Security in one paragraph
+| Workload | Current approach and next step |
+| --- | --- |
+| Millions of contacts per account | Composite indexes support cursor paging. The page and capped count share one repeatable-read snapshot. Check deep pages and common and rare tags with `EXPLAIN ANALYZE` on representative data. |
+| Millions of updates per day | Keep edits and activity atomic. Measure peak write load, lock waits and history growth. Move secondary work to a queue and partition activity if maintenance becomes costly. |
+| Frequent searches and filters | Debounce input, cancel obsolete list requests and use a trigram index for substring search. Track p95 latency for short and broad terms before adding a search service. |
+| Many simultaneous users | Add API replicas behind a load balancer, cap the combined connection pools and monitor queue time. Keep version checks and conflict reads on the primary database. |
 
-Sessions are an `HttpOnly`, `Secure`, `SameSite=Lax` cookie holding a random ID; only its hash is stored. Passwords are argon2id (m = 64 MiB, t = 3, p = 1). There is no CSRF token, on purpose: `SameSite=Lax` keeps the cookie off cross-site writes, every write must carry the app's `Origin` (else 403), writes are JSON or carry `If-Match`, and no `GET` changes state. React escapes all output and `dangerouslySetInnerHTML` is never used. The reasoning, and when a token would become necessary, are in [`docs/security.md`](docs/security.md#why-there-is-no-csrf-token).
+### Security and limitations
 
-## Not included, on purpose
+Vercel proxies `/api` on the frontend origin. The API stores password hashes with Argon2id and stores only the digest of each session ID. Production cookies use `HttpOnly`, `Secure` and `SameSite=Lax`. The API rejects writes with a missing or mismatched `Origin`. See [security](docs/security.md) and [deployment](docs/deployment.md).
 
-Password reset, email verification, roles and sign-in rate limiting; creating or deleting contacts; bulk tag removal. Duplicates and conflicts are never decided by an LLM.
+The demo has no workspace invitations, roles, sign-in throttling, password reset or email verification. Contact creation, deletion and bulk tag removal are outside the assignment.
 
-## Known issues
+### Known issues
 
-- If only the activity request fails, the panel says "Couldn’t load activity." without a Try again button; reopening the contact retries.
-- A very long activity value (such as a long email) can run past the panel edge instead of wrapping.
+- A failed sign-out request can show the sign-in page while the server session remains valid. Refresh to check, then retry sign-out if needed.
+- A failed initial session check can redirect to sign-in. If an edit empties a later filtered page, the pager can disappear. Remove `cursor` from the URL to return to page one.
+- An invalid contact link such as `/contacts/companies` can show the page error. Reopen the panel to retry a failed activity request. Long activity values may overflow a narrow panel.
+- Automatic reseeding can change tags on restart. Follow the [deployment instructions](docs/deployment.md#backend-lightsail) to keep it disabled.
 
 ## Docs
 
@@ -117,4 +147,4 @@ Password reset, email verification, roles and sign-in rate limiting; creating or
 
 ## AI usage
 
-AI tools helped plan, review and write code. Every suggestion was read and tested before it went in, and the ones that were wrong or changed are logged with the fix in [`docs/ai-log.md`](docs/ai-log.md).
+I used Claude and ChatGPT/Codex for planning, implementation assistance, code review and testing. I rejected an AI suggestion to use a language model for duplicate detection and conflict resolution. A database constraint enforces email uniqueness, and a version check plus field-level review makes conflicting edits explicit. The [AI log](docs/ai-log.md) records more examples and the reasoning behind them.

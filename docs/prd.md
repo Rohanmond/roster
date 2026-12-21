@@ -220,9 +220,9 @@ ORDER BY p.sort_name, p.id;
 - **Passwords** are hashed with argon2id through `@node-rs/argon2` (m = 64 MiB, t = 3, p = 1), with a random salt for each user. The salt and the parameters live inside the stored PHC string, so the cost can be raised later while old hashes still verify.
 - **A session** is a random 32-byte ID. The browser gets the ID in a cookie, and the database stores only its SHA-256 hash. It lasts 7 days.
 - **The cookie** is `HttpOnly`, `SameSite=Lax` and `Path=/`, plus `Secure` in production.
-- **Writes** whose `Origin` header does not match the web app get 403. Development runs cross-origin too (`localhost:5173` to `localhost:3000`), so CORS and the `Origin` check behave as they will in production.
+- **Writes** require an exact match with `APP_ORIGIN`. The API returns 403 for a missing or mismatched origin. The production value is `https://roster-contact.vercel.app`.
 - **No `GET` changes state.** `SameSite=Lax` does send the cookie on a top-level `GET`, so every write is `POST`, `PATCH` or `DELETE`.
-- **The app and the API are different origins of the same site**, `app.` and `api.` of one domain. `Lax` therefore still sends the cookie, and still blocks a cross-site write. CORS allows exactly one origin, read from `APP_ORIGIN`, with credentials. Because `If-Match` is not a safelisted header, every save sends an `OPTIONS` preflight, which is answered before the session check. The cookie carries no `Domain` attribute.
+- **Production** uses Vercel to proxy `/api/*` to Lightsail on behalf of the browser. The cookie stays host-only. In development, `localhost:5173` calls `localhost:3000` with credentials. Express answers CORS preflights before checking the session. See [deployment](deployment.md).
 - **Only `Origin` is checked.** `Referer` is never used as a fallback, because `Referrer-Policy: same-origin` strips it from cross-origin requests. A write with no `Origin` is rejected.
 - **Every response carries** a Content Security Policy, `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`. The policy is enforced in production, because Vite's dev server injects inline script.
 - **The current user comes only from the session.** The API never takes a user ID from the request, and activity records use the session’s user.

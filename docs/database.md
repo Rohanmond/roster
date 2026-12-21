@@ -15,19 +15,25 @@ erDiagram
     contacts ||--o{ contact_activity : records
 ```
 
-| Table | Holds | Row count after seeding |
+| Table | Holds | Initial demo row count |
 | --- | --- | --- |
 | `users` | People who sign in | 2 |
-| `sessions` | Who is signed in now. Signing out deletes the row | grows and shrinks |
+| `sessions` | Session digests and expiry times. Signing out deletes the row. | 0 |
 | `contacts` | The records people edit | 5,000 |
 | `tags` | The label list | 4 |
-| `contact_tags` | Which contact has which tag | varies with the seed |
+| `contact_tags` | Which contact has which tag | 3,334 |
 | `contact_activity` | What changed, who did it, when | 0, then one row per change |
 | `schema_migrations` | Which SQL files have run | 3 |
 
 `contact_tags` is a join table because a contact has many tags and a tag is on many contacts. Its primary key is both columns together, so the same pair cannot be inserted twice. That is what makes bulk tagging idempotent: `ON CONFLICT DO NOTHING` returns the count that was actually new, which is test 6's "N, then 0".
 
 `account_id` sits on `users`, `contacts`, `tags` and `contact_activity`. There is one value today. It is there so every query is already written with a tenant filter, and so a second account is a data change rather than a migration of every query.
+
+### Initial data and restarts
+
+Migrations and demo seeding have different retry behavior. The migration runner skips recorded files with matching checksums. The [seed script](../apps/api/src/db/seed.ts) ranks all existing tags by name and tries to insert contact–tag pairs again. A removed link is eligible for insertion, and a new tag can change the ranking. These fixture inserts bypass activity history.
+
+Seed a fresh demo once. For [subsequent deployments](deployment.md#existing-installations-and-redeploys), set `SEED_DEMO=false` explicitly. Keep the disposable local `roster_test` database separate from the workspace because the API tests reset its schema.
 
 ## Generated columns
 

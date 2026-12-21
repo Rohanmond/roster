@@ -82,7 +82,7 @@ apps/api/
 9. Repository: run the SQL.
 10. Error handler: turn any throw into `{ code, message, fieldErrors?, requestId }`.
 
-Order matters in both directions. The preflight must be answered before the session check, or every save fails with a 401. The session check must come before any route that needs a user. The error handler must be added last, or Express will not reach it.
+Local cross-origin saves can require an unauthenticated preflight. Handle `OPTIONS` before checking sessions. Production browser requests use the [same-origin Vercel proxy](deployment.md#topology). In both environments, run the session check before protected routes and register the error handler last.
 
 ## Rules the database enforces, not the code
 

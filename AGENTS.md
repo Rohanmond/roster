@@ -79,14 +79,16 @@ Run from the repo root.
 | `pnpm install`                         | Installs every workspace                                                                          |
 | `pnpm db:up` / `pnpm db:down`          | Starts or stops Postgres 16 in Docker, on port 5433                                               |
 | `pnpm --filter @roster/api db:migrate` | Applies new SQL migrations to the dev database                                                    |
-| `pnpm --filter @roster/api db:seed`    | Loads 5,000 contacts, 4 tags and the two demo users. A second run adds nothing                    |
+| `pnpm --filter @roster/api db:seed`    | Seed an empty demo once. Repeating the seed can restore removed tags or add unintended links.      |
+| `docker compose exec -T db createdb -U roster roster_test` | Create the disposable API test database once per new local volume. |
 | `pnpm dev`                             | Runs the API on `localhost:3000`                                                                  |
 | `pnpm --filter @roster/web dev`        | Runs the web app on `localhost:5173`. It must be that port, because the API's CORS allows only it |
 | `pnpm lint`                            | ESLint for TypeScript, plus the React Hooks rules on the web app                                  |
 | `pnpm typecheck`                       | `tsc` for the API and the web app                                                                 |
 | `pnpm test`                            | API tests against real Postgres (`roster_test`), and web tests with MSW                           |
 | `pnpm --filter @roster/web build`      | Type-checks and builds the web app into `apps/web/dist`                                           |
-| `docker compose up -d --build`         | In `deploy/` on the server: builds the API image and starts Postgres, the API and Caddy           |
+| `docker compose run --rm --no-deps api node --import tsx src/db/cli.ts seed` | One-time empty demo setup in `deploy/` after building the API and starting Postgres. |
+| `docker compose up -d --build`         | In `deploy/` on the server, check `SEED_DEMO=false` before rebuilding an existing workspace. |
 
 Environment: copy `.env.example` to `.env` at the root (API) and `apps/web/.env.example` to `apps/web/.env` (web).
 

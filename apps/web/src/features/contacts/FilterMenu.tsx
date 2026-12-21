@@ -94,25 +94,29 @@ export function FilterMenu() {
           {/* Only this part scrolls: Clear filters below always stays in the panel. */}
           <div className="flex min-h-0 flex-1 flex-col divide-y divide-border-subtle overflow-y-auto">
             {!desktop && <SortChoices state={state} onChoose={setSort} />}
-            <fieldset className="flex flex-col py-2">
-              <legend className={`${sectionLabel} px-3 pt-2 pb-1`}>Tag</legend>
-              {allTags.map((tag) => (
-                <label
-                  key={tag.id}
-                  className="flex min-h-11 items-center gap-2 px-3 hover:bg-state-hover md:min-h-8"
-                >
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-accent-default"
-                    checked={state.tags.some((t) => sameTag(t, tag.name))}
-                    value={tag.name}
-                    onChange={onTagChange}
-                  />
-                  <TagDot tag={tag.name} />
-                  {tag.name}
-                </label>
-              ))}
-            </fieldset>
+            {allTags.length > 0 && (
+              <fieldset className="flex min-w-0 flex-col py-2">
+                <legend className={`${sectionLabel} px-3 pt-2 pb-1`}>Tag</legend>
+                {allTags.map((tag) => (
+                  <label
+                    key={tag.id}
+                    className="flex min-h-11 items-center gap-2 px-3 hover:bg-state-hover md:min-h-8"
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4 shrink-0 accent-accent-default"
+                      checked={state.tags.some((t) => sameTag(t, tag.name))}
+                      value={tag.name}
+                      onChange={onTagChange}
+                    />
+                    <TagDot tag={tag.name} />
+                    <span className="min-w-0 truncate" title={tag.name}>
+                      {tag.name}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
 
             <CompanyField
               key={state.company}

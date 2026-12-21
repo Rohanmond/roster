@@ -179,18 +179,23 @@ describe("tagViewLinks", () => {
     expect(vip(["VIP"])?.search).toBe("?tag=VIP");
   });
 
+  it("shows the built-in views only until the workspace tags load", () => {
+    const labels = (names?: string[]) =>
+      tagViewLinks(plain, names).map((link) => link.label);
+    expect(labels()).toEqual(["Customer", "Lead", "Prospect", "VIP"]);
+    expect(labels(["VIP"])).toEqual(["VIP"]);
+    expect(labels([])).toEqual([]);
+  });
+
   it("labels each view by its tag, so a tag named Leads is its own view", () => {
     const links = tagViewLinks(plain, ["Lead", "Leads"]);
     expect(links.map((link) => [link.label, link.search])).toEqual([
-      ["Customer", "?tag=Customer"],
       ["Lead", "?tag=Lead"],
       ["Leads", "?tag=Leads"],
-      ["Prospect", "?tag=Prospect"],
-      ["VIP", "?tag=VIP"],
     ]);
   });
 
-  it("mixes the workspace's other tags in A–Z, like the Filter menu, once each", () => {
+  it("lists the workspace's tags A–Z by saved name, like the Filter menu", () => {
     const links = tagViewLinks({ ...plain, tags: ["rohit"] }, [
       "Customer",
       "lead",
@@ -202,11 +207,9 @@ describe("tagViewLinks", () => {
     expect(links.map((link) => link.label)).toEqual([
       "alpha",
       "Customer",
-      "Lead",
-      "Prospect",
+      "lead",
       "Rohan",
       "Rohit",
-      "VIP",
       "zebra",
     ]);
     expect(links.find((link) => link.label === "Rohit")).toMatchObject({

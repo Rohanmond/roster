@@ -63,6 +63,32 @@ describe("contact tags", () => {
   );
 });
 
+describe("long names", () => {
+  it("cuts them short in a row and keeps the full text on hover", async () => {
+    const long = contact({
+      firstName: "f".repeat(50),
+      lastName: "l".repeat(50),
+      company: "c".repeat(100),
+      email: `${"e".repeat(60)}@example.com`,
+      tags: [{ id: "long", name: "t".repeat(25) }],
+    });
+    listReturns(() => page([long]));
+    renderApp("/contacts");
+    const row = within(await screen.findByRole("row", { name: /fff/ }));
+    const texts = [
+      `${long.firstName} ${long.lastName}`,
+      long.company!,
+      long.email!,
+      long.tags[0]!.name,
+    ];
+    for (const text of texts) {
+      const shown = row.getByText(text);
+      expect(shown).toHaveClass("truncate");
+      expect(shown).toHaveAttribute("title", text);
+    }
+  });
+});
+
 describe("the list (R1)", () => {
   it.each([360, 1440])(
     "keeps a way back on an empty cursor page at %i px",

@@ -25,15 +25,42 @@ async function versionOf(id: string) {
 }
 
 describe("GET /api/tags", () => {
-  it("lists the account's tags by name", async () => {
-    const res = await (await signIn(pool)).get("/api/tags");
-    expect(res.status).toBe(200);
-    expect(res.body.map((t: { name: string }) => t.name)).toEqual([
-      "Customer",
-      "Lead",
-      "Prospect",
-      "VIP",
-    ]);
+  it("lists only the tags on at least one contact, by name", async () => {
+    const maya = await insertContact(pool, { first: "Maya" });
+    const dana = await insertContact(pool, { first: "Dana" });
+    const agent = await signIn(pool);
+    const names = async () => {
+      const res = await agent.get("/api/tags").expect(200);
+      return res.body.map((t: { name: string }) => t.name);
+    };
+    const add = (id: string, name: string) =>
+      agent
+        .post(`/api/contacts/${id}/tags`)
+        .set("Origin", APP_ORIGIN)
+        .send({ name })
+        .expect(200);
+    const remove = async (id: string, name: string) =>
+      agent
+        .delete(`/api/contacts/${id}/tags/${await tagId(pool, name)}`)
+        .set("Origin", APP_ORIGIN)
+        .expect(204);
+
+    // The seed's four tags exist, but no contact has one.
+    expect(await names()).toEqual([]);
+
+    await add(maya, "VIP");
+    await add(dana, "VIP");
+    await add(maya, "partner");
+    expect(await names()).toEqual(["partner", "VIP"]);
+
+    await remove(maya, "partner");
+    await remove(maya, "VIP");
+    expect(await names()).toEqual(["VIP"]); // Dana still has it
+
+    await add(maya, "partner"); // the same tag comes back
+    expect(await names()).toEqual(["partner", "VIP"]);
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM tags");
+    expect(rows[0].n).toBe(5);
   });
 });
 
@@ -75,6 +102,21 @@ describe("adding and removing a tag", () => {
     ).toEqual(["Partner", "VIP"]);
     const { rows } = await pool.query("SELECT count(*)::int AS n FROM tags");
     expect(rows[0].n).toBe(5);
+  });
+
+  it("limits a new tag name to 25 characters", async () => {
+    const id = await insertContact(pool, { first: "Maya" });
+    const agent = await signIn(pool);
+    const add = (name: string) =>
+      agent
+        .post(`/api/contacts/${id}/tags`)
+        .set("Origin", APP_ORIGIN)
+        .send({ name });
+
+    const over = await add("x".repeat(26));
+    expect(over.status).toBe(400);
+    expect(over.body.fieldErrors.name).toBe("Use at most 25 characters");
+    expect((await add("x".repeat(25))).status).toBe(200);
   });
 
   it("removes a tag and records it, and removing it again is a quiet no-op", async () => {

@@ -179,6 +179,30 @@ describe("PATCH /api/contacts/:id", () => {
     }
   });
 
+  it.each([
+    ["firstName", 50],
+    ["lastName", 50],
+    ["company", 100],
+  ] as const)("limits %s to %i characters", async (field, max) => {
+    const id = await insertContact(pool, { first: "Maya" });
+    const agent = await signIn(pool);
+
+    const over = await save(agent, id, 1, { [field]: "x".repeat(max + 1) });
+    expect(over.status).toBe(400);
+    expect(over.body.fieldErrors[field]).toBe(`Use at most ${max} characters`);
+
+    const exact = await save(agent, id, 1, { [field]: "x".repeat(max) });
+    expect(exact.status).toBe(200);
+  });
+
+  it("still saves another field on a contact whose company is over the limit", async () => {
+    const company = "x".repeat(150); // saved before the limit was lowered
+    const id = await insertContact(pool, { first: "Maya", company });
+    const res = await save(await signIn(pool), id, 1, { firstName: "May" });
+    expect(res.status).toBe(200);
+    expect(res.body.company).toBe(company);
+  });
+
   it("allows several contacts with no email", async () => {
     await insertContact(pool, { first: "One", email: "one@x.com" });
     await insertContact(pool, { first: "Two" });

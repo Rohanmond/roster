@@ -48,12 +48,15 @@ export function ContactDetails({
           <h2
             ref={heading}
             tabIndex={-1}
+            title={name}
             className="truncate text-2xl font-semibold focus:outline-none"
           >
             {name}
           </h2>
           {contact.company && (
-            <p className="truncate text-text-muted">{contact.company}</p>
+            <p className="truncate text-text-muted" title={contact.company}>
+              {contact.company}
+            </p>
           )}
         </div>
         <Button onClick={onEdit}>

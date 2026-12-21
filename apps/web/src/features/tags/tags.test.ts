@@ -143,6 +143,31 @@ describe("tags in the panel (R12)", () => {
     );
   });
 
+  it("drops a tag from the sidebar and the filter once its last contact loses it", async () => {
+    // As the API does: only tags on a contact are listed. Maya is the only one.
+    server.use(
+      http.get(`${API}${ApiPath.tags.list}`, () =>
+        HttpResponse.json(current.tags),
+      ),
+    );
+    const { user, panel } = await openMaya();
+    const nav = screen.getByRole("navigation", { name: "Quick views" });
+    expect(await within(nav).findByRole("link", { name: "VIP" })).toBeVisible();
+    // Unused built-in views are hidden too.
+    await waitFor(() =>
+      expect(within(nav).queryByRole("link", { name: "Lead" })).toBeNull(),
+    );
+
+    await user.click(within(panel).getByRole("button", { name: "Remove VIP" }));
+    await waitFor(() =>
+      expect(within(nav).queryByRole("link", { name: "VIP" })).toBeNull(),
+    );
+    expect(within(nav).queryByText("Quick views")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    expect(screen.queryByRole("checkbox", { name: "VIP" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Tag" })).toBeNull();
+  });
+
   it("shows a failure, keeps the dialog for a retry, and the tags as they were", async () => {
     server.use(
       http.post(`${DETAIL}/tags`, () =>
@@ -239,13 +264,13 @@ describe("tags in the panel (R12)", () => {
     ).toBeVisible();
   });
 
-  it("explains the 40-character limit instead of offering Create", async () => {
+  it("explains the 25-character limit instead of offering Create", async () => {
     const { user, panel } = await openMaya();
     await user.click(within(panel).getByRole("button", { name: "Add tag" }));
     const box = screen.getByLabelText("Find or create a tag");
-    await user.type(box, "x".repeat(41));
+    await user.type(box, "x".repeat(26));
     expect(
-      screen.getByText("Tag names can be up to 40 characters."),
+      screen.getByText("Tag names can be up to 25 characters."),
     ).toBeVisible();
     expect(box).toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByRole("radio", { name: /Create/ })).toBeNull();

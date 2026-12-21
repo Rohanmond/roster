@@ -27,7 +27,9 @@ export function TagPill({
         aria-hidden="true"
         className={`size-1.5 shrink-0 rounded-full ${tone.dot}`}
       />
-      <span className="wrap-anywhere">{name}</span>
+      <span className="min-w-0 truncate" title={name}>
+        {name}
+      </span>
       {onRemove && (
         <button
           type="button"

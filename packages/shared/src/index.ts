@@ -23,6 +23,16 @@ export interface ApiError {
 /** Trim every field. A blank optional field is NULL, never an empty string. */
 const trimmed = z.string().trim();
 
+/**
+ * The longest values a save accepts. Older rows can be longer, so the list's
+ * filters and suggestions below keep their own, wider limits.
+ */
+export const CONTACT_NAME_MAX = 50;
+export const COMPANY_MAX = 100;
+export const TAG_NAME_MAX = 25;
+
+const atMost = (max: number) => `Use at most ${max} characters`;
+
 /** Shown under the password on sign-up before any error, and used as its rule. */
 export const PASSWORD_MIN = 10;
 
@@ -86,8 +96,8 @@ export const listContactsQuerySchema = z
     sort: z.enum(["created", "name"]).default("created"),
     dir: z.enum(["asc", "desc"]).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(PAGE_SIZE),
-    // A name-sort cursor carries the sort name: up to 201 characters of up to 3
-    // bytes each, base64 encoded, so about 850. 2,048 leaves room.
+    // A name-sort cursor carries the sort name: up to 201 characters, for names
+    // saved under the old limit of 100 each, of up to 3 bytes each, base64 encoded, so about 850. 2,048 leaves room.
     cursor: z.string().max(2048).optional(),
   })
   // Newest first and A–Z are the natural defaults for each sort.
@@ -137,7 +147,7 @@ const nullableText = (max: number) =>
   z.preprocess(
     (value) =>
       typeof value === "string" && value.trim() === "" ? null : value,
-    trimmed.max(max).nullable(),
+    trimmed.max(max, atMost(max)).nullable(),
   );
 
 /** A phone number holds 7 to 15 digits, in any layout: "+1 (415) 555-0142". */
@@ -153,14 +163,18 @@ function hasPhoneDigits(value: string | null): boolean {
 
 /** The five editable fields. The form needs all of them; a PATCH only some. */
 const contactFieldSchemas = {
-  firstName: trimmed.min(1, "Enter a first name").max(100),
-  lastName: nullableText(100),
+  firstName: trimmed
+    .min(1, "Enter a first name")
+    .max(CONTACT_NAME_MAX, atMost(CONTACT_NAME_MAX)),
+  lastName: nullableText(CONTACT_NAME_MAX),
   email: nullableText(254).refine(
     (value) => value === null || z.string().email().safeParse(value).success,
     "Enter an email like name@company.com",
   ),
   phone: nullableText(40).refine(hasPhoneDigits, PHONE_MESSAGE),
-  company: trimmed.min(1, "Enter a company").max(200),
+  company: trimmed
+    .min(1, "Enter a company")
+    .max(COMPANY_MAX, atMost(COMPANY_MAX)),
 };
 
 /** What the edit form checks before it sends anything. */
@@ -208,7 +222,9 @@ export interface VersionConflict extends ApiError {
 
 /* ---------- Tags ---------- */
 
-const tagName = trimmed.min(1, "Enter a tag name").max(40);
+const tagName = trimmed
+  .min(1, "Enter a tag name")
+  .max(TAG_NAME_MAX, atMost(TAG_NAME_MAX));
 
 /** A tag is picked by id, or created by name. Exactly one of the two. */
 const tagChoice = {

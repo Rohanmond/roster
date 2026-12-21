@@ -1,8 +1,5 @@
-import type { BulkAssignResult, TagRef } from "@roster/shared";
+import { type BulkAssignResult, TAG_NAME_MAX, type TagRef } from "@roster/shared";
 import { RequestError } from "@/api/client";
-
-/** The API's limit on a tag name. */
-export const TAG_NAME_MAX = 40;
 
 export interface TagOptions {
   /** Existing tags that contain the text, in the workspace's order. */

@@ -23,7 +23,8 @@ describe("tagOptions", () => {
     expect(tagOptions(tags, "vip").createName).toBeNull();
     // Still not offered when the contact already has it and it is hidden.
     expect(tagOptions(tags, "VIP", new Set(["t4"])).createName).toBeNull();
-    expect(tagOptions(tags, "x".repeat(41)).createName).toBeNull();
+    expect(tagOptions(tags, "x".repeat(25)).createName).toBe("x".repeat(25));
+    expect(tagOptions(tags, "x".repeat(26)).createName).toBeNull();
   });
 });
 

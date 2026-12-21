@@ -166,9 +166,9 @@ function writeTags(
 }
 
 /**
- * A new tag was created, so the tag list (the sidebar and the Filter menu)
- * refetches. A pending first GET is cancelled first: invalidation alone would
- * reuse it, and its list from before the new tag would win.
+ * A tag was added or removed, so the set of tags in use may have changed: the
+ * tag list (the sidebar, the Filter menu and the picker) refetches. A pending first GET is cancelled first: invalidation alone would
+ * reuse it, and its list from before the change would win.
  */
 export async function refreshTagList(queryClient: QueryClient) {
   const tags = { queryKey: queryKeys.tags };

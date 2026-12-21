@@ -16,24 +16,26 @@ const scopeFor = (contactId: string) => ({ id: `contact-tags:${contactId}` });
 
 /**
  * Adds a tag to one contact (R12). It saves at once, with no version check:
- * tags never conflict. A new name creates the tag, so the tag list refetches.
+ * tags never conflict. The tag list holds only tags in use, and this one may
+ * be new or back in use, so it refetches.
  */
 export function useAddTag(contactId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (choice: TagChoice) => tagsApi.add(contactId, choice),
     scope: scopeFor(contactId),
-    onSuccess: (saved, choice) => {
-      const tagList = "name" in choice && refreshTagList(queryClient);
-      return Promise.all([
-        tagList,
+    onSuccess: (saved) =>
+      Promise.all([
+        refreshTagList(queryClient),
         setContactTags(queryClient, contactId, saved.tags),
-      ]);
-    },
+      ]),
   });
 }
 
-/** Removes one tag from one contact (R12). The answer is a bare 204. */
+/**
+ * Removes one tag from one contact (R12). The answer is a bare 204. This may
+ * have been the tag's last contact, so the tag list refetches to drop it.
+ */
 export function useRemoveTag(contactId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -44,7 +46,10 @@ export function useRemoveTag(contactId: string) {
         queryKeys.contacts.detail(contactId),
       );
       const tags = (cached?.tags ?? []).filter((tag) => tag.id !== tagId);
-      return setContactTags(queryClient, contactId, tags);
+      return Promise.all([
+        refreshTagList(queryClient),
+        setContactTags(queryClient, contactId, tags),
+      ]);
     },
   });
 }

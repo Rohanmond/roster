@@ -96,7 +96,7 @@ function ActivityEntry({
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline justify-between gap-2">
-          <span>
+          <span className="min-w-0 wrap-anywhere">
             <span className="font-medium">{text.who}</span>{" "}
             <span className="text-text-muted">{text.what}</span>
           </span>
@@ -113,10 +113,20 @@ function ActivityEntry({
             <div key={line.field} className="flex flex-wrap gap-x-2">
               <dt className="w-16 shrink-0 text-text-muted">{line.label}</dt>
               <dd className="flex min-w-0 flex-wrap items-center gap-1.5">
-                <s className="text-text-muted">{line.from}</s>
-                <span aria-hidden="true">→</span>
-                <span className="sr-only">changed to</span>
-                <span>{line.to}</span>
+                <s
+                  className="max-w-full truncate text-text-muted"
+                  title={line.from}
+                >
+                  {line.from}
+                </s>
+                {/* One piece, so the arrow never ends up on a line alone. */}
+                <span className="flex max-w-full items-center gap-1.5">
+                  <span aria-hidden="true">→</span>
+                  <span className="sr-only">changed to</span>
+                  <span className="min-w-0 truncate" title={line.to}>
+                    {line.to}
+                  </span>
+                </span>
               </dd>
             </div>
           ))}

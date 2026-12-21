@@ -25,7 +25,9 @@ export function ViewLink({
       className={`${linkBase} ${activeClass}`}
     >
       {icon}
-      {link.label}
+      <span className="min-w-0 truncate" title={link.label}>
+        {link.label}
+      </span>
     </Link>
   );
 }

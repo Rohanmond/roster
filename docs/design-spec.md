@@ -32,7 +32,7 @@ Screens: [contacts](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=
 | 768–1279 px | 232 px sidebar | Table | Sheet over the list, up to 480 px wide |
 | Under 768 px | Drawer behind a menu button | Cards | Full page with a Back button |
 
-The sidebar holds only real destinations: All contacts, the four quick views, then every other workspace tag by its saved name. The list scrolls when there are many. The theme switch and the account menu sit at its foot. If dark theme is cut, remove the theme switch too.
+The sidebar holds only real destinations: All contacts, then a quick view for every tag on at least one contact, by its saved name. With no tags in use, the “Quick views” label goes too. The list scrolls when there are many. The theme switch and the account menu sit at its foot. If dark theme is cut, remove the theme switch too.
 
 All three use the same address, `/contacts/:id`, with the list state in the query string. The open contact stays highlighted in the table.
 
@@ -40,7 +40,12 @@ All three use the same address, `/contacts/:id`, with the list state in the quer
 
 ### Tags in the contact list
 
-Show every tag in the saved order on desktop and mobile. Fit as many compact pills side by side as the available width allows, then continue on the next line. Use a 4 px gap. A single line keeps the 40 px desktop row height. Additional lines expand the row with breathing room above and below. Long labels can wrap inside a pill.
+Show every tag in the saved order on desktop and mobile. Fit as many compact pills side by side as the available width allows, then continue on the next line. Use a 4 px gap. A single line keeps the 40 px desktop row height. Additional lines expand the row with breathing room above and below. A label too long for its pill ends in “…”.
+
+### Long text
+
+- **Cut to one line with “…”, full text on hover:** names, companies and emails in the table, the panel header, tag pills, sidebar views, Filter menu tags, and old and new values in the activity list. The table’s columns have set shares of the width, so a long value never pushes another column off screen. Tags take the space that is left.
+- **Wrapped in full:** toasts, dialogs, empty states, filter chips and conflict choices, where the end of the sentence or the whole value matters. The tag dialog’s title stops after two lines.
 
 ## Sign-in and sign-up
 
@@ -171,10 +176,11 @@ Keep page components to layout. If a component needs both fetching and more than
 
 ## Behaviour
 
-**Quick views (All contacts, then Customer, Lead, Prospect, VIP and every other tag, each labelled by its tag name, A–Z like the Filter menu)**
+**Quick views (All contacts, then every tag on at least one contact, each labelled by its tag name, A–Z like the Filter menu)**
 
 - A quick view sets the tag filter to exactly that tag and leaves the other filters alone. All contacts clears the tag filter.
 - A quick view is highlighted only when the tag filter matches it exactly. With two tags chosen, none is highlighted and the chip shows both.
+- Customer, Lead, Prospect and VIP stand in until the tags load. After that, only tags in use show.
 
 **Search and filters**
 
@@ -263,6 +269,8 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 | Empty later page | Keep the pager below the empty state | No contacts on this page. Go back a page to see earlier results. |
 | Contact not found | Contact icon, explanation and primary return link in the panel | This contact doesn’t exist. **Back to contacts** |
 | Required field | Under the field | Enter a first name · Enter a company |
+| Name or company too long | Under the field | Use at most 50 characters · Use at most 100 characters |
+| Tag name too long | Under the tag search box | Tag names can be up to 25 characters. |
 | Invalid email | Under the field | Enter an email like name@company.com |
 | Invalid phone | Under the field | Enter 7 to 15 digits |
 | Duplicate email | Under the email field | Another contact already uses this email |

@@ -75,7 +75,7 @@ Use these IDs in commits, tests and the README.
 | R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
 | R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
 | R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |
-| R7 | View contact | Opens beside the list at `/contacts/:id` with all fields, tags, created and updated dates, and activity. |
+| R7 | View contact | Open `/contacts/:id` beside the list, in a sheet or on a full page according to screen width. Show fields, tags, timestamps and paged activity. Keep the list query when opening and closing. |
 | R8 | Edit contact | Edit, then Save. First name is required and everything else is optional. Errors sit next to their field. Save is disabled while nothing has changed or a save is running. |
 | R9 | Unique email | An email already in use, in any letter case, is rejected on the email field. Several contacts may have no email. |
 | R10 | Unsaved changes | Closing, switching contact, navigating or reloading with edits asks first. |
@@ -337,5 +337,6 @@ Each test is written first, in the PR that builds its feature. Never cut tests 1
 | 15 | Session ends mid-edit | A 401 on save keeps the draft and asks the user to sign in again | Component |
 | 16 | Migrations run once | A run on an empty database creates the tables and records each file (`0001`, `0002`), and a second run applies nothing | API |
 | 17 | Migrations are not edited | Changing an applied file makes the runner stop with a checksum error | API |
+| 18 | Contact navigation | Open from a filtered list, check the sheet keyboard controls and return to the same row or card. A 404 overrides stale details. Show more loads older activity. | Component |
 
 CI runs ESLint (TypeScript and React Hooks rules), `tsc` and all tests on every push.

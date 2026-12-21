@@ -53,7 +53,7 @@ Drawn in Figma as A1 (sign in) and A2 (create account), in light and dark. Build
 
 ## Conflict review
 
-This is the screen to get right first, because it answers the brief’s hardest requirement.
+This is the screen to get right first, because it handles the hardest requirement: two people editing the same contact.
 
 Screens: [review changes](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-1564) and [saved after a merge](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-2279).
 

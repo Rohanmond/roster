@@ -70,4 +70,4 @@ Whether a domain is already registered with DNS that can be pointed at Lightsail
 
 ## Not here
 
-No CI deploy, no blue-green, no health-check-driven rollback, no backups beyond whatever the managed database does by default, and no log shipping. Each is a sentence to describe and hours to build, and none of them is what the brief asks for.
+No CI deploy, no blue-green, no health-check-driven rollback, no backups beyond whatever the managed database does by default, and no log shipping. Each is a sentence to describe and hours to build, and none of them is needed for this app.

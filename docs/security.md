@@ -2,7 +2,7 @@
 
 What this app defends against, how, and where each defense lives. `docs/prd.md` owns behaviour and the two architecture files own structure. This file owns the threat model and points at them.
 
-This is a take-home with real sign-in, not a production deployment. The last section names what is deliberately missing.
+This is a small app with real sign-in, not a hardened production deployment. The last section names what is deliberately missing.
 
 ## Threats and defenses
 
@@ -152,7 +152,7 @@ Tick a box when the code is true, not when it is planned.
 
 ## Deliberately not here
 
-Named so a reviewer does not have to guess whether they were forgotten:
+Named so a reader does not have to guess whether they were forgotten:
 
 | Missing | What production would do |
 | --- | --- |
@@ -163,4 +163,4 @@ Named so a reviewer does not have to guess whether they were forgotten:
 | Audit of reads | `contact_activity` records changes only, not who viewed what |
 | Rotating session IDs | A new ID periodically during a long session, not only at sign-in |
 
-Password strength today is a minimum length only, which is what the brief needs. The brief does not ask for any of the rows above, and `docs/prd.md` lists the first two as out of scope.
+Password strength today is a minimum length only, which is enough for this app. None of the rows above is needed for its core use, and `docs/prd.md` lists the first two as out of scope.

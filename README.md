@@ -2,7 +2,7 @@
 
 A CRM contact workspace: React 19, Express, PostgreSQL. **Work in progress.**
 
-This README will be replaced with the full submission README (run instructions, stack, decisions, data model, concurrency approach, known issues, scale considerations, AI usage).
+This README will grow into the full guide: run instructions, stack, decisions, data model, concurrency approach, known issues, scale considerations and AI usage.
 
 ## Demo accounts
 

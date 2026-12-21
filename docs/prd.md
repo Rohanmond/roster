@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · Rohan Mondal
 
-Roster is a CRM contact workspace. Version 2 puts the brief first, adds accounts so two people can test concurrent edits, and fixes the gaps found in version 1.
+Roster is a CRM contact workspace. Version 2 puts the core requirements first, adds accounts so two people can test concurrent edits, and fixes the gaps found in version 1.
 
 ## What version 1 was missing
 
@@ -12,7 +12,7 @@ The architecture in v1 was sound. These are the gaps v2 closes, worst first.
 | --- | --- | --- |
 | **Time.** Phases 3–7 were squeezed from 13.5 hours to 8 with no scope removed | The conflict flow, the most valuable screen, was near the end of the queue | The created-date filter, company suggestions and AI wait until the core is done, the design is settled before coding, and the plan is re-timed |
 | **An expired session** sent people to the sign-in page | Any edit in progress was lost | The draft stays on screen. Sign in again, then save |
-| **Email was required** | Departs from the brief, which says unique *when present* | Email is optional, and blank is stored as `NULL` |
+| **Email was required** | Many contacts have no email; it only needs to be unique *when present* | Email is optional, and blank is stored as `NULL` |
 | **Cursor precision.** Postgres keeps microseconds, JavaScript dates keep milliseconds | Paging reached 50 of 5,000 rows seeded in one transaction | `timestamptz(3)`, which reached all 5,000 |
 | **Name-sorted search** had no query plan | “smith” took about 1.2 s on 1M rows, against a 300 ms target | Search first, then sort: 54 ms |
 | **Search input** was not escaped | `_` matched all 1M contacts | Wildcards are escaped and phone searches get their own rule |
@@ -26,7 +26,7 @@ The architecture in v1 was sound. These are the gaps v2 closes, worst first.
 
 ## Scope
 
-Everything in the brief ships. Accounts are the one extra that ships with it, because validators will test concurrent edits by signing in as different users. Every other extra waits.
+Every core requirement ships. Accounts ship with them, because concurrent edits can only be tested and shown by signing in as different users. Every other extra waits.
 
 **Ships**
 
@@ -52,7 +52,7 @@ Everything in the brief ships. Accounts are the one extra that ships with it, be
 
 - `POST /ai/filters` takes the text and returns only fields the list already supports: `q`, `tag`, `company`, `sort` and `dir`.
 - The API checks the answer with the same Zod schema as the list and drops unknown tags. The worst outcome is a wrong filter the user can see and edit.
-- The provider key stays on the server. With no key, the box is hidden and everything else works, so reviewers can run the app without one.
+- The provider key stays on the server. With no key, the box is hidden and everything else works, so anyone can run the app without one.
 
 **Out, and said so in the README**
 

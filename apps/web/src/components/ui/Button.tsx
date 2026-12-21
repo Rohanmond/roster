@@ -27,17 +27,13 @@ export function Button({
   className = "",
   ...rest
 }: ButtonProps) {
-  return (
-    <button
-      {...rest}
-      type={type}
-      className={[
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 font-medium md:min-h-8",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        variants[variant],
-        block ? "w-full" : "",
-        className,
-      ].join(" ")}
-    />
-  );
+  const classes = [
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 font-medium md:min-h-8",
+    "disabled:cursor-not-allowed disabled:opacity-50",
+    variants[variant],
+    block ? "w-full" : "",
+    className,
+  ].join(" ");
+
+  return <button {...rest} type={type} className={classes} />;
 }

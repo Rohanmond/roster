@@ -133,6 +133,18 @@ describe("signing in", () => {
 });
 
 describe("signing up", () => {
+  it("drops the length hint once the password is long enough", async () => {
+    renderApp("/sign-up");
+    const user = userEvent.setup();
+    const password = await screen.findByLabelText("Password");
+    expect(screen.getByText("At least 10 characters")).toBeInTheDocument();
+
+    await user.type(password, "long-enough");
+    expect(
+      screen.queryByText("At least 10 characters"),
+    ).not.toBeInTheDocument();
+    expect(password).not.toHaveAccessibleDescription();
+  });
   it("asks for 10 characters before calling the API", async () => {
     renderApp("/sign-up");
     const user = userEvent.setup();
@@ -153,6 +165,16 @@ describe("signing up", () => {
       "aria-invalid",
       "true",
     );
+  });
+  it("shows the email's own error when it is not the taken one", async () => {
+    renderApp("/sign-up");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Email"), "not-an-email");
+    await user.tab();
+
+    expect(
+      await screen.findByText("Enter an email like name@company.com"),
+    ).toBeInTheDocument();
   });
 
   it("puts a taken email on the email field, with a way to sign in", async () => {
@@ -186,6 +208,52 @@ describe("signing up", () => {
       ).not.toBeInTheDocument(),
     );
   });
+  it.each([
+    [
+      "a 400 with no field messages",
+      400,
+      {
+        code: "VALIDATION_FAILED",
+        message: "The request body is not valid JSON.",
+      },
+    ],
+    [
+      "a 400 for a field the form does not have",
+      400,
+      {
+        code: "VALIDATION_FAILED",
+        message: "Check the highlighted fields.",
+        fieldErrors: { _: "Expected an object" },
+      },
+    ],
+    [
+      "a server error",
+      500,
+      { code: "INTERNAL", message: "Something went wrong." },
+    ],
+  ])(
+    "never fails silently: %s shows the banner",
+    async (_name, status, body) => {
+      server.use(
+        http.post(`${API}${ApiPath.auth.signUp}`, () =>
+          HttpResponse.json(body, { status }),
+        ),
+      );
+      renderApp("/sign-up");
+      const user = userEvent.setup();
+      await user.type(await screen.findByLabelText("Name"), "Rohan");
+      await user.type(screen.getByLabelText("Email"), "new@roster.dev");
+      await user.type(
+        screen.getByLabelText("Password"),
+        "long-enough-password",
+      );
+      await user.click(screen.getByRole("button", { name: "Create account" }));
+
+      expect(
+        await screen.findByText("Couldn’t create your account. Try again."),
+      ).toBeInTheDocument();
+    },
+  );
 });
 
 describe("signing out", () => {

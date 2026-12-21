@@ -9,6 +9,14 @@ import { TextField } from "@/components/ui/TextField";
 import { showServerFieldErrors } from "./serverErrors";
 import { useSignIn } from "./hooks";
 
+const FIELDS = ["email", "password"] as const;
+
+/** The banner's wording for each kind of failure. */
+const FAILURE_TEXT = {
+  credentials: "Email or password is incorrect",
+  other: "Couldn’t sign in. Try again.",
+} as const;
+
 export function SignInForm() {
   const { register, handleSubmit, setError, resetField, formState } = useForm({
     resolver: zodResolver(signInSchema),
@@ -28,8 +36,10 @@ export function SignInForm() {
       await signIn.mutateAsync(values);
     } catch (error) {
       if (!(error instanceof RequestError)) throw error;
-      if (error.code === ErrorCode.VALIDATION_FAILED) {
-        showServerFieldErrors(setError, error.fieldErrors);
+      if (
+        error.code === ErrorCode.VALIDATION_FAILED &&
+        showServerFieldErrors(setError, error.fieldErrors, FIELDS)
+      ) {
         return;
       }
       // Keep the email, clear the password (design spec, "Sign-in and sign-up").
@@ -41,12 +51,11 @@ export function SignInForm() {
     }
   });
 
+  const failureText = failure ? FAILURE_TEXT[failure] : null;
+
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>
-      {failure === "credentials" && (
-        <Banner>Email or password is incorrect</Banner>
-      )}
-      {failure === "other" && <Banner>Couldn’t sign in. Try again.</Banner>}
+      {failureText && <Banner>{failureText}</Banner>}
       {/* A disabled fieldset disables every field and the button inside it. */}
       <fieldset
         disabled={signIn.isPending}

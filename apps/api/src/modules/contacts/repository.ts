@@ -132,10 +132,15 @@ export async function findContactPage(
   const dir = sql.raw(order.dir === "asc" ? "ASC" : "DESC");
   const op = sql.raw(order.dir === "asc" ? ">" : "<");
 
-  const keyset = order.after
-    ? order.sort === "created"
-      ? sql`AND (${key}, c.id) ${op} (${order.after.value}::timestamptz, ${order.after.id}::uuid)`
-      : sql`AND (${key}, c.id) ${op} (${order.after.value}, ${order.after.id}::uuid)`
+  // The cursor's value is text. created_at needs a cast; sort_name does not.
+  const after = order.after;
+  const afterValue =
+    after &&
+    (order.sort === "created"
+      ? sql`${after.value}::timestamptz`
+      : sql`${after.value}`);
+  const keyset = after
+    ? sql`AND (${key}, c.id) ${op} (${afterValue}, ${after.id}::uuid)`
     : sql``;
 
   const page =

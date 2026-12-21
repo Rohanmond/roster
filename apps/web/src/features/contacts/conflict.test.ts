@@ -1,4 +1,5 @@
 import type {
+  ActivityItem,
   ContactListItem,
   FieldChange,
   VersionConflict,
@@ -392,6 +393,50 @@ describe("the conflict review (R11, test 5)", () => {
     await user.click(await screen.findByRole("button", { name: "Discard" }));
     expect(await screen.findByRole("button", { name: "Edit" })).toBeVisible();
     expect(sent).toHaveLength(1);
+  });
+
+  it("restarts pending list and activity requests after a 412", async () => {
+    // A deep link can open the editor before either initial GET has finished.
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const edit: ActivityItem = {
+      id: "a1",
+      type: "CONTACT_UPDATED",
+      payload: {
+        changes: { company: { from: maya.company, to: danaEdits.current.company } },
+      },
+      actor: dana,
+      contactVersion: danaEdits.current.version,
+      createdAt: ago(2),
+    };
+    let listCalls = 0;
+    let activityCalls = 0;
+    server.use(
+      http.get(`${API}${ApiPath.contacts.list}`, async () => {
+        const first = ++listCalls === 1;
+        if (first) await pending;
+        return HttpResponse.json(page([first ? maya : danaEdits.current]));
+      }),
+      http.get(`${DETAIL}/activity`, async () => {
+        const first = ++activityCalls === 1;
+        if (first) await pending;
+        return HttpResponse.json({ items: first ? [] : [edit], nextCursor: null });
+      }),
+    );
+    patchReplies(danaEdits);
+    const { user, app } = await saveIntoConflict();
+    release();
+    await user.click(screen.getByRole("button", { name: "Discard my edits" }));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
+    expect([listCalls, activityCalls]).toEqual([2, 2]);
+    const row = await screen.findByRole("row", { current: true });
+    expect(row).toHaveTextContent("Acme Holdings");
+    const activity = await screen.findByRole("region", { name: "Recent activity" });
+    expect(activity).toHaveTextContent("Dana");
+    expect(activity).toHaveTextContent("Acme Holdings");
   });
 
   it("shows the other person's change after a discard, in the panel, the row and the activity", async () => {

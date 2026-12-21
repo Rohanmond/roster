@@ -102,6 +102,8 @@ Environment: copy `.env.example` to `.env` at the root (API) and `apps/web/.env.
 - Tag changes never bump the contact's version.
 - Tag filters in URLs and the API use names, not IDs.
 - Use tokens from the design spec, never raw hex, and the wording in its copy table as written.
+- One file holds one component, or two when the second is a small private piece only it uses (`ResultsFrame` with `RefreshBar`). A util file holds one topic, not one function: related small functions share a file with one test file beside it (`listQuery.ts` and `listQuery.test.ts`). No folders of one-function files. A small helper used by one component goes in that component's file, above the component function, so it is created once and not on every render; it moves out only when a second file needs it. Shared constants get their own small file.
+- Inside a component, keep one order: hooks first (state, refs, queries, custom hooks, `useEffectEvent`), then derived values and constants, then effects, then handlers as named `function`s, then any early `return`, then the JSX. No handler body is written inline in the JSX; pass it by name.
 - JSX only places things. Work out text, classes, flags and conditional pieces above the `return`, in variables or small functions, so the template reads as layout. Anything with a rule in it moves into a plain function that can be unit tested.
 - One ternary deep at most (`no-nested-ternary` enforces it). For three or more cases, use a variable, an early `return`, or a small lookup object.
 - The current user comes only from the session. Never accept a user ID from the request.

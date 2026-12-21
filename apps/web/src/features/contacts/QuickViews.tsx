@@ -1,0 +1,36 @@
+import { Users } from "lucide-react";
+import { allContactsLink, tagViewLinks } from "./listQuery";
+import { useListQuery } from "./hooks";
+import { TagDot } from "@/features/tags/TagDot";
+import { ViewLink } from "./ViewLink";
+
+/** "All contacts", then the tag views under a small "Quick views" label. */
+export function QuickViews() {
+  const { state } = useListQuery();
+  const all = allContactsLink(state);
+  const views = tagViewLinks(state);
+  const allIcon = (
+    <Users size={16} aria-hidden="true" className="text-text-muted" />
+  );
+
+  return (
+    <div className="flex flex-col gap-4 py-1">
+      <ViewLink link={all} icon={allIcon} />
+      <div className="flex flex-col gap-0.5">
+        <p className="px-2 pb-1 text-small font-medium text-text-muted">
+          Quick views
+        </p>
+        <ul className="flex flex-col gap-0.5">
+          {views.map((link) => (
+            <li key={link.label}>
+              <ViewLink
+                link={link}
+                icon={<TagDot tag={link.tag ?? ""} className="mx-1" />}
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

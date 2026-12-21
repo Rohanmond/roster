@@ -1,13 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { ChevronsUpDown } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
+import { initials } from "@/lib/initials";
+import { avatarTone } from "@/lib/tones";
 import { useSession, useSignOut } from "./hooks";
-
-/** "Maya Patel" becomes "MP". */
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return (
-    (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")
-  ).toUpperCase();
-}
 
 /** The account button at the sidebar's foot, with a one-item menu: Sign out. */
 export function AccountMenu() {
@@ -31,18 +27,27 @@ export function AccountMenu() {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
 
+  function closeOnEscape(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== "Escape") return;
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  function toggleOpen() {
+    setOpen(!open);
+  }
+
+  function signOutNow() {
+    setOpen(false);
+    // The session becomes null either way, and RequireAuth then sends the
+    // user to sign-in.
+    signOut.mutate();
+  }
+
   if (!user) return null;
 
   return (
-    <div
-      ref={root}
-      className="relative"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
-        setOpen(false);
-        trigger.current?.focus();
-      }}
-    >
+    <div ref={root} className="relative" onKeyDown={closeOnEscape}>
       <button
         ref={trigger}
         type="button"
@@ -50,20 +55,20 @@ export function AccountMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen(!open)}
+        onClick={toggleOpen}
       >
-        <span
-          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-state-selected text-small font-medium text-accent-fg"
-          aria-hidden="true"
-        >
-          {initials(user.name)}
-        </span>
-        <span className="min-w-0">
+        <Avatar initials={initials(user.name)} tone={avatarTone(user.id)} />
+        <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{user.name}</span>
           <span className="block truncate text-small text-text-muted">
             {user.email}
           </span>
         </span>
+        <ChevronsUpDown
+          size={16}
+          aria-hidden="true"
+          className="text-text-muted"
+        />
       </button>
       {/* `hidden`, not unmounted, so aria-controls always points at something. */}
       <div
@@ -78,12 +83,7 @@ export function AccountMenu() {
           role="menuitem"
           disabled={signOut.isPending}
           className="flex min-h-11 w-full items-center rounded px-2 text-left hover:bg-state-hover md:min-h-8"
-          onClick={() => {
-            setOpen(false);
-            // The session becomes null either way, and RequireAuth then
-            // sends the user to sign-in.
-            signOut.mutate();
-          }}
+          onClick={signOutNow}
         >
           Sign out
         </button>

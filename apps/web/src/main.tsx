@@ -4,6 +4,10 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { createQueryClient } from "./lib/queryClient";
+// Self-hosted fonts from the design spec: Geist, Geist Mono, Instrument Serif.
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "@fontsource/instrument-serif";
 import "./styles.css";
 
 const queryClient = createQueryClient();

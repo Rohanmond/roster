@@ -82,17 +82,23 @@ apps/web/src/
   features/
     auth/      api.ts, hooks.ts (useSession, useSignIn, useSignUp, useSignOut),
                returnPath.ts, SignInForm, SignUpForm, AccountMenu
-    contacts/  api.ts, hooks.ts, listQuery.ts (pure URL functions), mergeContact.ts,
-               ContactsTable, SearchBox, FilterMenu, ContactPanel, ContactForm,
-               ConflictReview, BulkTagBar
-    tags/      api.ts, hooks.ts
+    contacts/  api.ts, hooks.ts, mergeContact.ts,
+               listQuery.ts (pure URL functions), format.ts (fullName, formatDate, formatTotal),
+               ContactsTable, ContactRow, SortHeader, SkeletonRow, ContactsResults,
+               ResultsFrame, NoContacts, LoadFailed, SearchBox, FilterMenu,
+               CompanyField, FilterChips, ListPager, QuickViews, ViewLink, SortChoices,
+               OfflineBanner, ContactCards, ContactCard, MobileSummary (phones),
+               ContactPanel, ContactForm, ConflictReview, BulkTagBar
+    tags/      api.ts, hooks.ts, TagPill, TagDot
   components/
-    layout/    AppShell, AuthLayout
-    ui/        Button, TextField, Banner (more as screens need them)
+    layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
+    ui/        Button, TextField, Banner, Avatar, EmptyState (more as screens need them)
+  lib/         queryClient.ts, initials.ts, useMediaQuery.ts, useOnline.ts, useCopy.ts,
+               tones.ts (TONES, tagTone, avatarTone)
   test/        setup.ts, server.ts (MSW), renderApp.tsx
 ```
 
-A file lands in `features/` when it belongs to one part of the product, and in `components/` when any part could use it. `listQuery.ts` and `mergeContact.ts` are plain functions with no React in them, so they can be unit tested on their own.
+A file lands in `features/` when it belongs to one part of the product, and in `components/` when any part could use it. `listQuery.ts`, `format.ts`, `lib/tones.ts` and `mergeContact.ts` are plain functions with no React in them, so they can be unit tested on their own.
 
 ## Rules
 
@@ -101,6 +107,18 @@ A file lands in `features/` when it belongs to one part of the product, and in `
 - API paths, query keys and route paths come from `api/paths.ts`, `api/queryKeys.ts` and `routePaths.ts`. No path is written as a string anywhere else.
 - Forms use React Hook Form with `zodResolver` and the schemas from `packages/shared`.
 - Lists are keyed by ID, never by index.
+- One file, one job:
+  - A component file holds one component, or two when the second is a small piece only the first uses.
+  - A util file holds one topic, not one function. Related small functions share a file (`listQuery.ts` holds every URL function, `format.ts` every display format), with one test file beside it (`listQuery.test.ts`). No folder of one-function files and no `index.ts` barrel for them.
+  - A small helper used by one component lives in that component's file, above the component function. It is created once when the file loads, not on every render, and needs no file of its own. It moves to a util file only when a second file needs it or it grows enough to want its own tests.
+  - A handler that reads props or state stays inside the component, as a named function (see the order below).
+  - Class strings or constants shared by several files get their own file (`tableCells.ts`, `panelClasses.ts`).
+- Every component reads top to bottom in the same order:
+  1. Hooks: `useState`, `useRef`, `useId`, queries, custom hooks, `useEffectEvent`. React requires them before any early return.
+  2. Derived values and constants: text, classes, flags, conditional pieces.
+  3. Effects, which read the values above.
+  4. Handlers, as named `function`s (`toggleOpen`, `closeOnEscape`, `copyLink`). JSX passes them by name and never holds a handler body.
+  5. Early returns, then the JSX.
 - A component computes first and renders second. Above the `return`: the text, the classes, the flags and any conditional piece (such as an error with a link). In the JSX: names, and at most one `&&` or ternary level, never a calculation. Rules go in plain functions (`listQuery.ts`, `returnPath.ts`), not in the template.
 - JSX holds at most one ternary level. Work out the text or the class first, then render it once (see `TextField`).
 - `dangerouslySetInnerHTML`, `innerHTML` and `eval` are never used. React escapes text, and that is the whole XSS defense.
@@ -117,31 +135,31 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 
 - [x] `api/client.ts` is the only file that imports axios. *Check:* `grep -rln "axios" apps/web/src` names that file only. (PR 8)
 - [x] Every request sets `withCredentials: true` and goes through `VITE_API_URL`. *Check:* read `api/client.ts`; no other file builds a URL. (PR 8)
-- [ ] Query keys and fetchers live only in `hooks.ts` files. *Check:* `grep -rln "queryFn" apps/web/src` names `hooks.ts` files only. (PR 8)
-- [ ] Base components never fetch. *Check:* `grep -rln "useQuery\|useMutation" apps/web/src/components` finds nothing. (PR 8)
-- [ ] Pages hold no rules: no filtering, sorting or merging in a page. *Check:* read the files in `pages/`. (PR 9)
+- [x] Query keys and fetchers live only in `hooks.ts` files. *Check:* `grep -rln "queryFn" apps/web/src` names `hooks.ts` files only. (PR 8)
+- [x] Base components never fetch. *Check:* `grep -rln "useQuery\|useMutation" apps/web/src/components` finds nothing. (PR 8)
+- [x] Pages hold no rules: no filtering, sorting or merging in a page. *Check:* read the files in `pages/`. (PR 9)
 - [ ] `mergeContact.ts` imports nothing from React. *Check:* `grep -n "from \"react\"" apps/web/src/features/contacts/mergeContact.ts` finds nothing. (PR 11)
 - [x] The React Hooks lint rules pass. *Check:* `pnpm lint`. (PR 8)
 
 ### State
 
-- [ ] No `useState` holds a search term, filter, sort or cursor. *Check:* read `features/contacts/hooks.ts`; it reads `useSearchParams()`. (PR 9)
-- [ ] Changing a filter clears the cursor, and Back restores the earlier page. *Check:* test 10. (PR 9)
-- [ ] A slow response for an earlier search never replaces a newer one. *Check:* test 9. (PR 9)
+- [x] No `useState` holds a search term, filter, sort or cursor. *Check:* read `features/contacts/hooks.ts`; it reads `useSearchParams()`. (PR 9)
+- [x] Changing a filter clears the cursor, and Back restores the earlier page. *Check:* test 10. (PR 9)
+- [x] A slow response for an earlier search never replaces a newer one. *Check:* test 9. (PR 9)
 - [ ] The open edit form keeps its base contact and version through a background refetch. *Check:* a component test with a refetch mid-edit. (PR 10)
 - [ ] The bulk selection is a set of IDs in `useSelection`, and nothing else. *Check:* read it; it holds IDs only. (PR 12)
-- [ ] The signed-in user comes from TanStack Query, not a context or a prop chain. *Check:* `grep -rn "useSession" apps/web/src` shows every reader calling it. (PR 8)
+- [x] The signed-in user comes from TanStack Query, not a context or a prop chain. *Check:* `grep -rn "useSession" apps/web/src` shows every reader calling it. (PR 8)
 
 ### Accounts
 
-- [ ] A signed-out user reaches sign-in, then the page they asked for. An outside address is ignored. *Check:* test 14. (PR 8)
+- [x] A signed-out user reaches sign-in, then the page they asked for. An outside address is ignored. *Check:* test 14. (PR 8)
 - [ ] A 401 on save keeps the draft and the form open. *Check:* test 15. (PR 10)
-- [ ] No password or session ID is ever kept outside the form, or put in the URL or a log. *Check:* read `features/auth/`. (PR 8)
+- [x] No password or session ID is ever kept outside the form, or put in the URL or a log. *Check:* read `features/auth/`. (PR 8)
 
 ### Form and errors
 
 - [ ] An invalid email and a 409 both land on the email field. *Check:* test 11. (PR 10)
-- [ ] The app branches on error codes from `packages/shared`, never on message text. *Check:* `grep -rn "message ===\|message.includes" apps/web/src` finds nothing. (PR 8)
+- [x] The app branches on error codes from `packages/shared`, never on message text. *Check:* `grep -rn "message ===\|message.includes" apps/web/src` finds nothing. (PR 8)
 - [ ] A 412 shows only contested fields, then saves with the new version. *Check:* tests 4 and 5. (PR 11)
 
 ### Looks
@@ -150,6 +168,6 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [ ] Visible words match the design spec's copy table. *Check:* read the table against the screens. (PR 9, again PR 13)
 - [ ] Every screen is usable by keyboard, with a visible focus ring. *Check:* tab through each one. (PR 13)
 - [ ] Every screen holds together at 360 px. *Check:* resize the browser. (PR 13)
-- [ ] Loading, empty, error and "no results" each have their own state. *Check:* read `ContactsPage.tsx`. (PR 9)
+- [x] Loading, empty, error and "no results" each have their own state. *Check:* read `ContactsResults.tsx`, where each state is an early return. Empty, no results and failed share `EmptyState`, drawn as in the Figma "States & overlays" page; offline is `OfflineBanner` above the results. (PR 9)
 
 XSS, cookie and session checks live in `docs/security.md`.

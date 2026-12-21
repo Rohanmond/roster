@@ -172,7 +172,7 @@ Keep page components to layout. If a component needs both fetching and more than
 **Search and filters**
 
 - Typing updates the URL without adding history entries. Paging and filter changes do add them, so Back works.
-- Active filters show as chips that read as sentences: “Tag is VIP or Lead”, “Company is Acme Corp”. Each has a remove button, and “Clear filters” appears at two or more.
+- Active filters show as segmented chips, “Tag | is | VIP or Lead | ×”, which screen readers hear as one sentence: “Tag is VIP or Lead”. Each has a remove button. A plain text “Clear filters” follows the chips whenever any filter is set.
 - While new results load, the old rows stay, dimmed, with a thin accent line under the toolbar.
 
 **The Filter menu**
@@ -181,9 +181,16 @@ The Filter button opens a menu holding the filters themselves (`docs/design/09-f
 
 | Control | Behaviour |
 | --- | --- |
-| Tag | Multi-select by name. Choosing two means a contact must have both |
-| Company | One text input. Exact match, ignoring letter case |
-| Clear filters | Removes every filter. Hidden when none is set |
+| Tag | Checkboxes, any number. Choosing two means a contact with either one matches (any of) |
+| Company | Single select. A text box narrows a scrolling list of the account's company names (up to 50, from `GET /contacts/companies`). Clicking a name applies it; clicking the chosen name again clears it. The chosen name is tinted with a tick. Enter applies exactly what was typed. Leaving the box applies nothing. Not multi-select, by decision |
+| Clear filters | The menu's footer. Always shown; disabled when no filter is set |
+
+Layout rules, so the menu never breaks:
+
+- The menu has a maximum height (34 rem, or the window height less 9 rem). Only its body (sort on phones, tags, company) scrolls.
+- “Clear filters” sits outside that scrolling body, as a fixed footer, so it is always inside the menu and always visible.
+- The company list scrolls on its own inside the body (about five rows tall), so a long list never pushes the footer out.
+- Every row and button in the menu has a visible hover and pressed state, darker than the menu's background.
 
 The menu applies as you choose, with no Apply button, because every change is already undoable from its chip. The button label counts what is active: “Filter”, then “Filter · 2”.
 

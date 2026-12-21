@@ -1,0 +1,47 @@
+import type { ContactListItem } from "@roster/shared";
+import { ContactCard } from "./ContactCard";
+
+const SKELETON_CARDS = 6;
+
+/** Placeholder cards with the real card's shape. Static, like the table's. */
+function SkeletonCards() {
+  return Array.from({ length: SKELETON_CARDS }, (_, index) => (
+    <li
+      key={index}
+      aria-hidden="true"
+      className="flex items-center gap-3 rounded-lg border border-border-subtle p-3"
+    >
+      <span className="size-6 shrink-0 rounded-full bg-state-hover" />
+      <span className="flex flex-1 flex-col gap-2">
+        <span className="h-2 w-32 rounded-full bg-state-hover" />
+        <span className="h-2 w-44 rounded-full bg-state-hover" />
+        <span className="h-4 w-14 rounded bg-state-hover" />
+      </span>
+    </li>
+  ));
+}
+
+/** The list under 768 px: cards instead of a table (design spec, "Mobile"). */
+export function ContactCards({
+  items,
+  loading,
+}: {
+  items: ContactListItem[];
+  loading: boolean;
+}) {
+  return (
+    <ul
+      aria-label="Contacts"
+      aria-busy={loading || undefined}
+      className="flex flex-col gap-2 px-4 py-2"
+    >
+      {loading ? (
+        <SkeletonCards />
+      ) : (
+        items.map((contact) => (
+          <ContactCard key={contact.id} contact={contact} />
+        ))
+      )}
+    </ul>
+  );
+}

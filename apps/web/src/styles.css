@@ -29,6 +29,23 @@
   --warning-bg: #fff7c2;
   --success-fg: #2a7e3b;
   --success-bg: #e9f6e9;
+
+  /* Tag tones: text, background and dot. Avatars reuse the same tints. */
+  --tag-lead-fg: #402060;
+  --tag-lead-bg: #f7edfe;
+  --tag-lead-dot: #8e4ec6;
+  --tag-customer-fg: #203c25;
+  --tag-customer-bg: #e9f6e9;
+  --tag-customer-dot: #46a758;
+  --tag-prospect-fg: #0d3d38;
+  --tag-prospect-bg: #e0f8f3;
+  --tag-prospect-dot: #12a594;
+  --tag-vip-fg: #4f3422;
+  --tag-vip-bg: #fff7c2;
+  --tag-vip-dot: #ffc53d;
+  --tag-other-fg: #21201c;
+  --tag-other-bg: #f1f0ef;
+  --tag-other-dot: #8d8d86;
 }
 
 @theme inline {
@@ -55,9 +72,24 @@
   --color-warning-bg: var(--warning-bg);
   --color-success-fg: var(--success-fg);
   --color-success-bg: var(--success-bg);
+  --color-tag-lead-fg: var(--tag-lead-fg);
+  --color-tag-lead-bg: var(--tag-lead-bg);
+  --color-tag-lead-dot: var(--tag-lead-dot);
+  --color-tag-customer-fg: var(--tag-customer-fg);
+  --color-tag-customer-bg: var(--tag-customer-bg);
+  --color-tag-customer-dot: var(--tag-customer-dot);
+  --color-tag-prospect-fg: var(--tag-prospect-fg);
+  --color-tag-prospect-bg: var(--tag-prospect-bg);
+  --color-tag-prospect-dot: var(--tag-prospect-dot);
+  --color-tag-vip-fg: var(--tag-vip-fg);
+  --color-tag-vip-bg: var(--tag-vip-bg);
+  --color-tag-vip-dot: var(--tag-vip-dot);
+  --color-tag-other-fg: var(--tag-other-fg);
+  --color-tag-other-bg: var(--tag-other-bg);
+  --color-tag-other-dot: var(--tag-other-dot);
 
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
 }
 

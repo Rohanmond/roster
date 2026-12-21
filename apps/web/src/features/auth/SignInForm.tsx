@@ -29,6 +29,8 @@ export function SignInForm() {
   /** The banner above the fields. Null when there is nothing to say. */
   const [failure, setFailure] = useState<"credentials" | "other" | null>(null);
 
+  const failureText = failure ? FAILURE_TEXT[failure] : null;
+
   const onSubmit = handleSubmit(async (values) => {
     setFailure(null);
     try {
@@ -50,8 +52,6 @@ export function SignInForm() {
       resetField("password");
     }
   });
-
-  const failureText = failure ? FAILURE_TEXT[failure] : null;
 
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>

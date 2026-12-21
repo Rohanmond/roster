@@ -75,8 +75,9 @@ describe("the return address (test 14)", () => {
     await signInAs(rohan.email, "correct-horse");
 
     await waitFor(() => expect(location()).toBe("/contacts?q=maya&tag=VIP"));
+    // The VIP quick view's title: the filters survived the trip through sign-in.
     expect(
-      await screen.findByText("Signed in as Rohan Mondal."),
+      await screen.findByRole("heading", { name: "VIP" }),
     ).toBeInTheDocument();
   });
 
@@ -115,7 +116,6 @@ describe("signing in", () => {
     expect(screen.getByText("Enter your password")).toBeInTheDocument();
     expect(signInCalls).toBe(0);
   });
-
   it("locks the fields and the button while the request runs", async () => {
     server.use(
       http.post(`${API}${ApiPath.auth.signIn}`, async () => {
@@ -145,6 +145,7 @@ describe("signing up", () => {
     ).not.toBeInTheDocument();
     expect(password).not.toHaveAccessibleDescription();
   });
+
   it("asks for 10 characters before calling the API", async () => {
     renderApp("/sign-up");
     const user = userEvent.setup();
@@ -166,6 +167,7 @@ describe("signing up", () => {
       "true",
     );
   });
+
   it("shows the email's own error when it is not the taken one", async () => {
     renderApp("/sign-up");
     const user = userEvent.setup();

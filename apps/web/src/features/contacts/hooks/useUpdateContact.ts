@@ -24,16 +24,14 @@ export function useUpdateContact(contact: ContactDetail) {
   return useMutation({
     mutationFn: (input: UpdateContactInput) =>
       contactsApi.update(contact.id, contact.version, input),
-    onSuccess: (saved) => {
-      rememberContact(queryClient, saved);
-    },
+    onSuccess: (saved) => rememberContact(queryClient, saved),
     onError: (error) => {
       if (
         error instanceof RequestError &&
         error.code === ErrorCode.VERSION_CONFLICT
       ) {
         const { current } = error.body as unknown as VersionConflict;
-        rememberContact(queryClient, current);
+        return rememberContact(queryClient, current);
       }
     },
   });

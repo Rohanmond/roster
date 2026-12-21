@@ -17,7 +17,8 @@ export function updateListRows(
   queryClient.setQueriesData<ContactListPage>(
     { queryKey: LIST_KEY },
     (page) => {
-      if (!page?.items.some((row) => isOlder(row, contact))) return page;
+      // Returning the same page still marks it fresh. Skip the write entirely.
+      if (!page?.items.some((row) => isOlder(row, contact))) return undefined;
       return {
         ...page,
         items: page.items.map((row) =>
@@ -48,23 +49,30 @@ export function newestDetail(
 }
 
 /**
- * The server just told us the latest copy of a contact (a fetch, a save, or
- * a 412's `current`). The panel's entry and the list rows take it, unless they
+ * A save or a 412's `current` gave us the latest copy of a contact.
+ * The panel's entry and the list rows take it, unless they
  * already hold a newer version, and the activity refetches to explain it.
  * The lists refetch too: the change can move the contact in or out of a
  * filter, a search, the sort order or the total, which a row swap can't fix.
  */
-export function rememberContact(
+export async function rememberContact(
   queryClient: QueryClient,
   contact: ContactDetail,
 ) {
+  const lists = { queryKey: LIST_KEY };
+  const activity = { queryKey: queryKeys.contacts.activity(contact.id) };
+  // Invalidation can reuse a pending first GET. Cancel before patching rows
+  // because cancellation restores the state from before the request.
+  await Promise.all([
+    queryClient.cancelQueries(lists),
+    queryClient.cancelQueries(activity),
+  ]);
+
   queryClient.setQueryData<ContactDetail>(
     queryKeys.contacts.detail(contact.id),
     (cached) => (cached && cached.version > contact.version ? cached : contact),
   );
   updateListRows(queryClient, contact);
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.contacts.activity(contact.id),
-  });
-  void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+  void queryClient.invalidateQueries(activity);
+  void queryClient.invalidateQueries(lists);
 }

@@ -148,7 +148,11 @@ A stale save gets a 412 with the latest contact and who changed each field. Noth
 
 ### Keeping the panel and the list in step
 
-A contact can be cached twice: as the panel's entry and as a row in a list page. Whenever the server hands over a contact (opening the panel, a save, a 412), `contactCache.ts` copies it into every cached row with the same ID, and only a higher `version` replaces anything. So the row never says “Roha” while the panel says “Rohan”, and a late answer never undoes a newer one: a detail GET that started before a save or a 412 and finishes after it keeps the cached newer copy (`newestDetail`). A save and a 412 also refetch the lists, because the change can move the contact in or out of a filter, a search, the sort order or the total. Tag changes do not bump the version, so a tag change still shows in the list on its next refetch.
+A contact can appear in the panel and in several cached lists. `newestDetail` keeps a late detail response from replacing a newer version in the panel. `updateListRows` replaces a row only when the ID matches and the incoming version is higher. For every unchanged page the updater returns `undefined`. Returning the same page would still count as a write and clear its invalidation flag.
+
+After a save or a 412, `rememberContact` cancels pending list requests and that contact's activity request before updating the panel and rows. Otherwise TanStack Query can reuse an unfinished first request, leaving the list or timeline behind the panel. Cancellation comes first because it can restore the previous cache state.
+
+The mutation waits for cancellation and the cache update. Active lists and activity then refetch in the background. Inactive lists stay invalidated until opened. A fresh list response accounts for changes to search, filter membership, order and totals. Tag changes do not bump the contact version, so a list refetch also picks up those changes.
 
 ### Loading details and activity
 
@@ -222,6 +226,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [x] The signed-in user comes from TanStack Query, not a context or a prop chain. *Check:* `grep -rn "useSession" apps/web/src` shows every reader calling it. (PR 8)
 - [x] Opening and closing a contact preserves the list query, scroll position and focus on the originating link. `panel.test.ts` covers the URL, keyboard navigation, mobile return and a 404 after a cached read.
 - [x] `panel.test.ts` holds the details response open and checks that activity starts once. Another case verifies that an activity error leaves the contact visible.
+- [x] `conflict.test.ts` holds the first list and activity requests open through a 412 and verifies the row and timeline after discard. `contactCache.test.ts` checks that opening another contact leaves an invalidated page stale.
 - [x] `contacts.test.ts` checks the initial suggestion request and advances fake timers to verify a single lookup 250 ms after the last change.
 
 ### Accounts

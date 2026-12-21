@@ -1,93 +1,79 @@
 # Deployment
 
-The frontend is on Vercel and the backend on one AWS Lightsail instance. To the browser they are **one origin**: Vercel serves the built app and proxies `/api/*` to the backend, so the browser never talks to the backend's host directly.
+[Open Roster](https://roster-contact.vercel.app/) · [Check API liveness](https://roster-contact.vercel.app/api/healthz) · [Try a filtered deep link](https://roster-contact.vercel.app/contacts?tag=VIP)
 
 ## Topology
 
-| Piece    | Where                                                           | Address                                                          |
-| -------- | --------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Web app  | Vercel, project root `apps/web`                                 | `https://<project>.vercel.app`                                   |
-| `/api/*` | A Vercel rewrite to the backend                                 | same origin as the web app                                       |
-| API      | Lightsail instance in Mumbai, Docker Compose, Caddy for HTTPS   | `https://32-236-105-157.sslip.io` (the static IP, free hostname) |
-| Database | Postgres 16 in a container on the same instance, no public port | private                                                          |
+| Component | Where it runs | How it is reached |
+| --- | --- | --- |
+| React app | Vercel, project root `apps/web` | `https://roster-contact.vercel.app` |
+| API proxy | Vercel rewrite | `https://roster-contact.vercel.app/api/*` |
+| Caddy and Express | AWS Lightsail, Sydney (`ap-southeast-2`) | Caddy terminates HTTPS at `32-236-105-157.sslip.io` and forwards to `api:3000` |
+| PostgreSQL 16 | Same Lightsail instance | `db:5432` on the Compose network, with a named volume and no published database port |
 
-## Why the proxy
+## How a request reaches the API
 
-The Vercel host and the backend host are different **sites** (`vercel.app` is on the Public Suffix List). If the browser called the backend directly, the `SameSite=Lax` session cookie would become a third-party cookie: Safari blocks those, so sign-in would fail. Through the rewrite the browser only ever sees the Vercel origin, so:
+A request to `/api/contacts` stays on the frontend origin from the browser’s perspective. Vercel forwards it to Caddy over HTTPS. Express sets a host-only session cookie through the proxy, checks the frontend `Origin` on writes and returns `Cache-Control: no-store` for API responses. See [session and origin checks](security.md#sessions-and-csrf).
 
-- the cookie is first-party and keeps `HttpOnly`, `Secure` and `SameSite=Lax`, with no `Domain`;
-- the browser sends the Vercel origin as `Origin`, Vercel passes it on, and the API's `Origin` check compares it with `APP_ORIGIN`;
-- CORS never comes into play in production, because nothing is cross-origin;
-- the page CSP needs only `connect-src 'self'`.
-
-The API sends `Cache-Control: no-store` on every answer, so Vercel never caches an API response.
-
-Development keeps two origins, the app on `localhost:5173` and the API on `localhost:3000`, so CORS and the preflight are still exercised every day.
+In development the web app uses `http://localhost:5173` and the API uses `http://localhost:3000`. These are different origins. Local requests exercise credentialed CORS, including preflight for cross-origin updates.
 
 ## Frontend (Vercel)
 
-`apps/web/vercel.json`:
-
-- rewrites `/api/:path*` to the backend, and any other path to `index.html` so deep links open the app (real files such as `/assets/*` are served first);
-- sets the page CSP, `nosniff` and `Referrer-Policy` on every path outside `/api`;
-- caches the hashed `/assets` files for a year.
-
-`apps/web/.env.production` sets `VITE_API_URL=` (empty), so production builds call `/api` on their own origin. Vite reads it only for production builds; `pnpm dev` still uses `apps/web/.env`.
-
-Set up once:
-
-1. Import the repo at vercel.com/new. Root Directory `apps/web`, framework Vite, build and output settings left as detected (`dist`).
-2. If the install fails on the pnpm version, add the environment variable `ENABLE_EXPERIMENTAL_COREPACK=1` and redeploy.
-
-After that, every push to `main` deploys.
+1. Import the repository with `apps/web` as the root directory, Vite as the framework and `dist` as the output directory.
+2. Leave `VITE_API_URL` empty for production, as set in [the production build file](../apps/web/.env.production). Vite embeds this value during the build. Rebuild after a change.
+3. Use [vercel.json](../apps/web/vercel.json) for the `/api/:path*` proxy, the SPA fallback and page security headers. If the backend hostname changes, update the rewrite destination and `API_HOST` together.
+4. Set the API’s `APP_ORIGIN` to the exact public frontend origin. The current value is `https://roster-contact.vercel.app`. A Vercel preview has a different origin, so the production API rejects writes from that preview.
 
 ## Backend (Lightsail)
 
-The instance: Ubuntu 24.04, 1 GB, Mumbai, static IP `32.236.105.157`, firewall open on 22, 80 and 443, Docker installed. `32-236-105-157.sslip.io` resolves to that IP with no DNS setup, and Caddy gets its HTTPS certificate.
+The demo uses one Ubuntu instance with Docker Compose. [The stack](../deploy/compose.yml) runs PostgreSQL, the API and Caddy. Only Caddy publishes container ports (80 and 443). Keep the database and Express ports private. Plan access for both administrators and the SSH deployment job before narrowing firewall rules.
 
-`deploy/compose.yml` runs three containers:
+### First deployment to an empty database
 
-| Service | Does                                                                                                                                                                                         |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db`    | Postgres 16 with its data in a volume. No published port                                                                                                                                     |
-| `api`   | Built from the root `Dockerfile` (the API and `packages/shared` only). On every start it runs the migrations, then the seed if `SEED_DEMO=true` (a second run adds nothing), then the server |
-| `caddy` | Listens on 80 and 443, gets and renews the certificate, and proxies to `api:3000`                                                                                                            |
-
-`deploy/.env` on the server (copied from `deploy/.env.example`, never committed) holds `API_HOST`, `APP_ORIGIN`, `POSTGRES_PASSWORD` and `SEED_DEMO`.
-
-First deploy, over SSH on the instance:
+On the instance, start in a new checkout. Use the example only for initial setup. Keep any existing `deploy/.env` and database credentials intact.
 
 ```sh
 git clone https://github.com/Rohanmond/roster.git /opt/roster
 cd /opt/roster/deploy
-cp .env.example .env    # then set APP_ORIGIN to the Vercel URL and POSTGRES_PASSWORD to `openssl rand -hex 24`
-docker compose up -d --build
-docker compose logs -f api    # wait for "API listening"
+cp .env.example .env
 ```
 
-A new version deploys itself: after CI passes on `main`, `.github/workflows/deploy.yml` SSHes in (secrets `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, `SSH_HOST`), resets `/opt/roster` to that commit, and rebuilds the API only if `apps/api`, `packages/shared`, the `Dockerfile`, `deploy/` or the lockfile changed. Then it checks `/api/healthz` through Vercel. **Run workflow** in the Actions tab forces a rebuild.
+Edit `deploy/.env` before starting the stack. Keep it out of Git.
 
-## Environment
+| Variable | Value for this deployment |
+| --- | --- |
+| `APP_ORIGIN` | `https://roster-contact.vercel.app` with no trailing slash |
+| `API_HOST` | `32-236-105-157.sslip.io`, the hostname Caddy serves |
+| `POSTGRES_PASSWORD` | A private URL-safe value for the database, generated once, for example with `openssl rand -hex 24` |
+| `SEED_DEMO` | Explicitly set `false` to skip automatic seeding on every API start |
 
-| Variable       | Where     | Value                                                              | Used for                                              |
-| -------------- | --------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
-| `VITE_API_URL` | web build | empty in `.env.production`, `http://localhost:3000` in development | the base of every API call                            |
-| `APP_ORIGIN`   | API       | the Vercel URL, with `https://` and no trailing slash              | the `Origin` check on writes, and the one CORS origin |
-| `DATABASE_URL` | API       | the Compose database                                               | Postgres                                              |
-| `NODE_ENV`     | API       | `production`                                                       | adds `Secure` to the cookie                           |
+On a **new, empty demo database only**, run the seed once. The [database CLI](../apps/api/src/db/cli.ts) applies pending migrations before it inserts sample records.
 
-`VITE_API_URL` is inlined at build time, so changing it needs a rebuild, not a restart.
+```sh
+docker compose build api
+docker compose up -d --wait db
+docker compose run --rm --no-deps api node --import tsx src/db/cli.ts seed
+docker compose up -d
+docker compose ps
+```
 
-## Checklist
+### Existing installations and redeploys
 
-- [ ] The Vercel URL shows the sign-in page, and a deep link such as `/contacts` opens the app.
-- [ ] The page carries the CSP with `connect-src 'self'`.
-- [ ] `GET /api/healthz` answers through the Vercel URL.
-- [ ] Sign-in works, and the cookie comes back with `Secure`, `HttpOnly`, `SameSite=Lax` and no `Domain`.
-- [ ] Two browsers can produce a 412 against the deployed app.
-- [ ] The README names the URL and the demo accounts.
-- [x] No secret is in the repo. The environment holds them all. (every PR)
+**Check `SEED_DEMO=false` in the server’s `deploy/.env` before an API rebuild.** The Compose fallback is `true` when the variable is missing or empty. The example only affects new copies. An existing container retains its environment until Compose recreates it.
 
-## Not here
+The [startup command](../Dockerfile) applies migrations and runs the seed when enabled. The [seed](../apps/api/src/db/seed.ts) recalculates tag links for existing contacts. Repeating it can restore removed tags or assign a new tag to unrelated contacts without activity history. For a populated workspace, skip the first-deployment steps and keep seeding off. Changing this setting prevents future runs and leaves existing data as-is.
 
-No blue-green, no health-check-driven rollback, no backups beyond a Postgres volume, and no log shipping. Each is a sentence to describe and hours to build, and none is needed for this app.
+After updating the environment, use `docker compose up -d --build` from `/opt/roster/deploy` during a planned rollout. A named volume persists data across container replacement. Keep independent backups and test restores if you need to recover from instance loss.
+
+## Delivery and verification
+
+Vercel builds the frontend from `main`. After successful push CI on `main`, [Deploy API](../.github/workflows/deploy.yml) connects over SSH and checks out the tested commit. The job uses `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` and `SSH_HOST` from GitHub Actions secrets.
+
+Changes under `apps/api`, `packages/shared` or **any file in `deploy/`**, including the example environment file, can trigger an API rebuild. The job also watches `Dockerfile`, `.dockerignore` and `pnpm-lock.yaml`. A manual run forces a rebuild. The workflow checks the health endpoint through Vercel.
+
+| Check | Expected result |
+| --- | --- |
+| Open the [health endpoint](https://roster-contact.vercel.app/api/healthz) | HTTP 200 and `{"status":"ok"}`. This checks Express liveness only. |
+| Open the [VIP view](https://roster-contact.vercel.app/contacts?tag=VIP) while signed out | Sign in with a [demo account](../README.md#try-it-in-two-minutes). The VIP filter survives the redirect and contacts load from PostgreSQL. |
+| Inspect page and API responses | The page CSP includes `connect-src 'self'`. API responses use `no-store`. The session cookie has `Secure`, `HttpOnly`, `SameSite=Lax` and no `Domain`. |
+| Test a conflict on disposable demo data | Two sessions edit one contact. The stale save returns 412 and shows the draft alongside the latest changes. |

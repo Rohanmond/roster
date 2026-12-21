@@ -182,7 +182,7 @@ The previous suggestions stay visible during the request. Each prefix stays fres
 
 ## Rules
 
-- `api/client.ts` is the only file that imports axios. Its instance prefixes every path with `VITE_API_URL` and sets `withCredentials: true`, because the API is a different origin. Its interceptor turns every failure into a `RequestError` carrying the API's error code.
+- `api/client.ts` configures axios with `${VITE_API_URL}/api` and `withCredentials: true`. In development, the browser calls Express on another port. Production leaves `VITE_API_URL` empty so the browser calls `/api` on the [Vercel origin](deployment.md#topology). The response interceptor maps failures to `RequestError`.
 - Each feature's `api.ts` holds its calls, and the hooks in its `hooks/` folder wrap them in TanStack Query. No component writes a query key or a `queryFn` inline.
 - API paths, query keys and route paths come from `api/paths.ts`, `api/queryKeys.ts` and `routePaths.ts`. No path is written as a string anywhere else.
 - Forms use React Hook Form with `zodResolver` and the schemas from `packages/shared`.

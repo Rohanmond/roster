@@ -1,13 +1,15 @@
 import type { ContactListPage } from "@roster/shared";
+import { ListChecks, X } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { formatTotal } from "./format";
 import { useSelection } from "./hooks/useSelection";
 import { type ListState, sortLabel } from "./listQuery";
 
-const linkClass = "font-medium text-accent-fg hover:underline";
-
 /**
- * Phones only: "1,000+ contacts · Newest first · Select" above the cards, as
- * in Figma M1. While selecting it reads "3 selected · Cancel" (Figma M6).
+ * Phones only: "1,000+ contacts · Newest first" and a Select button above the
+ * cards, as in Figma M1. While selecting it reads "3 selected" with Cancel
+ * (Figma M6). Both are secondary buttons with an icon, like the toolbar's,
+ * so they read as buttons and keep the 44 px touch target.
  */
 export function MobileSummary({
   page,
@@ -21,13 +23,15 @@ export function MobileSummary({
   const text = selection.selecting ? `${selection.count} selected` : summary;
   const action = selection.selecting ? "Cancel" : "Select";
   const onAction = selection.selecting ? selection.clear : selection.start;
+  const Icon = selection.selecting ? X : ListChecks;
 
   return (
-    <div className="flex items-center justify-between gap-2 px-4 pt-2 text-small">
-      <p className="text-text-muted">{text}</p>
-      <button type="button" className={linkClass} onClick={onAction}>
+    <div className="flex items-center justify-between gap-2 px-4 pt-3">
+      <p className="min-w-0 truncate text-small text-text-muted">{text}</p>
+      <Button className="shrink-0" onClick={onAction}>
+        <Icon size={16} aria-hidden="true" />
         {action}
-      </button>
+      </Button>
     </div>
   );
 }

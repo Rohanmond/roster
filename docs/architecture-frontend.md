@@ -84,18 +84,22 @@ apps/web/src/
                returnPath.ts, SignInForm, SignUpForm, AccountMenu
     contacts/  api.ts, mergeContact.ts,
                hooks/  useContactsList.ts (useContacts, contactsQuery, usePrefetchNextPage),
+                       useContact.ts (useOpenContactId, useContact, useActivity, useCloseContactLink),
                        useListQuery.ts, useCursorHistory.ts (+ test), useCompanyNames.ts
                listQuery.ts (pure URL functions), format.ts (fullName, formatDate, formatTotal),
                ContactsTable, ContactRow, SortHeader, SkeletonRow, ContactsResults,
                ResultsFrame, NoContacts, LoadFailed, SearchBox, FilterMenu,
                CompanyField, FilterChips, ListPager, QuickViews, ViewLink, SortChoices,
                OfflineBanner, ContactCards, ContactCard, MobileSummary (phones),
-               ContactPanel, ContactForm, ConflictReview, BulkTagBar
+               ContactPanel (frame: side, sheet or page), ContactPanelBody (states),
+               ContactDetails, ActivityList, activity.ts (describeActivity),
+               ContactForm, ConflictReview, BulkTagBar
     tags/      api.ts, hooks/useTags.ts, TagPill, TagDot
   components/
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
     ui/        Button, TextField, Banner, Avatar, EmptyState (more as screens need them)
-  hooks/       hooks any part can use: useMediaQuery.ts, useOnline.ts, useCopy.ts
+  hooks/       hooks any part can use: useMediaQuery.ts (DESKTOP_QUERY, WIDE_QUERY),
+               useOnline.ts, useCopy.ts
   lib/         plain functions, no React: queryClient.ts, initials.ts,
                tones.ts (TONES, tagTone, avatarTone)
   test/        setup.ts, server.ts (MSW), renderApp.tsx
@@ -110,9 +114,10 @@ A file lands in `features/` when it belongs to one part of the product, and in `
 - API paths, query keys and route paths come from `api/paths.ts`, `api/queryKeys.ts` and `routePaths.ts`. No path is written as a string anywhere else.
 - Forms use React Hook Form with `zodResolver` and the schemas from `packages/shared`.
 - Lists are keyed by ID, never by index.
-- Code splitting: every page and the signed-in shell load with `React.lazy` from `routes/lazyPages.ts`, so the sign-in screen never downloads the table and the list never downloads the auth forms (zod and React Hook Form). `Suspense` draws nothing while a chunk loads, like the session check, and a second `Suspense` inside `AppShell` keeps the sidebar on screen when another page loads. A large piece that opens on demand (the contact panel, conflict review) is lazy too. Check: `pnpm --filter @roster/web build` shows no chunk over 500 kB.
+- Code splitting: every page and the signed-in shell load with `React.lazy` from `routes/lazyPages.ts`, so the sign-in screen never downloads the table and the list never downloads the auth forms (zod and React Hook Form). `Suspense` draws nothing while a chunk loads, like the session check, and a second `Suspense` inside `AppShell` keeps the sidebar on screen when another page loads. The contact panel ships inside the contacts chunk, because it is small and only opens from that page. A large piece that opens on demand (conflict review) is lazy. Check: `pnpm --filter @roster/web build` shows no chunk over 500 kB.
 - Prefetching: sign-in and sign-up start downloading the contacts chunk when the form is submitted (`preloadContactsPage`). The pager loads the next page when the pointer enters Next or Next gets focus, through `queryClient.query(contactsQuery(...))` (`prefetchQuery` is deprecated), with the same options the list uses, so the click finds it cached. A list page stays fresh for 30 s.
 - Paging while results load: the old page stays on screen, dimmed, while a new search, filter, sort or page loads (`isPlaceholderData`). Its cursor belongs to the old filters, so Previous, Next and the prefetch are off until the new page arrives; otherwise Next would send the old cursor with the new filters and get a 400. The results area scrolls back to the top whenever the list's URL changes, so Next never lands at the bottom of the new page.
+- Contact panel: the open contact lives in the URL as `/contacts/:id`, with the list's query string kept, so a link opens the same contact on the same list and Back closes it. `ContactsPage` renders for both routes and reads the id with `useOpenContactId()`. The layout follows the width: a 440 px side panel at 1280 px and up (`WIDE_QUERY`), where the table hides Email and Phone; a sheet over the list from 768 to 1279 px; its own page with a Back link under 768 px, laid over the list. The list stays mounted under a sheet or a phone page, marked `inert`, so Back finds it at the same scroll position. Close, Back, the backdrop and Esc all go to `useCloseContactLink()`, the list address with the same query. The name heading takes focus when a contact opens, and `useReturnFocusOnClose` puts focus back on the row or card that opened it (`data-contact-link`). The sheet is modal: Tab and Shift+Tab wrap inside it, and Esc closes it wherever focus is (both listen on the document). A missing contact (404) is not retried and shows "This contact doesn’t exist.", even when an older copy is cached; other failures retry once. Activity loads 20 entries a page with `useInfiniteQuery` and a "Show more" button.
 - Failures: the query client retries once, and only when trying again can help (a dropped connection or a 5xx, `retryTransient` in `lib/queryClient.ts`). A 4xx, such as a validation error, an expired session or a missing contact, fails at once. `RouteErrorBoundary` wraps the routes, so a chunk that cannot download shows "Couldn’t load this page" with a Reload button instead of a blank screen. Cursor history tolerates blocked `sessionStorage`: Next still works, and Previous offers "First page".
 - Tag names compare without regard to case (`sameTag`), because the API does: `?tag=vip` checks the VIP box and highlights the VIP view.
 - Planned: a separate vendor chunk (React, the router, TanStack Query) through `build.rollupOptions.output.manualChunks`, so a deploy that changes only app code keeps the vendor file cached.

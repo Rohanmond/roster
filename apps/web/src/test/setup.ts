@@ -3,15 +3,18 @@ import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { server } from "./server";
 
-// jsdom has no layout, so no matchMedia. Tests see the desktop layout unless
-// a test sets `window.innerWidth` below 768 first.
-window.matchMedia = (query: string) =>
-  ({
-    matches: query.includes("min-width: 768px") && window.innerWidth >= 768,
+// jsdom has no layout, so no matchMedia. A `(min-width: Npx)` query matches
+// when `window.innerWidth` is at least N. Tests see 1024 px (the sheet layout)
+// unless a test sets another width first.
+window.matchMedia = (query: string) => {
+  const min = /min-width:\s*(\d+)px/.exec(query);
+  return {
+    matches: min ? window.innerWidth >= Number(min[1]) : false,
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},
-  }) as unknown as MediaQueryList;
+  } as unknown as MediaQueryList;
+};
 
 // Any request without a handler fails the test, so nothing reaches a real network.
 beforeAll(async () => {

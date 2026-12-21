@@ -112,6 +112,24 @@ body {
   @apply bg-surface-canvas text-text-fg font-sans text-body antialiased;
 }
 
+/* The contact sheet slides in from the right (design spec: 200 ms for the panel). */
+@keyframes sheet-in {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+}
+
+/* The refresh line under the toolbar slides across while results load. */
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 /* One focus style everywhere: a 2 px accent ring with a 2 px gap. */
 :focus-visible {
   outline: 2px solid var(--accent-default);

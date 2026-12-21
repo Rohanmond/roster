@@ -274,8 +274,8 @@ An empty database shows “No contacts yet. Run the seed script to load sample c
 - [ ] The contact name is a link, so rows open from the keyboard. The whole row is not the only target.
 - [ ] Every input has a visible label, and its error is tied to it with `aria-describedby`.
 - [ ] Each row checkbox has a name, such as “Select Maya Patel”.
-- [ ] Opening the panel moves focus to the contact name. Closing it returns focus to the row.
-- [ ] Dialogs and sheets trap focus, close on Esc and return focus.
+- [x] Opening the panel moves focus to the contact name. Closing it returns focus to the row (or card) that opened it.
+- [ ] Dialogs and sheets trap focus, close on Esc and return focus. (The contact sheet does, from PR 12.)
 - [ ] Conflict choices are one radio group per field, labelled with the field name.
 - [ ] Result counts, saves and bulk results are announced politely.
 - [ ] Focus is always visible: a 2 px accent border on inputs, and a 2 px accent ring with a 2 px gap on everything else.

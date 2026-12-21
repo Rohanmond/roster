@@ -1,20 +1,24 @@
 import type { ContactListItem } from "@roster/shared";
+import { WIDE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { ContactRow } from "./ContactRow";
 import { SkeletonRow } from "./SkeletonRow";
 import { SortHeader } from "./SortHeader";
+import { useOpenContactId } from "./hooks/useContact";
 import { headCell } from "./tableCells";
 
 const SKELETON_ROWS = 12;
 
-function SkeletonRows() {
+function SkeletonRows({ compact }: { compact: boolean }) {
   return Array.from({ length: SKELETON_ROWS }, (_, row) => (
-    <SkeletonRow key={row} />
+    <SkeletonRow key={row} compact={compact} />
   ));
 }
 
 /**
  * Columns in the Figma order. The header sticks to the top of the scrolling
- * area, so it stays visible while the rows scroll under it.
+ * area, so it stays visible while the rows scroll under it. From 1280 px,
+ * with a contact open beside the list, Email and Phone are hidden so the
+ * table fits (design spec, "Desktop layout").
  */
 export function ContactsTable({
   items,
@@ -23,6 +27,22 @@ export function ContactsTable({
   items: ContactListItem[];
   loading: boolean;
 }) {
+  const openId = useOpenContactId();
+  const wide = useMediaQuery(WIDE_QUERY);
+  const compact = Boolean(openId) && wide;
+  const rows = loading ? (
+    <SkeletonRows compact={compact} />
+  ) : (
+    items.map((contact) => (
+      <ContactRow
+        key={contact.id}
+        contact={contact}
+        open={contact.id === openId}
+        compact={compact}
+      />
+    ))
+  );
+
   return (
     <table
       className="w-full border-collapse text-left"
@@ -35,12 +55,16 @@ export function ContactsTable({
           <th scope="col" className={headCell}>
             Company
           </th>
-          <th scope="col" className={headCell}>
-            Email
-          </th>
-          <th scope="col" className={headCell}>
-            Phone
-          </th>
+          {!compact && (
+            <th scope="col" className={headCell}>
+              Email
+            </th>
+          )}
+          {!compact && (
+            <th scope="col" className={headCell}>
+              Phone
+            </th>
+          )}
           <th scope="col" className={headCell}>
             Tags
           </th>
@@ -48,15 +72,7 @@ export function ContactsTable({
         </tr>
       </thead>
 
-      <tbody>
-        {loading ? (
-          <SkeletonRows />
-        ) : (
-          items.map((contact) => (
-            <ContactRow key={contact.id} contact={contact} />
-          ))
-        )}
-      </tbody>
+      <tbody>{rows}</tbody>
     </table>
   );
 }

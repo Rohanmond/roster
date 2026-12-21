@@ -13,6 +13,8 @@ export const queryKeys = {
     all: ["contacts"] as const,
     list: (params: ListParams) => ["contacts", "list", params] as const,
     companies: (prefix: string) => ["contacts", "companies", prefix] as const,
+    detail: (id: string) => ["contacts", "detail", id] as const,
+    activity: (id: string) => ["contacts", "activity", id] as const,
   },
   tags: ["tags"] as const,
 } as const;

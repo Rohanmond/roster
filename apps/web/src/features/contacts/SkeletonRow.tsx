@@ -9,7 +9,7 @@ function Bar({ width }: { width: string }) {
  * right. They do not animate. The table is aria-busy, so screen readers skip
  * them.
  */
-export function SkeletonRow() {
+export function SkeletonRow({ compact }: { compact: boolean }) {
   return (
     <tr aria-hidden="true" className="h-10 border-b border-border-subtle">
       <td className="px-4">
@@ -21,12 +21,16 @@ export function SkeletonRow() {
       <td className="px-4">
         <Bar width="w-20" />
       </td>
-      <td className="px-4">
-        <Bar width="w-36" />
-      </td>
-      <td className="px-4">
-        <Bar width="w-24" />
-      </td>
+      {!compact && (
+        <td className="px-4">
+          <Bar width="w-36" />
+        </td>
+      )}
+      {!compact && (
+        <td className="px-4">
+          <Bar width="w-24" />
+        </td>
+      )}
       <td className="px-4">
         <span className="flex gap-1.5">
           <span className="h-5 w-14 rounded bg-state-hover" />

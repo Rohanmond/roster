@@ -2,7 +2,7 @@
 
 A CRM contact workspace: React 19, Express, PostgreSQL. **Work in progress.**
 
-This README will be replaced with the full submission README (run instructions, stack, decisions, data model, concurrency approach, known issues, scale considerations, AI usage).
+This README will grow into the full guide: run instructions, stack, decisions, data model, concurrency approach, known issues, scale considerations and AI usage.
 
 ## Demo accounts
 
@@ -16,6 +16,10 @@ This README will be replaced with the full submission README (run instructions, 
 To see a conflict, sign in as each user in a separate browser profile (or one normal and one private window), since the session is a cookie per browser. Open the same contact in both, edit the same field differently, and save one after the other: the second save shows the conflict review.
 
 These are local demo passwords only. Never reuse them anywhere real.
+
+## Security in one paragraph
+
+Sessions are an HTTP-only, `SameSite=Lax` cookie holding a random ID; only its hash is stored. Passwords are argon2id. There is no CSRF token, on purpose: `SameSite=Lax` keeps the cookie off cross-site writes, every write must carry the app's `Origin` (else 403), writes are JSON or carry `If-Match`, so a foreign page triggers a CORS preflight that only the app's origin passes, and no `GET` changes state. The reasoning, and the cases where a token would become necessary, are in [`docs/security.md`](docs/security.md#why-there-is-no-csrf-token).
 
 ## Docs
 

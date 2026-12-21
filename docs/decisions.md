@@ -14,15 +14,15 @@ These are decided. Do not reopen one without asking, and update this table if on
 | 412 for a stale save, 409 for a duplicate email | The UI can tell the two apart | One status for both |
 | Field-by-field merge | Nobody loses work, and people choose only where both changed a field | Reload and lose the draft |
 | Tags save at once and never bump the version | A colleague adding a tag should not cause a conflict | Tags inside the edit form |
-| Contact email is optional, and unique when present | The brief says so | Required email |
-| Real accounts: sign up, sign in, sign out | Validators will test concurrent edits by signing in as different users | An "Acting as" switch with no sign-in |
+| Contact email is optional, and unique when present | Many CRM contacts have only a phone, but two contacts must never share an email | Required email |
+| Real accounts: sign up, sign in, sign out | Concurrent edits need two real users to test and demo | An "Acting as" switch with no sign-in |
 | Everyone joins one shared workspace | Two new users must be able to edit the same contact | A workspace for each user |
 | Session in Postgres, ID in an `HttpOnly` cookie | Signing out really ends the session, and page scripts cannot read the ID | A JWT in `localStorage` |
 | argon2id for passwords, through `@node-rs/argon2` | The OWASP first choice, and the package ships prebuilt binaries so CI needs no compiler | Node's own `scrypt`, `bcrypt` |
 | Two subdomains of one domain, not two separate domains | `SameSite` is about site, so the cookie keeps working. Two registrable domains would need `SameSite=None`, which Safari blocks as a third-party cookie | One origin behind a reverse proxy, two separate domains |
 | `SameSite=Lax` and an `Origin` check, with no CSRF token | Two layers that need no token, and the app is same-origin | A synchronizer or double-submit token |
 | Security headers written by hand | Ten lines, no dependency, and every value can be explained | `helmet` |
-| Company filter is a typed exact match | Two filters meet the brief | Suggestions with their own endpoint, until time allows |
+| Company filter is a typed exact match | Tag and company cover the common views | Suggestions with their own endpoint, until time allows |
 | Test first, one small PR per feature | Each step is checked and easy to explain | Writing tests at the end |
 | `account_id` on business tables, one fixed value | The schema is ready for many accounts | Adding it later |
 | Sidebar with quick views | Every item leads somewhere real | Top bar with tabs |
@@ -30,7 +30,7 @@ These are decided. Do not reopen one without asking, and update this table if on
 | AI filter is a stretch goal | The core comes first | Building AI features early |
 | axios for HTTP, one instance in `api/client.ts` | One interceptor maps every failure to the API's error code, and credentials and a timeout are set once. The developer already uses it in production | `fetch` with a small wrapper |
 | Hand-written Tailwind components on the design tokens, no component library | The screens follow the Figma file and the design spec exactly, with no library styles to override, and every line of focus and Escape handling can be explained | shadcn/ui |
-| React 19 for the web app | The brief accepts any modern framework. React is the stack the developer knows in depth, so every line can be defended in review | Vue 3 |
+| React 19 for the web app | React is the stack the developer knows in depth, so every line can be explained and defended | Vue 3 |
 | React Router with a declarative route table (`Routes`), mounted under a data router with one catch-all route, and `RequireAuth` and `GuestOnly` layout routes | Access rules are plain components that read `useSession()`. The data router is there only for `useBlocker`, so a form can stop navigation while edits are unsaved. There are no loaders | Data-router loaders; a custom click and popstate guard on `BrowserRouter` |
 | Sign out asks first when edits are unsaved, and a session that ends mid-edit keeps the form open | The design spec says both. Redirecting to sign-in would unmount the form and lose the draft, so `RequireAuth` waits while edits exist and the form's banner opens sign-in in a new tab | Saving the draft to storage and restoring it after sign-in |
 | A phone holds 7 to 15 digits in any layout, checked in `packages/shared` | The design spec asks for “Enter 7 to 15 digits”. One schema serves the form and the API, and search already strips a phone to digits | Checking on the client only |

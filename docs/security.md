@@ -2,7 +2,7 @@
 
 What this app defends against, how, and where each defense lives. `docs/prd.md` owns behaviour and the two architecture files own structure. This file owns the threat model and points at them.
 
-This is a take-home with real sign-in, not a production deployment. The last section names what is deliberately missing.
+This is a small app with real sign-in, not a hardened production deployment. The last section names what is deliberately missing.
 
 ## Threats and defenses
 
@@ -50,6 +50,31 @@ Three rules follow, and all three are easy to break later:
 - **The cookie carries no `Domain` attribute,** so it stays host-only to the API. A `Domain=.roster.dev` cookie would be sent to every subdomain, including any future one.
 
 A CSRF token would be a third layer. With `Lax` plus the `Origin` check it is not needed here, because the app and the API are the same **site** even when they are different origins. The next section explains why that distinction is the one that matters.
+
+### Why there is no CSRF token
+
+A CSRF attack needs three things: the browser must attach the victim's cookie to a request that another site started, the server must accept that request as a real write, and the attacker must not need to read the answer. A token breaks the second one by asking for a secret the attacker's page cannot know. This app already breaks the first two in other ways:
+
+| What the attacker tries | What stops it |
+| --- | --- |
+| A hidden `<form method="post">` on their site, auto-submitted | `SameSite=Lax`: the browser leaves the cookie off a cross-site `POST`, so the request arrives signed out and gets 401 |
+| The same, from a browser that ignores `SameSite` | `originCheck`: the `Origin` header names the attacker's site, so the write gets 403 (`FORBIDDEN_ORIGIN`, covered by a test in `auth.test.ts`) |
+| `fetch` with `credentials: "include"` and a JSON body | A JSON body, or the `If-Match` header on every save, makes the browser send a CORS preflight first, and CORS allows one origin only, so the real request is never sent |
+| A link or an `<img>` that triggers a `GET` | No `GET` changes state, so there is nothing to trigger |
+| A request with no `Origin` at all | Refused: a write must carry our `Origin` |
+
+`Origin` cannot be forged from a page: browsers set it themselves on every cross-origin request and on every `POST`, `PATCH` and `DELETE`, and script cannot change it. A tool like `curl` can send any `Origin`, but `curl` has no victim's cookie to send with it, so that is not CSRF.
+
+A token would add a session-bound secret, an endpoint or cookie to deliver it, a header on every write, and handling for an expired token, all to block attacks the two layers above already block. OWASP's CSRF cheat sheet describes both the `Origin` check and `SameSite` cookies. It still prefers a token as the main defence for apps in general, mostly because classic apps serve HTML forms. This one does not: every write is a `fetch` with JSON, so the conditions below are what would change the answer.
+
+**When a token would become necessary,** and what to add then:
+
+- Any write served by a plain HTML form or a `GET`. A form post needs no preflight, so only `SameSite` and `Origin` would stand in the way.
+- `SameSite=None`, for example if the app and the API moved to two registrable domains (`roster-app.com` and `roster-api.com`). The cookie would then travel on cross-site requests.
+- A subdomain on the same site that other people control, such as user content on `*.roster.dev`. It counts as same-site, so `Lax` would send the cookie to requests it starts.
+- Clients that might not send `Origin`, such as very old browsers or some proxies that strip it.
+
+In any of those cases the fix is a synchronizer token: a random value stored with the session row, sent to the app once (for example in the `GET /api/auth/me` response), returned by the app in an `X-CSRF-Token` header on every write, and compared in constant time in a middleware right after `originCheck`. A custom header also forces a preflight, so the CORS rule keeps blocking every other origin.
 
 ## Same site, two origins
 
@@ -127,7 +152,7 @@ Tick a box when the code is true, not when it is planned.
 
 ## Deliberately not here
 
-Named so a reviewer does not have to guess whether they were forgotten:
+Named so a reader does not have to guess whether they were forgotten:
 
 | Missing | What production would do |
 | --- | --- |
@@ -138,4 +163,4 @@ Named so a reviewer does not have to guess whether they were forgotten:
 | Audit of reads | `contact_activity` records changes only, not who viewed what |
 | Rotating session IDs | A new ID periodically during a long session, not only at sign-in |
 
-Password strength today is a minimum length only, which is what the brief needs. The brief does not ask for any of the rows above, and `docs/prd.md` lists the first two as out of scope.
+Password strength today is a minimum length only, which is enough for this app. None of the rows above is needed for its core use, and `docs/prd.md` lists the first two as out of scope.

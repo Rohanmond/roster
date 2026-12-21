@@ -61,7 +61,7 @@ Both are `STORED`. A `VIRTUAL` generated column cannot be indexed.
 | `tags_name_uq` unique on `(account_id, lower(name))` | One tag per name, any letter case |
 | `users_email_uq` unique on `lower(email)` | One account per email, any letter case |
 
-Two of these are worth explaining in an interview.
+Two of these are worth explaining.
 
 **`contact_tags_tag_idx` looks redundant and is not — but only if the query lets it work.** The primary key `(contact_id, tag_id)` answers "what tags does this contact have". It cannot answer "which contacts have this tag", because `tag_id` is the second column. The tag filter asks the second question, so it needs the columns the other way round.
 

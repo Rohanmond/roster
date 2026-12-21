@@ -50,13 +50,13 @@ Each PR follows the same steps:
 2. **Red:** give the test first. The developer runs it and sees it fail for the right reason.
 3. **Green:** give the code one file at a time, with its path, and explain what each part does.
 4. **Check:** the developer runs the tests, lint and type-check. Fix what fails.
-5. **Ship:** update the docs in the same PR (tick the checklist boxes this PR made true, add AI-log rows, list new commands, fix any doc the code now contradicts), then commit, push, merge, and ask 3 or 4 interview questions about the work. A PR without its doc updates is not done.
+5. **Ship:** update the docs in the same PR (tick the checklist boxes this PR made true, add AI-log rows, list new commands, fix any doc the code now contradicts), then commit, push and merge. A PR without its doc updates is not done.
 
 Test behaviour first. Config and styling do not need their own tests.
 
 - Ask before adding a dependency that the PRD does not name.
 - Keep commits small and named by what they do, such as `feat(api): add cursor paging`. Work on a branch, not on `main`.
-- Never commit secrets, `.env` files, the assignment brief, research notes or `docs/plan.md`. They are git-ignored; keep them local.
+- Never commit secrets, `.env` files, working notes, research notes or `docs/plan.md`. They are git-ignored; keep them local.
 
 ## Code layout
 

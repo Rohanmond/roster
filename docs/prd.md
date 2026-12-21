@@ -8,21 +8,21 @@ Roster is a CRM contact workspace. Version 2 puts the brief first, adds accounts
 
 The architecture in v1 was sound. These are the gaps v2 closes, worst first.
 
-| Gap in v1                                                                             | What would have gone wrong                                                 | v2                                                                                                                                             |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Time.** Phases 3–7 were squeezed from 13.5 hours to 8 with no scope removed         | The conflict flow, the most valuable screen, was near the end of the queue | The created-date filter, company suggestions and AI wait until the core is done, the design is settled before coding, and the plan is re-timed |
-| **An expired session** sent people to the sign-in page                                | Any edit in progress was lost                                              | The draft stays on screen. Sign in again, then save                                                                                            |
-| **Email was required**                                                                | Departs from the brief, which says unique _when present_                   | Email is optional, and blank is stored as `NULL`                                                                                               |
-| **Cursor precision.** Postgres keeps microseconds, JavaScript dates keep milliseconds | Paging reached 50 of 5,000 rows seeded in one transaction                  | `timestamptz(3)`, which reached all 5,000                                                                                                      |
-| **Name-sorted search** had no query plan                                              | “smith” took about 1.2 s on 1M rows, against a 300 ms target               | Search first, then sort: 54 ms                                                                                                                 |
-| **Search input** was not escaped                                                      | `_` matched all 1M contacts                                                | Wildcards are escaped and phone searches get their own rule                                                                                    |
-| **Edit form** had no rule for background refresh                                      | Saving with the refreshed version silently overwrites a colleague          | Contact and version are frozen when Edit is clicked                                                                                            |
-| **The 412 response** did not say who changed what                                     | The screen promised “Dana’s edit” with no data behind it                   | The response lists each change with its author and time                                                                                        |
-| **Company filter** was exact in the PRD and “contains” in the design                  | Two different features to build and test                                   | Exact match, ignoring letter case. Suggestions come later if time allows                                                                       |
-| **Previous page** had no home for its history                                         | Broken after a shared link or browser Back                                 | A rule for where history lives, and a fallback                                                                                                 |
-| **Bulk tagging** accepted only existing tags                                          | The design’s “Create tag” option could not work                            | The endpoint takes a tag ID or a new name                                                                                                      |
-| **Contacts with no last name** had no sort rule                                       | They all sort to the top of A–Z                                            | They sort by first name                                                                                                                        |
-| **Versions** were not pinned                                                          | TypeScript 7.1 crashes `vue-tsc` on day one                                | Pinned versions, checked together                                                                                                              |
+| Gap in v1 | What would have gone wrong | v2 |
+| --- | --- | --- |
+| **Time.** Phases 3–7 were squeezed from 13.5 hours to 8 with no scope removed | The conflict flow, the most valuable screen, was near the end of the queue | The created-date filter, company suggestions and AI wait until the core is done, the design is settled before coding, and the plan is re-timed |
+| **An expired session** sent people to the sign-in page | Any edit in progress was lost | The draft stays on screen. Sign in again, then save |
+| **Email was required** | Departs from the brief, which says unique *when present* | Email is optional, and blank is stored as `NULL` |
+| **Cursor precision.** Postgres keeps microseconds, JavaScript dates keep milliseconds | Paging reached 50 of 5,000 rows seeded in one transaction | `timestamptz(3)`, which reached all 5,000 |
+| **Name-sorted search** had no query plan | “smith” took about 1.2 s on 1M rows, against a 300 ms target | Search first, then sort: 54 ms |
+| **Search input** was not escaped | `_` matched all 1M contacts | Wildcards are escaped and phone searches get their own rule |
+| **Edit form** had no rule for background refresh | Saving with the refreshed version silently overwrites a colleague | Contact and version are frozen when Edit is clicked |
+| **The 412 response** did not say who changed what | The screen promised “Dana’s edit” with no data behind it | The response lists each change with its author and time |
+| **Company filter** was exact in the PRD and “contains” in the design | Two different features to build and test | Exact match, ignoring letter case. Suggestions come later if time allows |
+| **Previous page** had no home for its history | Broken after a shared link or browser Back | A rule for where history lives, and a fallback |
+| **Bulk tagging** accepted only existing tags | The design’s “Create tag” option could not work | The endpoint takes a tag ID or a new name |
+| **Contacts with no last name** had no sort rule | They all sort to the top of A–Z | They sort by first name |
+| **Versions** were not pinned | TypeScript 7.1 crashes `vue-tsc` on day one | Pinned versions, checked together |
 
 ## Scope
 
@@ -67,26 +67,26 @@ Everyone who signs up joins one shared workspace. That is right for a demo, beca
 
 Use these IDs in commits, tests and the README.
 
-| ID  | Feature         | Done when                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1  | List            | Shows name, email, phone, company, tags and created date. Newest first, 50 per page.                                                                                                                                                                                                                                                                                                                                                                                            |
-| R2  | Search          | Matches any part of name, email or phone. Waits 250 ms after typing. Under 2 characters shows a hint and sends nothing.                                                                                                                                                                                                                                                                                                                                                         |
-| R3  | Filter          | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views (Customers, Leads, Prospects, VIP) are one-click tag filters, along with one for every other tag in the workspace, so a new tag appears as soon as it is created. The sidebar lists them A–Z by tag name, the same order as the Filter menu. |
-| R4  | Sort            | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| R5  | Paging          | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1.                                                                                                                                                                                                                                                                                                                                                                  |
-| R6  | URL state       | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it.                                                                                                                                                                                                                                                                                                                                         |
-| R7  | View contact    | Open `/contacts/:id` beside the list, in a sheet or on a full page according to screen width. Show fields, tags, timestamps and paged activity, 5 entries per page. Keep the list query when opening and closing.                                                                                                                                                                                                                                                               |
-| R8  | Edit contact    | Edit, then Save. First name and company are required, and everything else is optional. Contacts saved before this rule can still hold no company; it is asked for on their next edit. A phone, when given, holds 7 to 15 digits. Errors sit next to their field. Save is disabled while nothing has changed or a save is running.                                                                                                                                               |
-| R9  | Unique email    | An email already in use, in any letter case, is rejected on the email field. Several contacts may have no email.                                                                                                                                                                                                                                                                                                                                                                |
-| R10 | Unsaved changes | Closing, switching contact, navigating or reloading with edits asks first.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| R11 | Conflicts       | A stale save changes nothing. One-sided changes merge automatically, fields both people changed need a choice, and the draft is never lost.                                                                                                                                                                                                                                                                                                                                     |
-| R12 | Tags            | Add an existing tag, create one by name, or remove one. Saves immediately.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| R13 | Bulk tag        | Select up to 500 contacts across pages and add one tag. The result counts added, already tagged and not found.                                                                                                                                                                                                                                                                                                                                                                  |
-| R14 | Activity        | Every real change writes one record with contact, type, author and time. A save that changes nothing writes none.                                                                                                                                                                                                                                                                                                                                                               |
-| R15 | Sign up         | Name, email and a password of at least 10 characters. An email already registered, in any letter case, is rejected on the email field. Success signs the user in.                                                                                                                                                                                                                                                                                                               |
-| R16 | States          | Loading, refreshing, no results, invalid input, save failed, conflict and offline each have a designed state.                                                                                                                                                                                                                                                                                                                                                                   |
-| R17 | Sign in and out | A wrong password and an unknown email give the same message. Signing out ends the session on the server, so the old cookie stops working.                                                                                                                                                                                                                                                                                                                                       |
-| R18 | Protected app   | Signed-out users go to sign-in, then back to the page they asked for. If a session ends during an edit, the draft stays on screen.                                                                                                                                                                                                                                                                                                                                              |
+| ID | Feature | Done when |
+| --- | --- | --- |
+| R1 | List | Shows name, email, phone, company, tags and created date. Newest first, 50 per page. |
+| R2 | Search | Matches any part of name, email or phone. Waits 250 ms after typing. Under 2 characters shows a hint and sends nothing. |
+| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views (Customers, Leads, Prospects, VIP) are one-click tag filters, along with one for every other tag in the workspace, so a new tag appears as soon as it is created. The sidebar lists them A–Z by tag name, the same order as the Filter menu. |
+| R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
+| R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
+| R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |
+| R7 | View contact | Open `/contacts/:id` beside the list, in a sheet or on a full page according to screen width. Show fields, tags, timestamps and paged activity, 5 entries per page. Keep the list query when opening and closing. |
+| R8 | Edit contact | Edit, then Save. First name and company are required, and everything else is optional. Contacts saved before this rule can still hold no company; it is asked for on their next edit. A phone, when given, holds 7 to 15 digits. Errors sit next to their field. Save is disabled while nothing has changed or a save is running. |
+| R9 | Unique email | An email already in use, in any letter case, is rejected on the email field. Several contacts may have no email. |
+| R10 | Unsaved changes | Closing, switching contact, navigating or reloading with edits asks first. |
+| R11 | Conflicts | A stale save changes nothing. One-sided changes merge automatically, fields both people changed need a choice, and the draft is never lost. |
+| R12 | Tags | Add an existing tag, create one by name, or remove one. Saves immediately. |
+| R13 | Bulk tag | Select up to 500 contacts across pages and add one tag. The result counts added, already tagged and not found. |
+| R14 | Activity | Every real change writes one record with contact, type, author and time. A save that changes nothing writes none. |
+| R15 | Sign up | Name, email and a password of at least 10 characters. An email already registered, in any letter case, is rejected on the email field. Success signs the user in. |
+| R16 | States | Loading, refreshing, no results, invalid input, save failed, conflict and offline each have a designed state. |
+| R17 | Sign in and out | A wrong password and an unknown email give the same message. Signing out ends the session on the server, so the old cookie stops working. |
+| R18 | Protected app | Signed-out users go to sign-in, then back to the page they asked for. If a session ends during an edit, the draft stays on screen. |
 
 ## Data model
 
@@ -184,10 +184,10 @@ CREATE TABLE schema_migrations (
 
 **Two query shapes.** The sort decides which one runs.
 
-| Search with  | Shape                                                 | Typical   | Slowest measured                                        | Why                                                    |
-| ------------ | ----------------------------------------------------- | --------- | ------------------------------------------------------- | ------------------------------------------------------ |
-| Created sort | Plain query with `LIMIT`                              | 1–55 ms   | 158 ms (no match, “zq”)                                 | Postgres walks the date index and stops early          |
-| Name sort    | Find matches first in a `MATERIALIZED` CTE, then sort | 35–300 ms | 448 ms (a later page of “com”, which is in many emails) | The plain query took 1.0–1.6 s for some ordinary names |
+| Search with | Shape | Typical | Slowest measured | Why |
+| --- | --- | --- | --- | --- |
+| Created sort | Plain query with `LIMIT` | 1–55 ms | 158 ms (no match, “zq”) | Postgres walks the date index and stops early |
+| Name sort | Find matches first in a `MATERIALIZED` CTE, then sort | 35–300 ms | 448 ms (a later page of “com”, which is in many emails) | The plain query took 1.0–1.6 s for some ordinary names |
 
 Timings are medians of repeated runs on Postgres 16 with 1M made-up contacts, after `VACUUM ANALYZE`. Re-run them on your own machine before quoting them. The target at 1M rows is about 300 ms for ordinary searches and under 500 ms at worst.
 
@@ -236,22 +236,22 @@ ORDER BY p.sort_name, p.id;
 
 REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, requestId }`. Every route needs a session and returns 401 `UNAUTHENTICATED` without one, except sign-up, sign-in, sign-out and the health check.
 
-| Endpoint                           | Purpose                                                                                                                                  | Responses                                                                                          |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `POST /auth/sign-up`               | `{name, email, password}`. Creates the user and signs in                                                                                 | 201 user · 400 · 409 `EMAIL_TAKEN`                                                                 |
-| `POST /auth/sign-in`               | `{email, password}`                                                                                                                      | 200 user · 400 · 401 `UNAUTHENTICATED`, the same answer for an unknown email and a wrong password  |
-| `POST /auth/sign-out`              | Ends the session                                                                                                                         | 204, even when already signed out                                                                  |
-| `GET /auth/me`                     | The signed-in user                                                                                                                       | 200 `{id, name, email}` · 401                                                                      |
-| `GET /contacts`                    | List: `q, tag, company, sort, dir, limit, cursor`                                                                                        | 200 `{items, nextCursor, total: {value, capped}}` · 400                                            |
-| `GET /contacts/companies`          | `prefix`. Up to 50 company names that start with it, ignoring letter case, A–Z, once each                                                | 200 `string[]` · 400                                                                               |
-| `GET /contacts/:id`                | One contact with tags                                                                                                                    | 200 with `ETag: "<version>"` · 404                                                                 |
-| `PATCH /contacts/:id`              | Changed fields only, with `If-Match: "<version>"`                                                                                        | 200 · 400 · 404 · 409 `EMAIL_TAKEN` · 412 `VERSION_CONFLICT` · 428 missing or malformed `If-Match` |
-| `GET /tags`                        | All tags                                                                                                                                 | 200                                                                                                |
-| `POST /contacts/:id/tags`          | Add by `tagId` or `name`                                                                                                                 | 200 · 400 · 404                                                                                    |
-| `DELETE /contacts/:id/tags/:tagId` | Remove a tag                                                                                                                             | 204 · 404                                                                                          |
-| `POST /tags/bulk-assign`           | `{tagId or name, contactIds}`, up to 500. IDs are compared in lowercase, and a new tag is created only when at least one contact matches | 200 `{applied, alreadyTagged, notFound}` · 400                                                     |
-| `GET /contacts/:id/activity`       | Newest first, with `cursor`                                                                                                              | 200 `{items, nextCursor}`                                                                          |
-| `GET /healthz`                     | Is the API up                                                                                                                            | 200                                                                                                |
+| Endpoint | Purpose | Responses |
+| --- | --- | --- |
+| `POST /auth/sign-up` | `{name, email, password}`. Creates the user and signs in | 201 user · 400 · 409 `EMAIL_TAKEN` |
+| `POST /auth/sign-in` | `{email, password}` | 200 user · 400 · 401 `UNAUTHENTICATED`, the same answer for an unknown email and a wrong password |
+| `POST /auth/sign-out` | Ends the session | 204, even when already signed out |
+| `GET /auth/me` | The signed-in user | 200 `{id, name, email}` · 401 |
+| `GET /contacts` | List: `q, tag, company, sort, dir, limit, cursor` | 200 `{items, nextCursor, total: {value, capped}}` · 400 |
+| `GET /contacts/companies` | `prefix`. Up to 50 company names that start with it, ignoring letter case, A–Z, once each | 200 `string[]` · 400 |
+| `GET /contacts/:id` | One contact with tags | 200 with `ETag: "<version>"` · 404 |
+| `PATCH /contacts/:id` | Changed fields only, with `If-Match: "<version>"` | 200 · 400 · 404 · 409 `EMAIL_TAKEN` · 412 `VERSION_CONFLICT` · 428 missing or malformed `If-Match` |
+| `GET /tags` | All tags | 200 |
+| `POST /contacts/:id/tags` | Add by `tagId` or `name` | 200 · 400 · 404 |
+| `DELETE /contacts/:id/tags/:tagId` | Remove a tag | 204 · 404 |
+| `POST /tags/bulk-assign` | `{tagId or name, contactIds}`, up to 500. IDs are compared in lowercase, and a new tag is created only when at least one contact matches | 200 `{applied, alreadyTagged, notFound}` · 400 |
+| `GET /contacts/:id/activity` | Newest first, with `cursor` | 200 `{items, nextCursor}` |
+| `GET /healthz` | Is the API up | 200 |
 
 - **412 body:** `{ code, message, requestId, current, changes: [{ field, from, to, actor, at }] }`, where `changes` covers everything since the version sent and `actor` is `{ id, name }`. If the actor is the current user, they edited the contact in another tab. `current` and `changes` are read in one `REPEATABLE READ` transaction, so they always describe the same version.
 - **`If-Match` is exactly one strong tag**, `"3"`. A weak `W/"3"`, a half-written header or a version past the `integer` range gets 428.
@@ -275,12 +275,12 @@ flowchart LR
 
 Each field is compared three ways: **base** (frozen at Edit), **mine** (the form) and **theirs** (the latest from the server).
 
-| Changed by             | Result                                               |
-| ---------------------- | ---------------------------------------------------- |
-| Nobody                 | Nothing to do                                        |
-| Only me                | Keep mine                                            |
-| Only them              | Take theirs, listed as merged automatically          |
-| Both, same value       | No conflict                                          |
+| Changed by | Result |
+| --- | --- |
+| Nobody | Nothing to do |
+| Only me | Keep mine |
+| Only them | Take theirs, listed as merged automatically |
+| Both, same value | No conflict |
 | Both, different values | I choose: your edit, their edit, or type a new value |
 
 - Background refreshes may update the list and the panel, but never the open form or its frozen version.
@@ -292,25 +292,25 @@ Each field is compared three ways: **base** (frozen at Edit), **mine** (the form
 
 A pnpm monorepo: `apps/web`, `apps/api` and `packages/shared`, which holds the Zod schemas and types both sides import.
 
-| Layer                      | Choice                                                                                                                               | Pin                                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Language                   | TypeScript                                                                                                                           | **\~5.9**. `typescript-eslint` needs below 6.1.                                                     |
-| Validation                 | Zod                                                                                                                                  | **^3.25**. The shared schemas and the API are built on it, and `@hookform/resolvers` 5 supports it. |
-| Frontend                   | React and Vite                                                                                                                       | React 19, Vite 7                                                                                    |
-| Forms                      | React Hook Form with `zodResolver` from `@hookform/resolvers`                                                                        | 7                                                                                                   |
-| Server state               | TanStack Query for React                                                                                                             | 5                                                                                                   |
-| Routing                    | React Router with a declarative route table under a data router (for `useBlocker`), with `RequireAuth` and `GuestOnly` layout routes | 7                                                                                                   |
-| HTTP client                | axios, one instance in `api/client.ts`                                                                                               | ^1.22                                                                                               |
-| UI state                   | React state. One `useSelection` hook holds the bulk selection                                                                        | —                                                                                                   |
-| Components                 | Tailwind v4 with hand-written components on the design tokens, following the Figma file                                              | Tailwind 4                                                                                          |
-| Backend                    | Node and Express                                                                                                                     | Node 22, Express 5                                                                                  |
-| Request logs               | `pino-http`, which also gives each request its ID                                                                                    | Latest                                                                                              |
-| Sessions                   | `cookie-parser`, with Node’s own `crypto` for hashing                                                                                | Latest                                                                                              |
-| Passwords                  | `@node-rs/argon2`, with prebuilt binaries so CI needs no compiler                                                                    | Latest                                                                                              |
-| Deployment, if time allows | Two Lightsail resources, `app.` and `api.` of one domain                                                                             | —                                                                                                   |
-| Database                   | PostgreSQL and Kysely                                                                                                                | Postgres 16                                                                                         |
-| Migrations                 | Our own small runner for plain SQL files, tracked in `schema_migrations`                                                             | None to install                                                                                     |
-| Tests                      | Vitest, React Testing Library, MSW, and `supertest` with real Postgres                                                               | Latest                                                                                              |
+| Layer | Choice | Pin |
+| --- | --- | --- |
+| Language | TypeScript | **\~5.9**. `typescript-eslint` needs below 6.1. |
+| Validation | Zod | **^3.25**. The shared schemas and the API are built on it, and `@hookform/resolvers` 5 supports it. |
+| Frontend | React and Vite | React 19, Vite 7 |
+| Forms | React Hook Form with `zodResolver` from `@hookform/resolvers` | 7 |
+| Server state | TanStack Query for React | 5 |
+| Routing | React Router with a declarative route table under a data router (for `useBlocker`), with `RequireAuth` and `GuestOnly` layout routes | 7 |
+| HTTP client | axios, one instance in `api/client.ts` | ^1.22 |
+| UI state | React state. One `useSelection` hook holds the bulk selection | — |
+| Components | Tailwind v4 with hand-written components on the design tokens, following the Figma file | Tailwind 4 |
+| Backend | Node and Express | Node 22, Express 5 |
+| Request logs | `pino-http`, which also gives each request its ID | Latest |
+| Sessions | `cookie-parser`, with Node’s own `crypto` for hashing | Latest |
+| Passwords | `@node-rs/argon2`, with prebuilt binaries so CI needs no compiler | Latest |
+| Deployment, if time allows | Two Lightsail resources, `app.` and `api.` of one domain | — |
+| Database | PostgreSQL and Kysely | Postgres 16 |
+| Migrations | Our own small runner for plain SQL files, tracked in `schema_migrations` | None to install |
+| Tests | Vitest, React Testing Library, MSW, and `supertest` with real Postgres | Latest |
 
 **Who owns which state:** the URL owns list state, TanStack Query owns server data, including the signed-in user, React Hook Form owns the form, and one `useSelection` hook owns the bulk selection. Nothing is stored twice.
 
@@ -318,27 +318,27 @@ A pnpm monorepo: `apps/web`, `apps/api` and `packages/shared`, which holds the Z
 
 Each test is written first, in the PR that builds its feature. Never cut tests 1 to 5, 12 or 13.
 
-| #   | Risk                      | Test                                                                                                                                                            | Where     |
-| --- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| 1   | Lost update               | Two saves with the same version: the second gets 412 and the first survives                                                                                     | API       |
-| 2   | Duplicate email           | `A@x.com` against `a@x.com` gives 409, and two contacts with no email are fine                                                                                  | API       |
-| 3   | Lost rows in paging       | 200 contacts inserted in one transaction page through with no gaps or repeats, in both sorts                                                                    | API       |
-| 4   | Merge rules               | Every row of the merge table above, as plain function tests                                                                                                     | Unit      |
-| 5   | Conflict screen           | A 412 keeps the draft, shows only contested fields, then saves with the new version                                                                             | Component |
-| 6   | Bulk tagging              | Running it twice adds N, then 0, with one activity record per contact                                                                                           | API       |
-| 7   | Activity                  | A failed save writes none, and a save that changes nothing writes none                                                                                          | API       |
-| 8   | Search input              | `_` and `%` are literal, and `(415) 555` finds `415555…`                                                                                                        | API       |
-| 9   | Stale responses           | A slow “jo” response never replaces “john” results                                                                                                              | Component |
-| 10  | URL state                 | Changing a filter clears the cursor, and Back restores the earlier page                                                                                         | Component |
-| 11  | Form errors               | Invalid email and a 409 both appear on the email field                                                                                                          | Component |
-| 12  | Accounts                  | Sign-up works once per email in any letter case, and a wrong password and an unknown email get the same 401                                                     | API       |
-| 13  | Protected API             | Contact routes return 401 without a session, and a cookie stops working after sign-out                                                                          | API       |
-| 14  | Return address            | A signed-out user goes to sign-in, then back to the page they asked for. An outside address is ignored                                                          | Component |
-| 15  | Session ends mid-edit     | A 401 on save keeps the draft and asks the user to sign in again                                                                                                | Component |
-| 16  | Migrations run once       | A run on an empty database creates the tables and records each file (`0001`, `0002`), and a second run applies nothing                                          | API       |
-| 17  | Migrations are not edited | Changing an applied file makes the runner stop with a checksum error                                                                                            | API       |
-| 18  | Contact navigation        | Open from a filtered list, check the sheet keyboard controls and return to the same row or card. A 404 overrides stale details. Show more loads older activity. | Component |
-| 19  | Panel latency             | Activity starts while details are pending. Details stay visible if activity fails.                                                                              | Component |
-| 20  | Suggestion request volume | Open the company picker and type rapidly. Only the initial and settled prefixes trigger lookups.                                                                | Component |
+| # | Risk | Test | Where |
+| --- | --- | --- | --- |
+| 1 | Lost update | Two saves with the same version: the second gets 412 and the first survives | API |
+| 2 | Duplicate email | `A@x.com` against `a@x.com` gives 409, and two contacts with no email are fine | API |
+| 3 | Lost rows in paging | 200 contacts inserted in one transaction page through with no gaps or repeats, in both sorts | API |
+| 4 | Merge rules | Every row of the merge table above, as plain function tests | Unit |
+| 5 | Conflict screen | A 412 keeps the draft, shows only contested fields, then saves with the new version | Component |
+| 6 | Bulk tagging | Running it twice adds N, then 0, with one activity record per contact | API |
+| 7 | Activity | A failed save writes none, and a save that changes nothing writes none | API |
+| 8 | Search input | `_` and `%` are literal, and `(415) 555` finds `415555…` | API |
+| 9 | Stale responses | A slow “jo” response never replaces “john” results | Component |
+| 10 | URL state | Changing a filter clears the cursor, and Back restores the earlier page | Component |
+| 11 | Form errors | Invalid email and a 409 both appear on the email field | Component |
+| 12 | Accounts | Sign-up works once per email in any letter case, and a wrong password and an unknown email get the same 401 | API |
+| 13 | Protected API | Contact routes return 401 without a session, and a cookie stops working after sign-out | API |
+| 14 | Return address | A signed-out user goes to sign-in, then back to the page they asked for. An outside address is ignored | Component |
+| 15 | Session ends mid-edit | A 401 on save keeps the draft and asks the user to sign in again | Component |
+| 16 | Migrations run once | A run on an empty database creates the tables and records each file (`0001`, `0002`), and a second run applies nothing | API |
+| 17 | Migrations are not edited | Changing an applied file makes the runner stop with a checksum error | API |
+| 18 | Contact navigation | Open from a filtered list, check the sheet keyboard controls and return to the same row or card. A 404 overrides stale details. Show more loads older activity. | Component |
+| 19 | Panel latency | Activity starts while details are pending. Details stay visible if activity fails. | Component |
+| 20 | Suggestion request volume | Open the company picker and type rapidly. Only the initial and settled prefixes trigger lookups. | Component |
 
 CI runs ESLint (TypeScript and React Hooks rules), `tsc` and all tests on every push.

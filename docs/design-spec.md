@@ -8,29 +8,29 @@ Roster is one screen: a contact table with quick views on the left and a contact
 
 The chosen look is warm neutrals, near-black buttons, one violet accent, tinted tags and avatars. These gaps are closed.
 
-| Gap in v1                                                              | Why it mattered                                                        | v2 rule                                                                                 |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| About 20 Figma screens came before any code                            | Figma is not a deliverable, and three rounds had already been rejected | Agree a small set of key screens, then adjust in the browser                            |
-| Screens existed for features outside the core scope: “New contact”, AI | Time spent on screens that may never ship                              | Removed. The AI filter is a stretch goal and needs only one text box in the Filter menu |
-| A VIP tab combined with a Customer tag filter widened the list         | Users expect a filter to narrow it                                     | Quick views are presets, highlighted only on an exact match                             |
-| Company filter said “contains” while the PRD said exact                | Two different features                                                 | “Company is Acme Corp”, an exact match that ignores letter case                         |
-| The bulk bar was inline in one doc and floating in the other           | Nobody could build it, and a floating bar hides rows                   | It replaces the toolbar while contacts are selected                                     |
-| Row checkboxes appeared on hover                                       | No hover on touch screens                                              | Always visible in the table; a Select button shows them on mobile                       |
-| Conflict review listed tags as “merged automatically”                  | Tag changes never cause a conflict                                     | Only contact fields appear                                                              |
-| Conflict choices were mine or theirs only                              | Sometimes the right value is a third one                               | “Enter a different value” lets the user type it                                         |
-| Previous had no state for a shared link                                | A dead button on page 3                                                | It becomes “First page”                                                                 |
-| Bulk tagging promised Undo                                             | The API had no way to do it safely                                     | The result message gives exact counts instead                                           |
-| Light tertiary text was 4.36:1 on the subtle surface                   | Fails the 4.5:1 minimum                                                | Darker value, rechecked                                                                 |
+| Gap in v1 | Why it mattered | v2 rule |
+| --- | --- | --- |
+| About 20 Figma screens came before any code | Figma is not a deliverable, and three rounds had already been rejected | Agree a small set of key screens, then adjust in the browser |
+| Screens existed for features outside the core scope: “New contact”, AI | Time spent on screens that may never ship | Removed. The AI filter is a stretch goal and needs only one text box in the Filter menu |
+| A VIP tab combined with a Customer tag filter widened the list | Users expect a filter to narrow it | Quick views are presets, highlighted only on an exact match |
+| Company filter said “contains” while the PRD said exact | Two different features | “Company is Acme Corp”, an exact match that ignores letter case |
+| The bulk bar was inline in one doc and floating in the other | Nobody could build it, and a floating bar hides rows | It replaces the toolbar while contacts are selected |
+| Row checkboxes appeared on hover | No hover on touch screens | Always visible in the table; a Select button shows them on mobile |
+| Conflict review listed tags as “merged automatically” | Tag changes never cause a conflict | Only contact fields appear |
+| Conflict choices were mine or theirs only | Sometimes the right value is a third one | “Enter a different value” lets the user type it |
+| Previous had no state for a shared link | A dead button on page 3 | It becomes “First page” |
+| Bulk tagging promised Undo | The API had no way to do it safely | The result message gives exact counts instead |
+| Light tertiary text was 4.36:1 on the subtle surface | Fails the 4.5:1 minimum | Darker value, rechecked |
 
 ## Desktop layout
 
 Screens: [contacts](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-173), [contact open](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-775), [edit](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-1576), [bulk tagging](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-3073) and [quick view with filters](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-3970).
 
-| Width          | Quick views                 | List                                                                 | Contact                                |
-| -------------- | --------------------------- | -------------------------------------------------------------------- | -------------------------------------- |
-| 1280 px and up | 232 px sidebar              | Table. It narrows and hides Email and Phone while a contact is open. | 440 px panel on the right              |
-| 768–1279 px    | 232 px sidebar              | Table                                                                | Sheet over the list, up to 480 px wide |
-| Under 768 px   | Drawer behind a menu button | Cards                                                                | Full page with a Back button           |
+| Width | Quick views | List | Contact |
+| --- | --- | --- | --- |
+| 1280 px and up | 232 px sidebar | Table. It narrows and hides Email and Phone while a contact is open. | 440 px panel on the right |
+| 768–1279 px | 232 px sidebar | Table | Sheet over the list, up to 480 px wide |
+| Under 768 px | Drawer behind a menu button | Cards | Full page with a Back button |
 
 The sidebar holds only real destinations: All contacts, the four quick views, then every other workspace tag by its saved name. The list scrolls when there are many. The theme switch and the account menu sit at its foot. If dark theme is cut, remove the theme switch too.
 
@@ -77,52 +77,52 @@ Screens: [all mobile frames](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn
 
 Define these once as CSS variables and map them in Tailwind’s `@theme`. Names match the Figma variables, with a dash for the slash. Components use token names, never raw hex. Light ships first; the dark values are ready if time allows.
 
-| Token                       | Light                 | Dark                  | Use                               |
-| --------------------------- | --------------------- | --------------------- | --------------------------------- |
-| `surface-canvas`            | `#FDFDFC`             | `#111110`             | Page                              |
-| `surface-default`           | `#FFFFFF`             | `#191918`             | Table, panel, inputs              |
-| `surface-subtle`            | `#F9F9F8`             | `#191918`             | Sidebar, table header             |
-| `surface-raised`            | `#FFFFFF`             | `#222221`             | Menus, sheets, dialogs            |
-| `state-hover`               | `#F1F0EF`             | `#2A2A28`             | Row and menu hover                |
-| `state-pressed`             | `#E9E8E6`             | `#31312E`             | Active quick view                 |
-| `state-selected`            | `#F0F1FE`             | `#202248`             | Open and selected rows            |
-| `border-subtle`             | `#E2E1DE`             | `#2A2A28`             | Row dividers                      |
-| `border-default`            | `#DAD9D6`             | `#3B3A37`             | Buttons, panel edge               |
-| `border-strong`             | `#8A8982`             | `#7C7A73`             | Inputs, checkboxes, radios        |
-| `text-fg`                   | `#21201C`             | `#EEEEEC`             | Main text                         |
-| `text-muted`                | `#63635E`             | `#B5B3AD`             | Secondary text                    |
-| `text-faint`                | `#6B6A64`             | `#9A9891`             | Placeholders, times               |
-| `action-primary`            | `#21201C`             | `#EEEEEC`             | Primary button                    |
-| `action-primary-fg`         | `#FFFFFF`             | `#111110`             | Text on the primary button        |
-| `accent-default`            | `#5B5BD6`             | `#6E6ADE`             | Focus, checked controls, progress |
-| `accent-fg`                 | `#5753C6`             | `#B1A9FF`             | Links, open contact name          |
-| `danger-fg` / `danger-bg`   | `#CE2C31` / `#FEEBEC` | `#FF9592` / `#3B1219` | Errors                            |
-| `warning-fg` / `warning-bg` | `#4F3422` / `#FFF7C2` | `#FFCA16` / `#302008` | Conflict banner                   |
-| `success-fg` / `success-bg` | `#2A7E3B` / `#E9F6E9` | `#71D083` / `#1B2A1E` | Saved, merged                     |
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `surface-canvas` | `#FDFDFC` | `#111110` | Page |
+| `surface-default` | `#FFFFFF` | `#191918` | Table, panel, inputs |
+| `surface-subtle` | `#F9F9F8` | `#191918` | Sidebar, table header |
+| `surface-raised` | `#FFFFFF` | `#222221` | Menus, sheets, dialogs |
+| `state-hover` | `#F1F0EF` | `#2A2A28` | Row and menu hover |
+| `state-pressed` | `#E9E8E6` | `#31312E` | Active quick view |
+| `state-selected` | `#F0F1FE` | `#202248` | Open and selected rows |
+| `border-subtle` | `#E2E1DE` | `#2A2A28` | Row dividers |
+| `border-default` | `#DAD9D6` | `#3B3A37` | Buttons, panel edge |
+| `border-strong` | `#8A8982` | `#7C7A73` | Inputs, checkboxes, radios |
+| `text-fg` | `#21201C` | `#EEEEEC` | Main text |
+| `text-muted` | `#63635E` | `#B5B3AD` | Secondary text |
+| `text-faint` | `#6B6A64` | `#9A9891` | Placeholders, times |
+| `action-primary` | `#21201C` | `#EEEEEC` | Primary button |
+| `action-primary-fg` | `#FFFFFF` | `#111110` | Text on the primary button |
+| `accent-default` | `#5B5BD6` | `#6E6ADE` | Focus, checked controls, progress |
+| `accent-fg` | `#5753C6` | `#B1A9FF` | Links, open contact name |
+| `danger-fg` / `danger-bg` | `#CE2C31` / `#FEEBEC` | `#FF9592` / `#3B1219` | Errors |
+| `warning-fg` / `warning-bg` | `#4F3422` / `#FFF7C2` | `#FFCA16` / `#302008` | Conflict banner |
+| `success-fg` / `success-bg` | `#2A7E3B` / `#E9F6E9` | `#71D083` / `#1B2A1E` | Saved, merged |
 
 Each tag has a text colour, a background and a dot.
 
-| Tag              | Light text / background | Dark text / background | Dot       |
-| ---------------- | ----------------------- | ---------------------- | --------- |
-| Lead (purple)    | `#402060` / `#F7EDFE`   | `#D19DFF` / `#301C3B`  | `#8E4EC6` |
-| Customer (grass) | `#203C25` / `#E9F6E9`   | `#71D083` / `#1B2A1E`  | `#46A758` |
-| Prospect (teal)  | `#0D3D38` / `#E0F8F3`   | `#0BD8B6` / `#0D2D2A`  | `#12A594` |
-| VIP (amber)      | `#4F3422` / `#FFF7C2`   | `#FFCA16` / `#302008`  | `#FFC53D` |
-| Any other (sand) | `#21201C` / `#F1F0EF`   | `#B5B3AD` / `#222221`  | `#8D8D86` |
+| Tag | Light text / background | Dark text / background | Dot |
+| --- | --- | --- | --- |
+| Lead (purple) | `#402060` / `#F7EDFE` | `#D19DFF` / `#301C3B` | `#8E4EC6` |
+| Customer (grass) | `#203C25` / `#E9F6E9` | `#71D083` / `#1B2A1E` | `#46A758` |
+| Prospect (teal) | `#0D3D38` / `#E0F8F3` | `#0BD8B6` / `#0D2D2A` | `#12A594` |
+| VIP (amber) | `#4F3422` / `#FFF7C2` | `#FFCA16` / `#302008` | `#FFC53D` |
+| Any other (sand) | `#21201C` / `#F1F0EF` | `#B5B3AD` / `#222221` | `#8D8D86` |
 
 `text-fg`, `text-muted` and `text-faint` reach at least 4.5:1 on every surface, hover and selected row, and tag text does on its own background. On the pressed state, use only the first two. `border-strong` and `accent-default` reach at least 3:1 on every surface and on hover and selected rows.
 
 **Type.** Geist for the interface, Geist Mono for times and request IDs, and Instrument Serif for the wordmark only. Self-host all three.
 
-| Style                  | Size / line | Weight     |
-| ---------------------- | ----------- | ---------- |
-| Contact name           | 24 / 32     | 600        |
-| Page title             | 18 / 28     | 600        |
-| Section heading        | 15 / 20     | 600        |
-| Body, table            | 13 / 20     | 400        |
-| Names, labels, buttons | 13 / 20     | 500        |
-| Small text, tags       | 12 / 16     | 400 or 500 |
-| Mobile inputs          | 16 / 24     | 400        |
+| Style | Size / line | Weight |
+| --- | --- | --- |
+| Contact name | 24 / 32 | 600 |
+| Page title | 18 / 28 | 600 |
+| Section heading | 15 / 20 | 600 |
+| Body, table | 13 / 20 | 400 |
+| Names, labels, buttons | 13 / 20 | 500 |
+| Small text, tags | 12 / 16 | 400 or 500 |
+| Mobile inputs | 16 / 24 | 400 |
 
 - **Spacing and radius:** 4 px base. Take exact values from the Scale variables in Figma.
 - **Depth:** hairline borders separate surfaces. Only buttons and floating layers get a shadow.
@@ -134,32 +134,32 @@ Each tag has a text colour, a background and a dot.
 
 Build the base set first, then compose features from it.
 
-| Base component   | Variants and states                                  |
-| ---------------- | ---------------------------------------------------- |
-| Button           | Primary, secondary, text, danger · disabled, loading |
-| Input and Field  | Label, hint, error, required mark                    |
-| Checkbox         | Off, on, mixed                                       |
-| Tag              | Plain, removable                                     |
-| Combobox         | Search, loading, empty, “Create” row                 |
-| Dialog and Sheet | Focus trapped inside, returned on close              |
-| Banner           | Warning, error                                       |
-| Toast            | Success, error                                       |
-| Skeleton         | Table row, panel                                     |
+| Base component | Variants and states |
+| --- | --- |
+| Button | Primary, secondary, text, danger · disabled, loading |
+| Input and Field | Label, hint, error, required mark |
+| Checkbox | Off, on, mixed |
+| Tag | Plain, removable |
+| Combobox | Search, loading, empty, “Create” row |
+| Dialog and Sheet | Focus trapped inside, returned on close |
+| Banner | Warning, error |
+| Toast | Success, error |
+| Skeleton | Table row, panel |
 
-| Feature component                  | Built from                                                         | Logic lives in                                                    |
-| ---------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `ContactsPage`                     | Everything below, layout only                                      | —                                                                 |
-| `ContactsToolbar`                  | Input, Button, Combobox                                            | `useListQuery` (URL state, debounce)                              |
-| `ContactsTable`, `ContactCards`    | Checkbox, Tag                                                      | `useContacts` (TanStack Query)                                    |
-| `Pager`                            | Button                                                             | `useCursorHistory`                                                |
-| `BulkTagBar`                       | Button, `TagDialog`                                                | `useSelection`, `useBulkTag`                                      |
+| Feature component | Built from | Logic lives in |
+| --- | --- | --- |
+| `ContactsPage` | Everything below, layout only | — |
+| `ContactsToolbar` | Input, Button, Combobox | `useListQuery` (URL state, debounce) |
+| `ContactsTable`, `ContactCards` | Checkbox, Tag | `useContacts` (TanStack Query) |
+| `Pager` | Button | `useCursorHistory` |
+| `BulkTagBar` | Button, `TagDialog` | `useSelection`, `useBulkTag` |
 | `ContactPanel`, `ContactPanelBody` | Close or Back link, `ContactDetails`, `ActivityList`, `EmptyState` | `ContactPanelBody` starts `useContact` and `useActivity` together |
-| `ContactForm`                      | Field, Input                                                       | `useContactForm` (frozen base, validation, dirty guard)           |
-| `ConflictReview`                   | Banner, Field, Input                                               | `mergeContact`, a plain tested function                           |
-| `TagEditor`                        | Tag, `TagDialog`                                                   | `useAddTag`, `useRemoveTag`                                       |
-| `ActivityList`                     | Timeline and Show more button                                      | Uses the activity query passed by `ContactPanelBody`              |
-| `AccountMenu`                      | Button, menu                                                       | `useSession`                                                      |
-| `SignInPage`, `SignUpPage`         | Field, Input, Button, Banner                                       | `useSession`                                                      |
+| `ContactForm` | Field, Input | `useContactForm` (frozen base, validation, dirty guard) |
+| `ConflictReview` | Banner, Field, Input | `mergeContact`, a plain tested function |
+| `TagEditor` | Tag, `TagDialog` | `useAddTag`, `useRemoveTag` |
+| `ActivityList` | Timeline and Show more button | Uses the activity query passed by `ContactPanelBody` |
+| `AccountMenu` | Button, menu | `useSession` |
+| `SignInPage`, `SignUpPage` | Field, Input, Button, Banner | `useSession` |
 
 Keep page components to layout. If a component needs both fetching and more than one piece of local state, move the logic to a custom hook in the feature's `hooks/` folder.
 
@@ -181,11 +181,11 @@ Keep page components to layout. If a component needs both fetching and more than
 
 The Filter button opens a menu holding the filters themselves (`docs/design/09-filter-menu.png`). The chips below the toolbar show what is active; the menu is only where they are set.
 
-| Control       | Behaviour                                                                                                                                                                                                                                                                                                                    |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tag           | Checkboxes, any number. Choosing two means a contact with either one matches (any of)                                                                                                                                                                                                                                        |
-| Company       | Single select. Show up to 50 suggestions on open. Refresh suggestions 250 ms after typing pauses. Keep the previous results visible while loading. Clicking a name applies it and marks it with a tick. Clicking the selected name clears it. Enter applies the current text immediately. Leaving the field applies nothing. |
-| Clear filters | The menu's footer. Always shown; disabled when no filter is set                                                                                                                                                                                                                                                              |
+| Control | Behaviour |
+| --- | --- |
+| Tag | Checkboxes, any number. Choosing two means a contact with either one matches (any of) |
+| Company | Single select. Show up to 50 suggestions on open. Refresh suggestions 250 ms after typing pauses. Keep the previous results visible while loading. Clicking a name applies it and marks it with a tick. Clicking the selected name clears it. Enter applies the current text immediately. Leaving the field applies nothing. |
+| Clear filters | The menu's footer. Always shown; disabled when no filter is set |
 
 Layout rules, so the menu never breaks:
 
@@ -238,37 +238,37 @@ Changing sort clears the cursor and returns to the first page.
 
 Use this wording as written. Sentence case, name the object, offer one way forward.
 
-| State                       | What shows                                                        | Copy                                                                                                                              |
-| --------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Sign in failed              | Banner above the fields                                           | Email or password is incorrect                                                                                                    |
-| Account exists              | Under the email field on sign-up                                  | An account with this email already exists. **Sign in**                                                                            |
-| Missing name or password    | Under the field                                                   | Enter your name · Enter your password                                                                                             |
-| Short password              | Under the field on sign-up                                        | Use at least 10 characters                                                                                                        |
-| Session ended while editing | Banner in the panel, form unchanged                               | You’ve been signed out. Your edits are still here. Sign in again, then save. **Sign in**                                          |
-| First load                  | Static skeleton rows, with quick views and toolbar already usable | —                                                                                                                                 |
-| Refreshing                  | Old rows dimmed, thin accent line                                 | —                                                                                                                                 |
-| Search too short            | Hint under the search box                                         | Type at least 2 characters to search name, email or phone.                                                                        |
-| No results                  | Message in the table area                                         | No contacts match “acme” with 2 filters. Try a different spelling, or clear filters. Buttons: Clear search, **Clear filters**     |
-| List failed                 | Message in the table area, request ID below                       | Couldn’t load contacts. **Try again**                                                                                             |
-| Contact not found           | Message in the panel                                              | This contact doesn’t exist. **Back to contacts**                                                                                  |
-| Required field              | Under the field                                                   | Enter a first name · Enter a company                                                                                              |
-| Invalid email               | Under the field                                                   | Enter an email like name@company.com                                                                                              |
-| Invalid phone               | Under the field                                                   | Enter 7 to 15 digits                                                                                                              |
-| Duplicate email             | Under the email field                                             | Another contact already uses this email                                                                                           |
-| Saving                      | Save button, disabled                                             | Saving…                                                                                                                           |
-| Saved                       | Toast                                                             | Maya Patel saved                                                                                                                  |
-| Save failed                 | Banner in the panel, form unchanged                               | Couldn’t save changes. Network error. Your edits are still here. **Try again**                                                    |
-| Conflict                    | Conflict review replaces the form                                 | Dana updated this contact while you were editing. Your draft is safe. Choose what to keep for the fields you both changed.        |
-| Conflict with your own edit | Same screen, when you saved from another tab                      | You updated this contact in another tab. Your draft is safe. Choose what to keep for the fields you changed twice.                |
-| Merged and saved            | Toast                                                             | Changes saved. We also kept Dana’s update to Phone.                                                                               |
-| Unsaved edits               | Dialog, focus on the safe choice                                  | Discard changes? You changed Company and Email on Maya Patel. Leaving now loses those edits. **Keep editing** · **Discard**       |
-| Bulk tag done               | Toast                                                             | Added VIP to 9 contacts. 3 already had it.                                                                                        |
-| Bulk tag failed             | Toast, selection kept                                             | Couldn’t add tag. Network error, with the request ID. Retrying is safe, because adding a tag twice changes nothing. **Try again** |
-| No tags                     | Panel                                                             | No tags yet. **Add tag**                                                                                                          |
-| Activity loading            | Panel, below the contact details                                  | Loading activity…                                                                                                                 |
-| Activity failed             | Panel, below the contact details                                  | Couldn’t load activity.                                                                                                           |
-| No activity                 | Panel                                                             | No activity yet. Edits and tag changes appear here.                                                                               |
-| Offline                     | Banner above the table, Save disabled                             | You’re offline. Showing the last loaded contacts; saving is paused.                                                               |
+| State | What shows | Copy |
+| --- | --- | --- |
+| Sign in failed | Banner above the fields | Email or password is incorrect |
+| Account exists | Under the email field on sign-up | An account with this email already exists. **Sign in** |
+| Missing name or password | Under the field | Enter your name · Enter your password |
+| Short password | Under the field on sign-up | Use at least 10 characters |
+| Session ended while editing | Banner in the panel, form unchanged | You’ve been signed out. Your edits are still here. Sign in again, then save. **Sign in** |
+| First load | Static skeleton rows, with quick views and toolbar already usable | — |
+| Refreshing | Old rows dimmed, thin accent line | — |
+| Search too short | Hint under the search box | Type at least 2 characters to search name, email or phone. |
+| No results | Message in the table area | No contacts match “acme” with 2 filters. Try a different spelling, or clear filters. Buttons: Clear search, **Clear filters** |
+| List failed | Message in the table area, request ID below | Couldn’t load contacts. **Try again** |
+| Contact not found | Message in the panel | This contact doesn’t exist. **Back to contacts** |
+| Required field | Under the field | Enter a first name · Enter a company |
+| Invalid email | Under the field | Enter an email like name@company.com |
+| Invalid phone | Under the field | Enter 7 to 15 digits |
+| Duplicate email | Under the email field | Another contact already uses this email |
+| Saving | Save button, disabled | Saving… |
+| Saved | Toast | Maya Patel saved |
+| Save failed | Banner in the panel, form unchanged | Couldn’t save changes. Network error. Your edits are still here. **Try again** |
+| Conflict | Conflict review replaces the form | Dana updated this contact while you were editing. Your draft is safe. Choose what to keep for the fields you both changed. |
+| Conflict with your own edit | Same screen, when you saved from another tab | You updated this contact in another tab. Your draft is safe. Choose what to keep for the fields you changed twice. |
+| Merged and saved | Toast | Changes saved. We also kept Dana’s update to Phone. |
+| Unsaved edits | Dialog, focus on the safe choice | Discard changes? You changed Company and Email on Maya Patel. Leaving now loses those edits. **Keep editing** · **Discard** |
+| Bulk tag done | Toast | Added VIP to 9 contacts. 3 already had it. |
+| Bulk tag failed | Toast, selection kept | Couldn’t add tag. Network error, with the request ID. Retrying is safe, because adding a tag twice changes nothing. **Try again** |
+| No tags | Panel | No tags yet. **Add tag** |
+| Activity loading | Panel, below the contact details | Loading activity… |
+| Activity failed | Panel, below the contact details | Couldn’t load activity. |
+| No activity | Panel | No activity yet. Edits and tag changes appear here. |
+| Offline | Banner above the table, Save disabled | You’re offline. Showing the last loaded contacts; saving is paused. |
 
 An activity entry reads “Dana updated 2 fields”, with one line per field showing old → new, or “You added a tag” and “You removed a tag” with the tag beneath. Hovering the time shows the exact date. An empty old or new value reads “blank”.
 

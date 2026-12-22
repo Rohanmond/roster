@@ -78,7 +78,7 @@ CI runs the first three checks on pull requests and pushes to `main`. Run the bu
 | Contact panel | Beside the list on desktop, a sheet on tablet, a full page on phone. Fields, tags and paged activity |
 | Edit | First name and company required. Optional phone (7–15 digits) and email. A warning protects unsaved edits. |
 | Conflicts | A version check prevents stale saves and opens a field-by-field merge |
-| Tags | Create, add or remove tags in the panel. Bulk assign a tag to up to 500 contacts across pages. |
+| Tags | Create, add or remove tags in the panel. Add a tag to, or remove one from, up to 500 contacts across pages. |
 | Activity | Each edit or tag change records the actor and time. Unchanged saves add no event. |
 | Accounts | Sign up, sign in and sign out. If a session ends mid-edit, the draft stays on screen |
 | States | Loading, refreshing, no results, invalid input, save failed, conflict and offline each have a designed state |
@@ -98,7 +98,7 @@ Express routes validate inputs with the Zod schemas in `packages/shared`. Servic
 
 - `users` sign in through expiring `sessions`. The people they manage live in `contacts`.
 - `contacts` has a unique index on `(account_id, lower(email))`. Multiple contacts may have no email. A duplicate returns **409** on the email field.
-- `contact_tags` links `contacts` and `tags`. Its composite primary key prevents duplicate assignments. Bulk tagging writes events only for newly inserted links.
+- `contact_tags` links `contacts` and `tags`. Its composite primary key prevents duplicate assignments. Bulk tagging writes events only for newly inserted links, and bulk removal only for deleted ones.
 - `contact_activity` records the contact, actor, timestamp and change details. A change and its event commit in the same transaction.
 
 ### Concurrent edits
@@ -120,7 +120,7 @@ A stale save returns **412** with the current record and change history. The for
 
 Vercel proxies `/api` on the frontend origin. The API stores password hashes with Argon2id and stores only the digest of each session ID. Production cookies use `HttpOnly`, `Secure` and `SameSite=Lax`. The API rejects writes with a missing or mismatched `Origin`. See [security](docs/security.md) and [deployment](docs/deployment.md).
 
-The demo has no workspace invitations, roles, sign-in throttling, password reset or email verification. Contact creation, deletion and bulk tag removal are outside the assignment.
+The demo has no workspace invitations, roles, sign-in throttling, password reset or email verification. Contact creation and deletion are outside the assignment.
 
 ### Known issues
 

@@ -33,10 +33,11 @@ export async function insertActivity(
     .execute();
 }
 
-/** One TAG_ADDED row per contact, in one statement. Used by bulk tagging. */
-export async function insertTagAddedMany(
+/** One row per contact, in one statement. Used by bulk tagging and removal. */
+export async function insertTagActivityMany(
   db: Db,
   input: {
+    type: typeof ActivityType.TAG_ADDED | typeof ActivityType.TAG_REMOVED;
     accountId: string;
     contactIds: string[];
     tag: { id: string; name: string };
@@ -54,7 +55,7 @@ export async function insertTagAddedMany(
       input.contactIds.map((contactId) => ({
         account_id: input.accountId,
         contact_id: contactId,
-        type: ActivityType.TAG_ADDED,
+        type: input.type,
         payload,
         actor_id: input.actorId,
       })),

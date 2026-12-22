@@ -3,6 +3,8 @@ import { createContext, useContext } from "react";
 export interface ToastOptions {
   /** "danger" for a failure. Success is the default. */
   tone?: "success" | "danger";
+  /** A second, smaller line, such as who did not have the tag. */
+  detail?: string;
   /** One button in the toast, such as Try again. */
   action?: { label: string; onAction: () => void };
 }

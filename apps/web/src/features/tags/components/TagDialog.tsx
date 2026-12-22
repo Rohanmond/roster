@@ -5,6 +5,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
   useEffect,
   useId,
   useRef,
@@ -15,10 +16,30 @@ import { inputClass } from "@/components/ui/TextField";
 import { trapTab } from "@/lib/focusTrap";
 import type { TagChoice } from "../api";
 import { useTags } from "../hooks/useTags";
-import { tagOptions } from "../utils/tagChoices";
+import { removableTags, tagOptions, type TwoLines } from "../utils/tagChoices";
 import { TagPill } from "./TagPill";
 
 const TOO_LONG_TEXT = `Tag names can be up to ${TAG_NAME_MAX} characters.`;
+
+const WORDING = {
+  add: {
+    search: "Find or create a tag",
+    verb: "Add",
+    pending: "Adding…",
+    variant: "primary",
+  },
+  remove: {
+    search: "Find a tag",
+    verb: "Remove",
+    pending: "Removing…",
+    variant: "danger",
+  },
+} as const;
+
+/** A try that failed, and the tag it was for. */
+export interface TagFailure extends TwoLines {
+  tag: TagRef;
+}
 
 /** The picked option: an existing tag, or the typed name to create. */
 type Picked = { kind: "tag"; tag: TagRef } | { kind: "new"; name: string };
@@ -50,22 +71,31 @@ function findPicked(
 /**
  * "Add a tag to 10 contacts", as in Figma "bulk tagging", and the same for
  * one contact from the panel. Search narrows the tags; a name no tag has is
- * offered as "Create". Nothing is preselected. Esc or Cancel closes, Tab stays
- * inside, and focus goes back to where it was.
+ * offered as "Create". "Remove a tag from 10 contacts" is the same picker with
+ * only the tags in use and no Create. Nothing is preselected. Esc or Cancel
+ * closes, Tab stays inside, and focus goes back to where it was.
  */
 export function TagDialog({
+  ref,
+  action = "add",
   title,
   skipIds,
   note,
+  failure,
   pending,
   onSubmit,
   onClose,
 }: {
+  /** Set while the dialog is on screen. */
+  ref?: Ref<HTMLDivElement>;
+  action?: "add" | "remove";
   title: string;
-  /** Tags not to offer, such as the ones the contact already has. */
+  /** Tags not to offer when adding, such as the ones the contact has. */
   skipIds?: ReadonlySet<string>;
-  /** A line under the list about the picked tag, such as who is skipped. */
+  /** A line under the list, such as who is skipped. No name until one is picked. */
   note?: (tagName: string) => string;
+  /** Stays, with Try again, until another tag is picked. */
+  failure?: TagFailure | null;
   pending: boolean;
   onSubmit: (choice: TagChoice, tagName: string) => void;
   onClose: () => void;
@@ -74,23 +104,36 @@ export function TagDialog({
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const tagsQuery = useTags();
 
-  const { matches, createName } = tagOptions(
-    tagsQuery.data ?? [],
-    text,
-    skipIds,
-  );
-  // A pick that the search has hidden no longer counts.
-  const picked = findPicked(pickedKey, matches, createName);
+  const words = WORDING[action];
+  const removing = action === "remove";
+  const all = tagsQuery.data ?? [];
+  const { matches, createName } = removing
+    ? removableTags(all, text)
+    : tagOptions(all, text, skipIds);
+  // A failed try holds its own tag. It may have worked, and then the refreshed
+  // list no longer offers that tag.
+  const tried = failure?.tag.id === pickedKey ? failure : null;
+  // Any other pick that the search has hidden no longer counts.
+  const picked: Picked | null = tried
+    ? { kind: "tag", tag: tried.tag }
+    : findPicked(pickedKey, matches, createName);
   const name = pickedName(picked);
-  const submitText = pending ? "Adding…" : `Add ${name || "tag"}`;
+  const failed = pending ? null : tried;
+  const idleText = failed ? "Try again" : `${words.verb} ${name || "tag"}`;
+  const submitText = pending ? words.pending : idleText;
+  // Red only when the next press removes the tag just picked, as in Figma.
+  const plain = removing && (!picked || failed);
+  const submitVariant = plain ? "secondary" : words.variant;
+  const noteText = note?.(name);
   const empty = matches.length === 0 && !createName;
   const listMessage = tagsQuery.isPending ? "Loading tags…" : "No tags match.";
   const loadFailed = tagsQuery.isError && !tagsQuery.data;
   // Create is not offered past the limit, so say why.
-  const tooLong = text.trim().length > TAG_NAME_MAX;
+  const tooLong = !removing && text.trim().length > TAG_NAME_MAX;
   const hintId = `${titleId}-hint`;
 
   useEffect(() => {
@@ -100,6 +143,11 @@ export function TagDialog({
       if (before instanceof HTMLElement) before.focus();
     };
   }, []);
+
+  // The button was off while it sent, which drops the keyboard's place.
+  useEffect(() => {
+    if (failure && !pending) submitButton.current?.focus();
+  }, [failure, pending]);
 
   function onType(event: ChangeEvent<HTMLInputElement>) {
     setText(event.target.value);
@@ -119,6 +167,9 @@ export function TagDialog({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // Enter in a field submits its form. A removal needs the button itself.
+    const inField = event.target instanceof HTMLInputElement;
+    if (removing && inField && event.key === "Enter") event.preventDefault();
     if (event.key === "Escape") {
       // The sheet behind listens for Esc too: this one only closes the dialog.
       event.stopPropagation();
@@ -133,6 +184,7 @@ export function TagDialog({
 
   return (
     <div
+      ref={ref}
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4"
       onKeyDown={onKeyDown}
     >
@@ -164,7 +216,7 @@ export function TagDialog({
 
           <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-4">
             <label className="relative block">
-              <span className="sr-only">Find or create a tag</span>
+              <span className="sr-only">{words.search}</span>
               <Search
                 size={16}
                 aria-hidden="true"
@@ -174,7 +226,7 @@ export function TagDialog({
                 ref={search}
                 value={text}
                 onChange={onType}
-                placeholder="Find or create a tag"
+                placeholder={words.search}
                 autoComplete="off"
                 aria-invalid={tooLong || undefined}
                 aria-describedby={tooLong ? hintId : undefined}
@@ -235,19 +287,31 @@ export function TagDialog({
               </fieldset>
             )}
 
-            {picked && note && (
+            {noteText && (
               <p className="flex items-center gap-1.5 text-small text-text-muted">
                 <Info size={14} aria-hidden="true" className="shrink-0" />
-                <span className="min-w-0 wrap-anywhere">{note(name)}</span>
+                <span className="min-w-0 wrap-anywhere">{noteText}</span>
               </p>
             )}
           </div>
 
+          {/* Outside the scrolling list, so a long one can't hide it. */}
+          {failed && (
+            <div
+              role="alert"
+              className="mx-5 mb-4 rounded-md bg-danger-bg px-3 py-2.5 wrap-anywhere text-danger-fg"
+            >
+              <p className="font-medium">{failed.title}</p>
+              <p className="mt-1 text-small">{failed.detail}</p>
+            </div>
+          )}
+
           <div className="flex justify-end gap-2 border-t border-border-subtle px-5 py-3">
             <Button onClick={onClose}>Cancel</Button>
             <Button
+              ref={submitButton}
               type="submit"
-              variant="primary"
+              variant={submitVariant}
               disabled={!picked || pending}
               className="min-w-0"
             >

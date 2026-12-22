@@ -1,6 +1,8 @@
 import type {
   AddTagInput,
   BulkAssignResult,
+  BulkRemoveInput,
+  BulkRemoveResult,
   ContactDetail,
   WorkspaceTag,
 } from "@roster/shared";
@@ -27,4 +29,7 @@ export const tagsApi = {
       ...choice,
       contactIds,
     }),
+  /** Removes one tag from up to 500 contacts. Safe to repeat. */
+  bulkRemove: (input: BulkRemoveInput) =>
+    api.post<BulkRemoveResult>(ApiPath.tags.bulkRemove, input),
 };

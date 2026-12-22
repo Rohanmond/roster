@@ -31,6 +31,15 @@ export class RequestError extends Error {
 }
 
 /**
+ * True when the API never answered: offline, a timeout, or a proxy's own error
+ * page. A write may still have been saved. The API's errors carry a code, and
+ * it rolls the write back before it sends one.
+ */
+export function isUnconfirmed(error: unknown): boolean {
+  return !(error instanceof RequestError) || error.code === NETWORK_ERROR;
+}
+
+/**
  * The only HTTP client in the app.
  *
  * - `baseURL` is VITE_API_URL, because the API is another origin.

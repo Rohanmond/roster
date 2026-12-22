@@ -26,5 +26,6 @@ export const ApiPath = {
   tags: {
     list: TAGS,
     bulkAssign: `${TAGS}/bulk-assign`,
+    bulkRemove: `${TAGS}/bulk-remove`,
   },
 } as const;

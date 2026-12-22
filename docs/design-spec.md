@@ -24,7 +24,7 @@ The chosen look is warm neutrals, near-black buttons, one violet accent, tinted 
 
 ## Desktop layout
 
-Screens: [contacts](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-173), [contact open](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-775), [edit](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-1576), [bulk tagging](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-3073), [bulk tag removal](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=88-7149) and [quick view with filters](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-3970).
+Screens: [contacts](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-173), [contact open](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-775), [edit](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=27-1576), [bulk tagging](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-3073) and [quick view with filters](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=28-3970).
 
 | Width | Quick views | List | Contact |
 | --- | --- | --- | --- |
@@ -154,7 +154,7 @@ Build the base set first, then compose features from it.
 | Combobox | Search, loading, empty, “Create” row |
 | Dialog and Sheet | Focus trapped inside, returned on close |
 | Banner | Warning, error |
-| Toast | Success (with a check icon), error. Always bottom centre, with an optional second line |
+| Toast | Success, error |
 | Skeleton | Table row, panel |
 
 | Feature component | Built from | Logic lives in |
@@ -164,7 +164,6 @@ Build the base set first, then compose features from it.
 | `ContactsTable`, `ContactCards` | Checkbox, Tag | `useContacts` (TanStack Query) |
 | `Pager` | Button | `useCursorHistory` |
 | `BulkTagBar` | Button, `TagDialog` | `useSelection`, `useBulkTag` |
-| `BulkRemoveDialog` | `TagDialog` | `useSelection`, `useBulkRemoveTag` |
 | `ContactPanel`, `ContactPanelBody` | Close or Back link, `ContactDetails`, `ActivityList`, `EmptyState` | `ContactPanelBody` starts `useContact` and `useActivity` together |
 | `ContactForm` | Field, Input | `useContactForm` (frozen base, validation, dirty guard) |
 | `ConflictReview` | Banner, Field, Input | `mergeContact`, a plain tested function |
@@ -230,12 +229,11 @@ Changing sort clears the cursor and returns to the first page.
 
 **Selection and bulk tagging**
 
-- While anything is selected, the toolbar becomes “12 contacts selected · Clear · Add tag · Remove tag”, as in the Figma frame. Nothing shifts and no row is covered. On phones the search stays, the line above the cards reads “3 selected · Cancel”, and “Add tag” and “Remove tag” share a row above the pager, so the selection can still cross pages.
+- While anything is selected, the toolbar becomes “12 contacts selected · Clear · Add tag”, as in the Figma frame. Nothing shifts and no row is covered. On phones the search stays, the line above the cards reads “3 selected · Cancel”, and “Add tag to 3 contacts” sits above the pager, so the selection can still cross pages.
 - Add tag opens “Add a tag to 12 contacts”: search, one radio per tag, “Create “name”” for a new name, and “Contacts that already have VIP are skipped.” under the list. The panel's + opens the same dialog, titled “Add a tag to Maya Patel”, without the tags the contact has.
-- Remove tag opens “Remove a tag from 12 contacts”: search and one radio per tag in use, with no Create. The line under the list reads “Choose an existing tag to remove.”, then “Only selected contacts with VIP will change.” The button turns red once a tag is picked: “Remove VIP”. Only that button removes: Enter in the search box or on a tag does nothing.
 - The header checkbox selects the visible page, and shows mixed when only some rows are ticked. Selection carries across pages and stops at 500, with the toast “You can select up to 500 contacts.”
 - Changing search, filters or sort clears the selection.
-- After a failed bulk tag or removal, the selection stays so the user can retry. A failed removal also keeps its dialog open, with the message above the buttons and Try again focused. It stays until another tag is picked, even if the tag has left the list. When no answer came back, the message says the removal may have worked and what Try again will do, and the list and tags refresh.
+- After a failed bulk tag, the selection stays so the user can retry.
 
 **Viewing and editing**
 
@@ -287,10 +285,6 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 | Unsaved edits | Dialog, focus on the safe choice | Discard changes? You changed Company and Email on Maya Patel. Leaving now loses those edits. **Keep editing** · **Discard** |
 | Bulk tag done | Toast | Added VIP to 9 contacts. 3 already had it. |
 | Bulk tag failed | Toast, selection kept | Couldn’t add tag. Network error, with the request ID. Retrying is safe, because adding a tag twice changes nothing. **Try again** |
-| Bulk removal done | Toast, two lines | Removed VIP from 3 contacts / 7 selected contacts didn’t have VIP. |
-| Bulk removal failed | In the dialog, selection kept | Couldn’t remove VIP. Try again. / Your selection is still in place, with the request ID. **Try again** |
-| Bulk removal unconfirmed: no answer came back | In the dialog, selection kept | Couldn’t confirm VIP was removed. / No answer came back, so it may have worked. Trying again removes VIP from any of these contacts that have it now, even if someone just added it back. **Try again** |
-| Either one, after its dialog was closed | Toast, two lines, selection kept | The same words. **Try again** |
 | No tags | Panel | No tags yet. **Add tag** |
 | Activity loading | Panel, below the contact details | Loading activity… |
 | Activity failed | Inline banner below any loaded entries | Couldn’t load activity. **Try again** |

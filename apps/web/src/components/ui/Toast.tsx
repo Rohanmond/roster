@@ -1,4 +1,3 @@
-import { CircleCheck } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import {
   type ShowToast,
@@ -30,7 +29,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback<ShowToast>((message, options = {}) => {
     setToast((last) => ({ id: (last?.id ?? 0) + 1, message, ...options }));
   }, []);
-  const tone = toast?.tone ?? "success";
+  const tone = toneClass[toast?.tone ?? "success"];
 
   useEffect(() => {
     if (!toast) return;
@@ -55,21 +54,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex max-w-xl items-center gap-3 rounded-md px-4 py-2 shadow-md ${toneClass[tone]}`}
+            className={`pointer-events-auto flex items-center gap-3 rounded-md px-4 py-2 shadow-md ${tone}`}
           >
-            {tone === "success" && (
-              <CircleCheck
-                size={16}
-                aria-hidden="true"
-                className="mt-0.5 shrink-0 self-start"
-              />
-            )}
-            <div className="min-w-0 wrap-anywhere">
-              <p className={toast.detail && "font-medium"}>{toast.message}</p>
-              {toast.detail && (
-                <p className="mt-0.5 text-small text-text-fg">{toast.detail}</p>
-              )}
-            </div>
+            <p className="min-w-0 wrap-anywhere">{toast.message}</p>
             {toast.action && (
               <button
                 type="button"

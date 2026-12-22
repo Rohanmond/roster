@@ -130,4 +130,4 @@ For local setup, the developer copies `.env.example` to `.env` at the root (API)
 
 **Stretch, only after everything in "Ships" works:** the AI filter, "Describe a view". It turns text into ordinary list filters that the user reviews. Never use an LLM for duplicates or conflicts.
 
-**Not in scope:** password reset, email verification, rate limiting, creating or deleting contacts, column settings, keyboard shortcuts.
+**Not in scope:** password reset, email verification, rate limiting, creating or deleting contacts, bulk tag removal, column settings, keyboard shortcuts.

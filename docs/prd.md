@@ -32,7 +32,7 @@ Every core requirement ships. Accounts ship with them, because concurrent edits 
 
 - Contact list with backend search, filters (tags, company), sort (name, created date) and cursor paging
 - Contact panel: view, edit, tags, recent activity
-- Bulk tag assignment, and bulk removal (added after the first release)
+- Bulk tag assignment
 - Conflict detection with field-by-field merge
 - Accounts: sign up, sign in and sign out, with two seeded demo users, Dana and Rohan
 - About 5,000 seeded contacts with realistic gaps: missing emails, phones and last names
@@ -59,7 +59,7 @@ Every core requirement ships. Accounts ship with them, because concurrent edits 
 - Password reset, email verification, roles and sign-in rate limiting
 - Any other AI feature. Duplicates and conflicts are never decided by an LLM
 - Creating, deleting, importing or merging contacts
-- Custom fields, saved views, real-time updates, keyboard shortcuts
+- Bulk tag removal, custom fields, saved views, real-time updates, keyboard shortcuts
 
 Everyone who signs up joins one shared workspace. That is right for a demo, because two new users must be able to edit the same contact. The README must say so, and that production would need invitations and rate limiting.
 
@@ -81,7 +81,7 @@ Use these IDs in commits, tests and the README.
 | R10 | Unsaved changes | Closing, switching contact, navigating or reloading with edits asks first. |
 | R11 | Conflicts | A stale save changes nothing. One-sided changes merge automatically, fields both people changed need a choice, and the draft is never lost. |
 | R12 | Tags | Add an existing tag, create one by name (at most 25 characters), or remove one. Saves immediately. |
-| R13 | Bulk tag | Select up to 500 contacts across pages and add or remove one tag. The result counts added, already tagged and not found, or removed, not tagged and not found. |
+| R13 | Bulk tag | Select up to 500 contacts across pages and add one tag. The result counts added, already tagged and not found. |
 | R14 | Activity | Every real change writes one record with contact, type, author and time. A save that changes nothing writes none. |
 | R15 | Sign up | Name, email and a password of at least 10 characters. An email already registered, in any letter case, is rejected on the email field. Success signs the user in. |
 | R16 | States | Loading, refreshing, no results, invalid input, save failed, conflict and offline each have a designed state. |
@@ -250,7 +250,6 @@ REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, reque
 | `POST /contacts/:id/tags` | Add by `tagId` or `name` | 200 · 400 · 404 |
 | `DELETE /contacts/:id/tags/:tagId` | Remove a tag | 204 · 404 |
 | `POST /tags/bulk-assign` | `{tagId or name, contactIds}`, up to 500. IDs are compared in lowercase, and a new tag is created only when at least one contact matches | 200 `{applied, alreadyTagged, notFound}` · 400 |
-| `POST /tags/bulk-remove` | `{tagId, contactIds}`, up to 500. An existing tag only. Contacts without the tag are counted, not refused | 200 `{removed, notTagged, notFound}` · 400 |
 | `GET /contacts/:id/activity` | Newest first, with `cursor` | 200 `{items, nextCursor}` |
 | `GET /healthz` | Is the API up | 200 |
 
@@ -327,7 +326,7 @@ Each test is written first, in the PR that builds its feature. Never cut tests 1
 | 3 | Lost rows in paging | 200 contacts inserted in one transaction page through with no gaps or repeats, in both sorts | API |
 | 4 | Merge rules | Every row of the merge table above, as plain function tests | Unit |
 | 5 | Conflict screen | A 412 keeps the draft, shows only contested fields, then saves with the new version | Component |
-| 6 | Bulk tagging | Running it twice adds N, then 0, with one activity record per contact. Removal does the same in reverse | API |
+| 6 | Bulk tagging | Running it twice adds N, then 0, with one activity record per contact | API |
 | 7 | Activity | A failed save writes none, and a save that changes nothing writes none | API |
 | 8 | Search input | `_` and `%` are literal, and `(415) 555` finds `415555…` | API |
 | 9 | Stale responses | A slow “jo” response never replaces “john” results | Component |

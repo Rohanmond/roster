@@ -129,18 +129,3 @@ export async function attachTagMany(
     .execute();
   return added.map((row) => row.contact_id);
 }
-
-/** Untags contacts already known to exist. Returns the ids that had the tag. */
-export async function detachTagMany(
-  db: Db,
-  input: { contactIds: string[]; tagId: string },
-): Promise<string[]> {
-  if (input.contactIds.length === 0) return [];
-  const removed = await db
-    .deleteFrom("contact_tags")
-    .where("tag_id", "=", input.tagId)
-    .where("contact_id", "in", input.contactIds)
-    .returning("contact_id")
-    .execute();
-  return removed.map((row) => row.contact_id);
-}

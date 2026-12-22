@@ -1,33 +1,19 @@
 import { ListFilter } from "lucide-react";
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { TagDot } from "@/features/tags/components/TagDot";
-import { useTags } from "@/features/tags/hooks/useTags";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { CompanyField } from "./CompanyField";
 import { SortChoices } from "./SortChoices";
-import { sectionLabel } from "./panelClasses";
-import { filterCount, sameTag } from "@/features/contacts/utils/listQuery";
+import { TagField } from "./TagField";
+import { filterCount } from "@/features/contacts/utils/listQuery";
 import { useListQuery } from "@/features/contacts/hooks/useListQuery";
 
 /** Applies as you choose: each tick is one navigation, undoable from its chip. */
 export function FilterMenu() {
   const { state, setTags, setCompany, setSort, clearFilters } = useListQuery();
   const desktop = useMediaQuery(DESKTOP_QUERY);
-  const { data: allTags = [] } = useTags();
   const [open, setOpen] = useState(false);
-  // A tag can lose its last contact while selected. Keep its checkbox until cleared.
-  const selected = (name: string) => state.tags.some((t) => sameTag(t, name));
-  const visibleTags = open
-    ? allTags.filter((tag) => !tag.unused || selected(tag.name))
-    : [];
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -44,16 +30,6 @@ export function FilterMenu() {
 
   function toggleOpen() {
     setOpen(!open);
-  }
-
-  /** Each box carries its tag name as its value. */
-  function onTagChange(event: ChangeEvent<HTMLInputElement>) {
-    const { value: name, checked } = event.target;
-    setTags(
-      checked
-        ? [...state.tags, name]
-        : state.tags.filter((t) => !sameTag(t, name)),
-    );
   }
 
   function applyCompany(value: string) {
@@ -90,29 +66,7 @@ export function FilterMenu() {
           {/* Only this part scrolls: Clear filters below always stays in the panel. */}
           <div className="flex min-h-0 flex-1 flex-col divide-y divide-border-subtle overflow-y-auto">
             {!desktop && <SortChoices state={state} onChoose={setSort} />}
-            {visibleTags.length > 0 && (
-              <fieldset className="flex min-w-0 flex-col py-2">
-                <legend className={`${sectionLabel} px-3 pt-2 pb-1`}>Tag</legend>
-                {visibleTags.map((tag) => (
-                  <label
-                    key={tag.id}
-                    className="flex min-h-11 items-center gap-2 px-3 hover:bg-state-hover md:min-h-8"
-                  >
-                    <input
-                      type="checkbox"
-                      className="size-4 shrink-0 accent-accent-default"
-                      checked={selected(tag.name)}
-                      value={tag.name}
-                      onChange={onTagChange}
-                    />
-                    <TagDot tag={tag.name} />
-                    <span className="min-w-0 truncate" title={tag.name}>
-                      {tag.name}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            )}
+            <TagField chosen={state.tags} onChange={setTags} />
 
             <CompanyField
               key={state.company}

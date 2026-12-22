@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/Button";
+import { InlineLoadError } from "@/components/ui/InlineLoadError";
 import { inputClass } from "@/components/ui/TextField";
 import { trapTab } from "@/lib/focusTrap";
 import type { TagChoice } from "../api";
@@ -240,19 +241,9 @@ export function TagDialog({
             )}
 
             {loadFailed && (
-              <p
-                role="alert"
-                className="flex items-center gap-2 text-danger-fg"
-              >
+              <InlineLoadError onRetry={retryTags}>
                 Couldn’t load tags.
-                <button
-                  type="button"
-                  className="font-medium underline"
-                  onClick={retryTags}
-                >
-                  Try again
-                </button>
-              </p>
+              </InlineLoadError>
             )}
             {!loadFailed && empty && (
               <p className="text-text-muted">{listMessage}</p>

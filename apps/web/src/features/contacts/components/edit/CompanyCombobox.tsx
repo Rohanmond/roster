@@ -4,10 +4,18 @@ import {
   type MouseEvent,
   type Ref,
   useId,
+  useImperativeHandle,
+  useRef,
   useState,
 } from "react";
+import { InlineLoadError } from "@/components/ui/InlineLoadError";
+import { InlineLoading } from "@/components/ui/InlineLoading";
 import { inputClass } from "@/components/ui/TextField";
 import { useCompanyNames } from "@/features/contacts/hooks/useCompanyNames";
+
+/** The floating box under the field, for the suggestions or their loader. */
+const popoverClass =
+  "absolute inset-x-0 top-full z-10 mt-1 rounded-md border border-border-default bg-surface-raised py-1 shadow-md";
 
 /**
  * The edit form's Company field: free text, with the account's company names
@@ -15,7 +23,8 @@ import { useCompanyNames } from "@/features/contacts/hooks/useCompanyNames";
  * what is typed, ignoring letter case; when none do, the list goes away. The
  * value is whatever ends up in the box, picked or typed, so a new company
  * needs no extra step. ↑ and ↓ move through the list, Enter picks, Esc closes
- * the list without closing the panel.
+ * the list without closing the panel. Suggestions that fail to load never block
+ * a save, so that line is not styled as the field's error.
  */
 export function CompanyCombobox({
   value,
@@ -34,15 +43,22 @@ export function CompanyCombobox({
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const box = useRef<HTMLInputElement>(null);
   const id = useId();
   const draft = value.trim();
-  const { data: names = [] } = useCompanyNames(draft, open);
+  const companies = useCompanyNames(draft, open);
+  // The form focuses this field through `ref`; Try again does through `box`.
+  useImperativeHandle(ref, () => box.current as HTMLInputElement, []);
+  const names = companies.data ?? [];
   // The answer for the last prefix can lag the box by a keystroke, so keep
   // only names that still match what is typed.
   const matches = names.filter((n) =>
     n.toLowerCase().startsWith(draft.toLowerCase()),
   );
   const expanded = open && matches.length > 0;
+  // Only with no names to show. Paused while offline, which is not loading.
+  const loading = open && companies.isFetching && matches.length === 0;
+  const failed = companies.isLoadingError && !error;
   const listId = `${id}-list`;
   const helpId = `${id}-help`;
   const optionId = (index: number) => `${id}-option-${index}`;
@@ -78,7 +94,7 @@ export function CompanyCombobox({
       // Picks the suggestion instead of submitting the form.
       event.preventDefault();
       pick(matches[active] ?? value);
-    } else if (event.key === "Escape" && expanded) {
+    } else if (event.key === "Escape" && (expanded || loading)) {
       // Closes the list only: the panel and the sheet must not see this Esc.
       event.stopPropagation();
       event.nativeEvent.stopPropagation();
@@ -96,7 +112,14 @@ export function CompanyCombobox({
     onBlur();
   }
 
-  /** Keeps focus in the box, so picking with the mouse is not a blur. */
+  /** Reopens the list from the box, where the arrow keys work. */
+  function retry() {
+    box.current?.focus();
+    setOpen(true);
+    void companies.refetch();
+  }
+
+  /** Keeps focus in the box, so using the mouse on the list is not a blur. */
   function keepFocus(event: MouseEvent) {
     event.preventDefault();
   }
@@ -111,7 +134,7 @@ export function CompanyCombobox({
         Company
       </label>
       <input
-        ref={ref}
+        ref={box}
         id={id}
         name={name}
         value={value}
@@ -135,12 +158,25 @@ export function CompanyCombobox({
           {error}
         </p>
       )}
+      {/* Outside the list, which closes on Tab, so the keyboard can reach it. */}
+      {failed && (
+        <InlineLoadError tone="muted" onRetry={retry}>
+          Couldn’t load companies. You can still type one.
+        </InlineLoadError>
+      )}
+      {loading && (
+        <div className={popoverClass} onMouseDown={keepFocus}>
+          <div className="flex min-h-11 items-center px-3 md:min-h-8">
+            <InlineLoading>Loading companies…</InlineLoading>
+          </div>
+        </div>
+      )}
       <ul
         id={listId}
         role="listbox"
         aria-label="Company suggestions"
         hidden={!expanded}
-        className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-md border border-border-default bg-surface-raised py-1 shadow-md"
+        className={`${popoverClass} max-h-56 overflow-y-auto`}
       >
         {matches.map((match, index) => (
           <li

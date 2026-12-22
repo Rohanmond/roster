@@ -1,7 +1,7 @@
 import type { ContactListItem } from "@roster/shared";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiPath } from "@/api/paths";
 import { contact, page, rohan } from "@/test/fixtures";
@@ -283,6 +283,117 @@ describe("the company field", () => {
     expect(box).toHaveAttribute("aria-expanded", "false");
     expect(app.location()).toBe("/contacts/c1");
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  const COMPANIES = `${API}${ApiPath.contacts.companies}`;
+
+  it("says the companies are loading, and Esc closes only that (S12)", async () => {
+    server.use(http.get(COMPANIES, () => delay("infinite")));
+    const { app, user } = await startEditing();
+    const box = screen.getByRole("combobox", { name: "Company" });
+    expect(screen.queryByText("Loading companies…")).toBeNull();
+
+    await user.click(box);
+    expect(await screen.findByText("Loading companies…")).toBeVisible();
+    // There is nothing to pick yet, so the list itself is not open.
+    expect(box).toHaveAttribute("aria-expanded", "false");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("Loading companies…")).toBeNull();
+    expect(app.location()).toBe("/contacts/c1");
+    expect(box).toHaveFocus();
+  });
+
+  it("replaces the loader with the names", async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(COMPANIES, async () => {
+        await held;
+        return HttpResponse.json(["Acme Inc."]);
+      }),
+    );
+    const { user } = await startEditing();
+    await user.click(screen.getByRole("combobox", { name: "Company" }));
+    await screen.findByText("Loading companies…");
+
+    answer();
+    expect(
+      await screen.findByRole("option", { name: "Acme Inc." }),
+    ).toBeVisible();
+    expect(screen.queryByText("Loading companies…")).toBeNull();
+  });
+
+  it("says when the companies can't load, and a typed one still saves (S12)", async () => {
+    saveSucceeds();
+    server.use(
+      http.get(COMPANIES, () =>
+        HttpResponse.json({ code: "INTERNAL" }, { status: 500 }),
+      ),
+    );
+    const { user } = await startEditing();
+    const box = screen.getByRole("combobox", { name: "Company" });
+    await user.click(box);
+    expect(
+      await screen.findByText(
+        "Couldn’t load companies. You can still type one.",
+      ),
+    ).toBeVisible();
+    expect(box).not.toHaveAttribute("aria-invalid");
+
+    await user.clear(box);
+    await user.type(box, "Globex");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toEqual({ company: "Globex" });
+  });
+
+  it("reaches Try again by keyboard, which reopens the list with one request", async () => {
+    let fail = true;
+    let asked = 0;
+    server.use(
+      http.get(COMPANIES, () => {
+        asked += 1;
+        return fail
+          ? HttpResponse.json({ code: "INTERNAL" }, { status: 500 })
+          : HttpResponse.json(["Acme Inc."]);
+      }),
+    );
+    const { user } = await startEditing();
+    const box = screen.getByRole("combobox", { name: "Company" });
+    await user.click(box);
+    const retry = await screen.findByRole("button", { name: "Try again" });
+
+    // Leaving the box closes the list, but not the way to try again.
+    await user.tab();
+    expect(retry).toHaveFocus();
+
+    fail = false;
+    asked = 0;
+    await user.keyboard("{Enter}");
+    expect(
+      await screen.findByRole("option", { name: "Acme Inc." }),
+    ).toBeVisible();
+    expect(asked).toBe(1);
+    expect(box).toHaveFocus();
+    expect(screen.queryByText(/Couldn’t load companies/)).toBeNull();
+    expect(sent).toHaveLength(0);
+  });
+
+  it("shows only the field's own error when both apply", async () => {
+    server.use(
+      http.get(COMPANIES, () =>
+        HttpResponse.json({ code: "INTERNAL" }, { status: 500 }),
+      ),
+    );
+    const { user } = await startEditing();
+    const box = screen.getByRole("combobox", { name: "Company" });
+    await user.click(box);
+    await screen.findByText(/Couldn’t load companies/);
+    await user.clear(box);
+    await user.tab();
+    expect(await screen.findByText("Enter a company")).toBeVisible();
+    expect(screen.queryByText(/Couldn’t load companies/)).toBeNull();
   });
 });
 

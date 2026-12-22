@@ -98,7 +98,7 @@ apps/web/src/
                     useCursorHistory, useCompanyNames, useSelection
       components/
         list/       table, cards, results, paging and loading states
-        filters/    search, filters, sort choices and quick views
+        filters/    search, filter menu (tags, company), sort choices and quick views
         details/    panel, contact details and activity
         edit/       form, company combobox, discard dialog and save banners
         conflict/   conflict review and field choices
@@ -113,7 +113,8 @@ apps/web/src/
       __tests__/    tags.test.ts
   components/  ThemeSwitch (System, Light, Dark), CopyLinkButton, RouteErrorBoundary
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
-    ui/        Button, TextField, Banner, Avatar, EmptyState, Toast (more as screens need them)
+    ui/        Button, TextField, Banner, Avatar, EmptyState, InlineLoading, InlineLoadError,
+               Toast (more as screens need them)
   hooks/       hooks any part can use: useMediaQuery.ts (DESKTOP_QUERY, WIDE_QUERY),
                useOnline.ts, useCopy.ts, useToast.ts, useUnsavedEdits.ts, useTheme.ts,
                useClickOutside.ts (account and filter menus)
@@ -193,6 +194,14 @@ The mutation waits for cancellation and the cache update. Active lists and activ
 
 The previous suggestions stay visible during the request. Each prefix stays fresh for 60 seconds. Pressing Enter applies the current text immediately, even while a timer is pending.
 
+The filter's `CompanyField` and the form's `CompanyCombobox` read the same three states from that query:
+
+- **Loading** is `isFetching` with no names to show. It covers the one automatic retry. A query paused by the browser being offline is not fetching, so no spinner runs behind the offline banner.
+- **Failed** is `isLoadingError`: nothing was ever loaded for this prefix. If a later refresh fails, the names stay and nothing is said.
+- **Try again** calls `refetch()` and moves focus to the box, because the button goes away while it loads. In the form it also reopens the list. The form's message sits outside the floating list, which closes when focus leaves the box, so Tab can reach it.
+
+`TagField` follows the same rules for the workspace tags, except that focus moves to the Tag section. It mounts with the menu, so opening the menu refetches tags that failed or are older than 60 seconds.
+
 ## Rules
 
 - `api/client.ts` configures axios with `${VITE_API_URL}/api` and `withCredentials: true`. In development, the browser calls Express on another port. Production leaves `VITE_API_URL` empty so the browser calls `/api` on the [Vercel origin](deployment.md#topology). The response interceptor maps failures to `RequestError`.
@@ -255,6 +264,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [x] `conflict.test.ts` holds the first list and activity requests open through a 412 and verifies the row and timeline after discard. `contactCache.test.ts` checks that opening another contact leaves an invalidated page stale.
 - [x] The theme pick lives in memory in `lib/theme.ts`, read through `useTheme`; `localStorage` (`roster-theme`) only carries it to the next visit and to other tabs, through the `storage` event. `<html data-theme>` is derived from it, and no pick means follow the device. Blocked or full storage never breaks the app or the switch. `public/theme-init.js`, a blocking same-origin script in `<head>`, applies a saved pick before the first paint, so the CSP needs no inline script. *Check:* `ThemeSwitch.test.ts` and `lib/theme.test.ts`. (PR 16)
 - [x] `contacts.test.ts` checks the initial suggestion request and advances fake timers to verify a single lookup 250 ms after the last change.
+- [x] The company and tag lists say when they are loading or failed, and Try again keeps the keyboard's place. *Check:* the S11 and S13 cases in `contacts.test.ts` and the S12 cases in `edit.test.ts`.
 
 ### Accounts
 

@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiPath } from "@/api/paths";
+import { queryKeys } from "@/api/queryKeys";
 import { contact, page, tags } from "@/test/fixtures";
 import { renderApp } from "@/test/renderApp";
 import { API, server } from "@/test/server";
@@ -480,6 +481,168 @@ describe("filters (R3)", () => {
       await screen.findByRole("button", { name: "Aperture", pressed: true }),
     );
     await waitFor(() => expect(app.location()).toBe("/contacts"));
+  });
+
+  /** Opens the Filter menu and returns queries scoped to it. */
+  async function openFilterMenu(path = "/contacts") {
+    const app = renderApp(path);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^Filter/ }));
+    const menu = within(screen.getByRole("group", { name: "Filters" }));
+    return { app, user, menu };
+  }
+
+  const COMPANIES = `${API}${ApiPath.contacts.companies}`;
+  const TAGS = `${API}${ApiPath.tags.list}`;
+  const serverError = () =>
+    HttpResponse.json({ code: "INTERNAL" }, { status: 500 });
+
+  it("says the companies are loading, until the names arrive (S11)", async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(COMPANIES, async () => {
+        await held;
+        return HttpResponse.json(["Acme Corp"]);
+      }),
+    );
+    const { menu } = await openFilterMenu();
+    expect(await menu.findByText("Loading companies…")).toBeVisible();
+
+    answer();
+    expect(
+      await menu.findByRole("button", { name: "Acme Corp" }),
+    ).toBeVisible();
+    expect(menu.queryByText("Loading companies…")).toBeNull();
+  });
+
+  it("says when the companies can't load. Try again loads them and focuses the box (S11)", async () => {
+    let fail = true;
+    server.use(
+      http.get(COMPANIES, () =>
+        fail ? serverError() : HttpResponse.json(["Acme Corp"]),
+      ),
+    );
+    const { menu, user } = await openFilterMenu();
+    expect(await menu.findByText("Couldn’t load companies.")).toBeVisible();
+    expect(menu.queryByText("Loading companies…")).toBeNull();
+
+    fail = false;
+    await user.click(menu.getByRole("button", { name: "Try again" }));
+    expect(
+      await menu.findByRole("button", { name: "Acme Corp" }),
+    ).toBeVisible();
+    expect(menu.queryByText("Couldn’t load companies.")).toBeNull();
+    expect(menu.getByLabelText("Company")).toHaveFocus();
+  });
+
+  it("still filters by a typed company when the names can't load", async () => {
+    server.use(http.get(COMPANIES, serverError));
+    const { app, menu, user } = await openFilterMenu();
+    await menu.findByText("Couldn’t load companies.");
+    await user.type(menu.getByLabelText("Company"), "Acme Corp{Enter}");
+    await waitFor(() => expect(app.query().get("company")).toBe("Acme Corp"));
+  });
+
+  it("keeps the loaded companies when a refresh of them fails", async () => {
+    const { app, menu } = await openFilterMenu();
+    await menu.findByRole("button", { name: "Acme Corp" });
+    let asked = 0;
+    server.use(
+      http.get(COMPANIES, () => {
+        asked += 1;
+        return serverError();
+      }),
+    );
+    await act(() =>
+      app.queryClient.invalidateQueries({
+        queryKey: queryKeys.contacts.companies(""),
+      }),
+    );
+    expect(asked).toBe(1);
+    expect(menu.getByRole("button", { name: "Acme Corp" })).toBeVisible();
+    expect(menu.queryByText("Couldn’t load companies.")).toBeNull();
+  });
+
+  it("does not claim to be loading companies while offline", async () => {
+    listReturns(() => page([contact()]));
+    renderApp("/contacts");
+    await screen.findByRole("row", { name: /Maya/ });
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event("offline")));
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+      expect(screen.getByLabelText("Company")).toBeVisible();
+      expect(screen.queryByText("Loading companies…")).toBeNull();
+    } finally {
+      onLine.mockRestore();
+      act(() => void window.dispatchEvent(new Event("online")));
+    }
+    expect(
+      await screen.findByRole("button", { name: "Acme Corp" }),
+    ).toBeVisible();
+  });
+
+  it("says the tags are loading, until they arrive (S13)", async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(TAGS, async () => {
+        await held;
+        return HttpResponse.json(tags);
+      }),
+    );
+    const { menu } = await openFilterMenu();
+    const section = within(menu.getByRole("group", { name: "Tag" }));
+    expect(section.getByText("Loading tags…")).toBeVisible();
+
+    answer();
+    expect(await section.findByRole("checkbox", { name: "VIP" })).toBeVisible();
+    expect(section.queryByText("Loading tags…")).toBeNull();
+  });
+
+  it("says when the tags can't load. Try again keeps the keyboard in the menu (S13)", async () => {
+    let fail = true;
+    server.use(
+      http.get(TAGS, () => (fail ? serverError() : HttpResponse.json(tags))),
+    );
+    const { menu, user } = await openFilterMenu();
+    const section = within(await menu.findByRole("group", { name: "Tag" }));
+    expect(await section.findByText("Couldn’t load tags.")).toBeVisible();
+    // The companies loaded, so only the tags say so.
+    expect(
+      await menu.findByRole("button", { name: "Acme Corp" }),
+    ).toBeVisible();
+
+    fail = false;
+    await user.click(section.getByRole("button", { name: "Try again" }));
+    expect(await section.findByRole("checkbox", { name: "VIP" })).toBeVisible();
+    expect(section.queryByText("Couldn’t load tags.")).toBeNull();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: "Filters" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Filter" })).toHaveFocus();
+  });
+
+  it("tries the tags again when the menu is reopened", async () => {
+    let fail = true;
+    server.use(
+      http.get(TAGS, () => (fail ? serverError() : HttpResponse.json(tags))),
+    );
+    const { menu, user } = await openFilterMenu();
+    await menu.findByText("Couldn’t load tags.");
+    const trigger = screen.getByRole("button", { name: "Filter" });
+    await user.click(trigger);
+    fail = false;
+    await user.click(trigger);
+    expect(await screen.findByRole("checkbox", { name: "VIP" })).toBeVisible();
+  });
+
+  it("leaves the Tag section out when no tag is in use", async () => {
+    server.use(http.get(TAGS, () => HttpResponse.json([])));
+    const { menu } = await openFilterMenu();
+    await menu.findByRole("button", { name: "Acme Corp" });
+    expect(menu.queryByRole("group", { name: "Tag" })).toBeNull();
   });
 
   it("always shows Clear filters in the menu, disabled until a filter is set", async () => {

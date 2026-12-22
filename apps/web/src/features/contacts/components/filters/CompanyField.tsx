@@ -4,8 +4,11 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   useId,
+  useRef,
   useState,
 } from "react";
+import { InlineLoadError } from "@/components/ui/InlineLoadError";
+import { InlineLoading } from "@/components/ui/InlineLoading";
 import { inputClass } from "@/components/ui/TextField";
 import { useCompanyNames } from "@/features/contacts/hooks/useCompanyNames";
 import { sectionLabel } from "./panelClasses";
@@ -23,10 +26,21 @@ export function CompanyField({
   onApply: (company: string) => void;
 }) {
   const [draft, setDraft] = useState(company);
+  const box = useRef<HTMLInputElement>(null);
   const id = useId();
-  const { data: names = [] } = useCompanyNames(draft.trim());
+  const companies = useCompanyNames(draft.trim());
+  const names = companies.data ?? [];
   const listId = `${id}-suggestions`;
   const current = company.toLowerCase();
+  // Only with no names to show. Paused while offline, which is not loading.
+  const loading = companies.isFetching && names.length === 0;
+  const failed = companies.isLoadingError;
+  // An empty box is about to list every company. Hold the full list's height,
+  // so Clear filters does not move when they arrive. On a phone the message
+  // stays at the top of it, since the menu may cut off the rest.
+  const statusArea = draft.trim()
+    ? ""
+    : "h-44 md:flex md:items-center md:justify-center";
 
   function onDraftChange(event: ChangeEvent<HTMLInputElement>) {
     setDraft(event.target.value);
@@ -36,6 +50,12 @@ export function CompanyField({
     if (event.key !== "Enter") return;
     event.preventDefault();
     onApply(draft.trim());
+  }
+
+  /** The button goes away while it loads, so the box takes the keyboard's place. */
+  function retry() {
+    box.current?.focus();
+    void companies.refetch();
   }
 
   /** Each suggestion carries its name as its value. Choosing the chosen one clears it. */
@@ -50,6 +70,7 @@ export function CompanyField({
         Company
       </label>
       <input
+        ref={box}
         id={id}
         value={draft}
         onChange={onDraftChange}
@@ -59,6 +80,18 @@ export function CompanyField({
         aria-controls={listId}
         className={`${inputClass} border-border-strong`}
       />
+      {(loading || failed) && (
+        <div className={statusArea}>
+          <div className="flex min-h-11 items-center md:min-h-8">
+            {loading && <InlineLoading>Loading companies…</InlineLoading>}
+            {failed && (
+              <InlineLoadError onRetry={retry}>
+                Couldn’t load companies.
+              </InlineLoadError>
+            )}
+          </div>
+        </div>
+      )}
       <ul
         id={listId}
         aria-label="Company suggestions"

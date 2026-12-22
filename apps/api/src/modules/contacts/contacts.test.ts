@@ -6,6 +6,7 @@ import { buildApp } from "../../app.js";
 import { migrate } from "../../db/migrate.js";
 import { ACCOUNT_ID, DEMO_USERS, seed } from "../../db/seed.js";
 import { resetSchema, testPool } from "../../test-database.js";
+import { encodeCursor, filterHash } from "./cursor.js";
 
 const MIGRATIONS = path.join(
   import.meta.dirname,
@@ -184,25 +185,52 @@ describe("GET /api/contacts", () => {
 });
 
 describe("sorting and paging", () => {
-  // R4: a contact with no last name sorts by first name
-  it("sorts by name A–Z and Z–A", async () => {
+  // R4: the order the table reads in, first name then last name
+  it("sorts by name A–Z and Z–A, first name first", async () => {
     await insert(
-      { first: "Amy", last: "Zulu" },
-      { first: "Zed" },
-      { first: "Bob", last: "Adams" },
+      { first: "Hana", last: "Khan" },
+      { first: "Arjun", last: "Kobayashi" },
+      { first: "Bob" },
+      { first: "Anna", last: "Adams" },
+      { first: "arjun", last: "Khan" },
+      { first: "Ann", last: "Zulu" },
     );
     const agent = await signedIn();
+    const fullNames = async (query: string) =>
+      (await list(agent, query)).items.map((item) =>
+        [item.firstName, item.lastName].filter(Boolean).join(" "),
+      );
+    const aToZ = [
+      "Ann Zulu",
+      "Anna Adams",
+      "arjun Khan",
+      "Arjun Kobayashi",
+      "Bob",
+      "Hana Khan",
+    ];
 
-    expect(names((await list(agent, "?sort=name")).items)).toEqual([
-      "Bob",
-      "Zed",
-      "Amy",
-    ]);
-    expect(names((await list(agent, "?sort=name&dir=desc")).items)).toEqual([
-      "Amy",
-      "Zed",
-      "Bob",
-    ]);
+    expect(await fullNames("?sort=name")).toEqual(aToZ);
+    expect(await fullNames("?sort=name&dir=desc")).toEqual(
+      [...aToZ].reverse(),
+    );
+  });
+
+  it("refuses a page link saved while names sorted by last name, and keeps the created ones", async () => {
+    const [id] = (await insert({ first: "Arjun", last: "Khan" })) as [string];
+    const agent = await signedIn();
+    // Links as the API made them before the name order changed.
+    const openOld = (sort: string, dir: string, value: string) => {
+      const filters = { pattern: null, tags: [], company: null, sort, dir };
+      const cursor = encodeCursor({ value, id }, filterHash(filters));
+      return agent.get(`/api/contacts?sort=${sort}&cursor=${cursor}`);
+    };
+
+    const byName = await openOld("name", "asc", "khan arjun");
+    expect(byName.status).toBe(400);
+    expect(byName.body.fieldErrors.cursor).toBe(
+      "This page link is out of date. Start from the first page.",
+    );
+    await openOld("created", "desc", "2026-12-01T00:00:00.000Z").expect(200);
   });
 
   // Test 3

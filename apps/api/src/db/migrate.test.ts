@@ -19,7 +19,7 @@ afterAll(async () => {
 describe("the migration runner", () => {
   it("creates the tables and records the version, then does nothing on a second run", async () => {
     const first = await migrate(pool, MIGRATIONS);
-    expect(first).toEqual(["0001", "0002", "0003"]);
+    expect(first).toEqual(["0001", "0002", "0003", "0004"]);
 
     const { rows: tables } = await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables
@@ -70,7 +70,7 @@ describe("five runners starting together on an empty database", () => {
       const applied = results.flatMap((r) =>
         r.status === "fulfilled" ? r.value : [],
       );
-      expect(applied.sort()).toEqual(["0001", "0002", "0003"]);
+      expect(applied.sort()).toEqual(["0001", "0002", "0003", "0004"]);
     }
   });
 });

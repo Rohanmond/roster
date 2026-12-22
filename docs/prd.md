@@ -21,7 +21,7 @@ The architecture in v1 was sound. These are the gaps v2 closes, worst first.
 | **Company filter** was exact in the PRD and “contains” in the design | Two different features to build and test | Exact match, ignoring letter case. Suggestions come later if time allows |
 | **Previous page** had no home for its history | Broken after a shared link or browser Back | A rule for where history lives, and a fallback |
 | **Bulk tagging** accepted only existing tags | The design’s “Create tag” option could not work | The endpoint takes a tag ID or a new name |
-| **Contacts with no last name** had no sort rule | They all sort to the top of A–Z | They sort by first name |
+| **Contacts with no last name** had no sort rule | They all sort to the top of A–Z | Every contact sorts by first name, then last name, as the list shows it |
 | **Versions** were not pinned | TypeScript 7.1 crashes `vue-tsc` on day one | Pinned versions, checked together |
 
 ## Scope
@@ -72,7 +72,7 @@ Use these IDs in commits, tests and the README.
 | R1 | List | Shows name, email, phone, company, tags and created date. Newest first, 50 per page. |
 | R2 | Search | Matches any part of name, email or phone. Search accepts 2–100 characters after trimming and waits 250 ms after typing. An invalid draft shows a hint and keeps the previous results. Clearing the box removes the search. |
 | R3 | Filter | Tags (any of) and company (exact, ignoring letter case). A selected tag stays removable even after its last contact loses it. Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views are one-click tag filters, one for every tag on at least one contact. A new tag appears as soon as it is created. When its last contact loses it, the tag leaves the sidebar and stays in the Filter menu only if selected. The Add tag dialog still offers it. The sidebar labels each by its tag name and lists them A–Z, the same order as the Filter menu. |
-| R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
+| R4 | Sort | Name A–Z or Z–A (first name, then last), created newest or oldest. Ties never skip or repeat a row. |
 | R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
 | R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |
 | R7 | View contact | Open `/contacts/:id` beside the list, in a sheet or on a full page according to screen width. Show fields, tags, timestamps and paged activity, 5 entries per page. Keep the list query when opening and closing. |
@@ -124,7 +124,7 @@ CREATE TABLE contacts (
   created_at timestamptz(3) NOT NULL DEFAULT now(),
   updated_at timestamptz(3) NOT NULL DEFAULT now(),
   sort_name  text GENERATED ALWAYS AS (
-    lower(coalesce(last_name || ' ', '') || first_name)) STORED,
+    lower(first_name || coalesce(' ' || last_name, ''))) STORED,
   search_text text GENERATED ALWAYS AS (
     lower(first_name || ' ' || coalesce(last_name, '') || ' ' ||
           coalesce(email, '') || ' ' ||

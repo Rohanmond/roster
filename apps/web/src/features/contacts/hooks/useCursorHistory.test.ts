@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { parseListQuery } from "../listQuery";
+import { parseListQuery } from "../utils/listQuery";
 import { useCursorHistory } from "./useCursorHistory";
 
 function at(query: string) {

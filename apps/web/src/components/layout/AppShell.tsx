@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { Outlet } from "react-router";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
-import { AccountMenu } from "@/features/auth/AccountMenu";
-import { QuickViews } from "@/features/contacts/QuickViews";
+import { AccountMenu } from "@/features/auth/components/AccountMenu";
+import { QuickViews } from "@/features/contacts/components/filters/QuickViews";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 
 /**

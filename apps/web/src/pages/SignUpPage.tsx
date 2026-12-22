@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router";
 import { AuthLayout } from "@/components/layout/AuthLayout";
-import { SignUpForm } from "@/features/auth/SignUpForm";
+import { SignUpForm } from "@/features/auth/components/SignUpForm";
 import { RoutePath } from "@/routePaths";
 
 export function SignUpPage() {

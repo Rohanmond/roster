@@ -1,19 +1,19 @@
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { MobileNav } from "@/components/layout/MobileNav";
-import { ContactPanel } from "@/features/contacts/ContactPanel";
-import { ContactsResults } from "@/features/contacts/ContactsResults";
-import { FilterChips } from "@/features/contacts/FilterChips";
-import { ListToolbar } from "@/features/contacts/ListToolbar";
-import { OfflineBanner } from "@/features/contacts/OfflineBanner";
-import { quickViewLinks } from "@/features/contacts/listQuery";
+import { ContactPanel } from "@/features/contacts/components/details/ContactPanel";
+import { ContactsResults } from "@/features/contacts/components/list/ContactsResults";
+import { FilterChips } from "@/features/contacts/components/filters/FilterChips";
+import { ListToolbar } from "@/features/contacts/components/list/ListToolbar";
+import { OfflineBanner } from "@/features/contacts/components/list/OfflineBanner";
+import { quickViewLinks } from "@/features/contacts/utils/listQuery";
 import { useTagsInUse } from "@/features/tags/hooks/useTags";
-import { SelectionProvider } from "@/features/contacts/SelectionProvider";
+import { SelectionProvider } from "@/features/contacts/components/bulk/SelectionProvider";
 import { useListQuery } from "@/features/contacts/hooks/useListQuery";
 import {
   useOpenContactId,
   useReturnFocusOnClose,
 } from "@/features/contacts/hooks/useContact";
-import type { PanelLayout } from "@/features/contacts/ContactPanel";
+import type { PanelLayout } from "@/features/contacts/components/details/ContactPanel";
 import {
   DESKTOP_QUERY,
   WIDE_QUERY,

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
-import { SignOutBoundary } from "@/features/auth/SignOutBoundary";
+import { SignOutBoundary } from "@/features/auth/components/SignOutBoundary";
 import { GuestOnly } from "@/routes/GuestOnly";
 import {
   AppShell,

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   refreshAfterBulkTag,
   refreshTagList,
-} from "@/features/contacts/contactCache";
+} from "@/features/contacts/cache/contactCache";
 import { type TagChoice, tagsApi } from "../api";
 
 export interface BulkTagInput {

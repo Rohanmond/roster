@@ -6,7 +6,7 @@ import type {
 } from "@roster/shared";
 import { api } from "@/api/client";
 import { ApiPath } from "@/api/paths";
-import type { ListParams } from "./listQuery";
+import type { ListParams } from "./utils/listQuery";
 
 /** The contacts endpoints. Plain async functions: no React, no cache. */
 export const contactsApi = {

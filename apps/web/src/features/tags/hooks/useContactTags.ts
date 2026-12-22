@@ -4,7 +4,7 @@ import { queryKeys } from "@/api/queryKeys";
 import {
   refreshTagList,
   setContactTags,
-} from "@/features/contacts/contactCache";
+} from "@/features/contacts/cache/contactCache";
 import { type TagChoice, tagsApi } from "../api";
 
 /**

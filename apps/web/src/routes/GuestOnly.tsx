@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useSearchParams } from "react-router";
-import { safeReturnPath } from "@/features/auth/returnPath";
+import { safeReturnPath } from "@/features/auth/utils/returnPath";
 import { useSession } from "@/features/auth/hooks/useSession";
 
 /**

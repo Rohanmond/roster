@@ -150,7 +150,7 @@ These are the intended plans. PR 5 confirms them with `EXPLAIN ANALYZE` rather t
 - **A save that changes nothing writes nothing.** No `UPDATE`, no activity row, and the version does not move.
 - **Tag changes do not touch `version` or `updated_at`.** A colleague adding a tag must never cause an edit conflict.
 - **Each edit's activity row stores `contact_version`**, the contact version that edit produced. A 412 lists the edits whose `contact_version` is greater than the client's. Tag rows store `NULL`, as they produce no version.
-- **Bulk tagging** is one transaction: `INSERT … ON CONFLICT DO NOTHING`, then one activity row per contact that actually changed.
+- **Bulk tagging** is one transaction: `INSERT … ON CONFLICT DO NOTHING`, then one activity row per contact that actually changed. **Bulk removal** is the same with `DELETE … RETURNING contact_id`. Running it twice removes N, then 0.
 
 ## Migrations
 

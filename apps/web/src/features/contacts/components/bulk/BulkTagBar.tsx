@@ -6,42 +6,45 @@ import type { TagChoice } from "@/features/tags/api";
 import { useBulkTag } from "@/features/tags/hooks/useBulkTag";
 import {
   bulkResultMessage,
+  contactsText,
   tagFailureMessage,
 } from "@/features/tags/utils/tagChoices";
 import { TagDialog } from "@/features/tags/components/TagDialog";
 import { useSelection } from "@/features/contacts/hooks/useSelection";
 import { selectedText } from "@/features/contacts/utils/selection";
+import { BulkRemoveDialog } from "./BulkRemoveDialog";
 
 /** The design spec's failure line: adding a tag twice changes nothing. */
 const RETRY_NOTE =
   " Retrying is safe, because adding a tag twice changes nothing.";
 
-const contactsText = (n: number) => (n === 1 ? "1 contact" : `${n} contacts`);
-
 const skippedNote = (tagName: string) =>
-  `Contacts that already have ${tagName} are skipped.`;
+  tagName && `Contacts that already have ${tagName} are skipped.`;
 
 /**
  * Bulk tagging (R13). From 768 px it replaces the toolbar: "10 contacts
- * selected · Clear · Add tag", so nothing shifts and no row is covered. On
- * phones it is the full-width "Add tag to 3 contacts" button in place of the
- * pager. Success clears the selection and gives exact counts; a failure keeps
- * the selection and offers Try again.
+ * selected · Clear · Add tag · Remove tag", so nothing shifts and no row is
+ * covered. On phones the two tag buttons share a row above the pager, and the
+ * line above the cards gives the count. Success clears the selection and gives
+ * exact counts; a failure keeps the selection and offers Try again.
  */
 export function BulkTagBar({ layout }: { layout: "toolbar" | "footer" }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"add" | "remove" | null>(null);
   const selection = useSelection();
   const bulk = useBulkTag();
   const toast = useToast();
   const title = `Add a tag to ${contactsText(selection.count)}`;
-  const footerText = `Add tag to ${contactsText(selection.count)}`;
 
-  function openDialog() {
-    setOpen(true);
+  function openAdd() {
+    setOpen("add");
+  }
+
+  function openRemove() {
+    setOpen("remove");
   }
 
   function closeDialog() {
-    setOpen(false);
+    setOpen(null);
   }
 
   function submit(choice: TagChoice, tagName: string) {
@@ -62,11 +65,11 @@ export function BulkTagBar({ layout }: { layout: "toolbar" | "footer" }) {
   ) {
     try {
       const result = await bulk.mutateAsync({ choice, contactIds });
-      setOpen(false);
+      setOpen(null);
       selection.drop(contactIds);
       toast(bulkResultMessage(tagName, result));
     } catch (error) {
-      setOpen(false);
+      setOpen(null);
       toast(tagFailureMessage("add", error) + RETRY_NOTE, {
         tone: "danger",
         action: {
@@ -77,23 +80,31 @@ export function BulkTagBar({ layout }: { layout: "toolbar" | "footer" }) {
     }
   }
 
-  const dialog = open && (
-    <TagDialog
-      title={title}
-      note={skippedNote}
-      pending={bulk.isPending}
-      onSubmit={submit}
-      onClose={closeDialog}
-    />
+  const dialogs = (
+    <>
+      {open === "add" && (
+        <TagDialog
+          title={title}
+          note={skippedNote}
+          pending={bulk.isPending}
+          onSubmit={submit}
+          onClose={closeDialog}
+        />
+      )}
+      {open === "remove" && <BulkRemoveDialog onClose={closeDialog} />}
+    </>
   );
 
   if (layout === "footer") {
     return (
-      <div className="border-t border-border-subtle px-4 py-3">
-        <Button variant="primary" block onClick={openDialog}>
-          {footerText}
+      <div className="flex gap-2 border-t border-border-subtle px-4 py-3">
+        <Button variant="primary" block onClick={openAdd}>
+          Add tag
         </Button>
-        {dialog}
+        <Button block onClick={openRemove}>
+          Remove tag
+        </Button>
+        {dialogs}
       </div>
     );
   }
@@ -106,12 +117,13 @@ export function BulkTagBar({ layout }: { layout: "toolbar" | "footer" }) {
       </p>
       <span className="ml-auto flex gap-2">
         <Button onClick={selection.clear}>Clear</Button>
-        <Button variant="primary" onClick={openDialog}>
+        <Button variant="primary" onClick={openAdd}>
           <Plus size={14} aria-hidden="true" />
           Add tag
         </Button>
+        <Button onClick={openRemove}>Remove tag</Button>
       </span>
-      {dialog}
+      {dialogs}
     </div>
   );
 }

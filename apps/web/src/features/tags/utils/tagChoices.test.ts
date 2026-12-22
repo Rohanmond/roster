@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { RequestError } from "@/api/client";
 import { tags } from "@/test/fixtures";
-import { bulkResultMessage, tagFailureMessage, tagOptions } from "./tagChoices";
+import {
+  bulkRemoveFailure,
+  bulkRemoveMessage,
+  bulkResultMessage,
+  removableTags,
+  tagFailureMessage,
+  tagOptions,
+} from "./tagChoices";
 
 describe("tagOptions", () => {
   it("lists every tag for an empty search, and offers no create", () => {
@@ -25,6 +32,18 @@ describe("tagOptions", () => {
     expect(tagOptions(tags, "VIP", new Set(["t4"])).createName).toBeNull();
     expect(tagOptions(tags, "x".repeat(25)).createName).toBe("x".repeat(25));
     expect(tagOptions(tags, "x".repeat(26)).createName).toBeNull();
+  });
+});
+
+describe("removableTags", () => {
+  it("offers only tags in use, and never Create", () => {
+    const all = tags.map((tag) => ({ ...tag, unused: tag.name === "Lead" }));
+    const names = (text: string) =>
+      removableTags(all, text).matches.map((tag) => tag.name);
+    expect(names("")).toEqual(["Customer", "Prospect", "VIP"]);
+    expect(names(" vi ")).toEqual(["VIP"]);
+    expect(names("lead")).toEqual([]);
+    expect(removableTags(all, "Partner").createName).toBeNull();
   });
 });
 
@@ -59,6 +78,43 @@ describe("tagFailureMessage", () => {
     });
     expect(tagFailureMessage("remove", server)).toBe(
       "Couldn’t remove tag. Something went wrong on our side. Request ID r-42.",
+    );
+  });
+});
+
+describe("bulkRemoveMessage", () => {
+  it("uses the design's two lines, with counts", () => {
+    expect(
+      bulkRemoveMessage("VIP", { removed: 3, notTagged: 7, notFound: 0 }),
+    ).toEqual({
+      title: "Removed VIP from 3 contacts",
+      detail: "7 selected contacts didn’t have VIP.",
+    });
+  });
+
+  it("handles one, missing contacts, and nothing to add", () => {
+    expect(
+      bulkRemoveMessage("VIP", { removed: 1, notTagged: 1, notFound: 1 }),
+    ).toEqual({
+      title: "Removed VIP from 1 contact",
+      detail:
+        "1 selected contact didn’t have VIP. 1 contact no longer exists.",
+    });
+    expect(
+      bulkRemoveMessage("VIP", { removed: 2, notTagged: 0, notFound: 0 }),
+    ).toEqual({ title: "Removed VIP from 2 contacts", detail: undefined });
+  });
+});
+
+describe("bulkRemoveFailure", () => {
+  it("names the tag, and adds the request ID when there is one", () => {
+    expect(bulkRemoveFailure("VIP", new RequestError(0, {}))).toEqual({
+      title: "Couldn’t remove VIP. Try again.",
+      detail: "Your selection is still in place.",
+    });
+    const server = new RequestError(500, { code: "INTERNAL", requestId: "r-9" });
+    expect(bulkRemoveFailure("VIP", server).detail).toBe(
+      "Your selection is still in place. Request ID r-9.",
     );
   });
 });

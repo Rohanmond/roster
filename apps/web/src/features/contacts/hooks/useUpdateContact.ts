@@ -7,7 +7,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RequestError } from "@/api/client";
 import { contactsApi } from "../api";
-import { rememberContact } from "../contactCache";
+import { rememberContact } from "../cache/contactCache";
 
 /**
  * Saves a contact's changed fields against the version that was edited.

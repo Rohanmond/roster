@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
 import { contactsApi } from "../api";
-import { type ListParams, type ListState, toApiParams } from "../listQuery";
+import { type ListParams, type ListState, toApiParams } from "../utils/listQuery";
 
 /**
  * One page of the list. The params are in the key, so each answer is filed

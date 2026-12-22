@@ -8,7 +8,7 @@ import { useLocation, useParams } from "react-router";
 import { queryKeys } from "@/api/queryKeys";
 import { RoutePath } from "@/routePaths";
 import { contactsApi } from "../api";
-import { newestDetail, updateListRows } from "../contactCache";
+import { newestDetail, updateListRows } from "../cache/contactCache";
 
 /** The id in `/contacts/:id`, or undefined on the plain list. */
 export function useOpenContactId(): string | undefined {

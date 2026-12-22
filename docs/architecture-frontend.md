@@ -16,7 +16,9 @@ pages/             one component per route. Layout only: places feature componen
 features/*/        the product, one folder per part
    │                 api.ts         the calls for this feature, through api/client.ts
    │                 hooks/         TanStack Query hooks and other custom hooks, tests beside them
-   │                 *.tsx          feature components that use those hooks
+   │                 components/    feature components grouped by task
+   │                 utils/         feature helpers with their unit tests
+   │                 __tests__/     workflows that span components
    ▼
 components/ui/     base components: Button, TextField, Banner. Props in, callbacks out
    │
@@ -84,30 +86,31 @@ apps/web/src/
   pages/
     SignInPage.tsx  SignUpPage.tsx  ContactsPage.tsx  NotFoundPage.tsx
   features/
-    auth/      api.ts, hooks/useSession.ts (useSession, useSignIn, useSignUp, useSignOut, useSignOutGuard), SignOutBoundary,
-               returnPath.ts, SignInForm, SignUpForm, AccountMenu
-    contacts/  api.ts, mergeContact.ts,
-               hooks/  useContactsList.ts (useContacts, contactsQuery, usePrefetchNextPage),
-                       useContact.ts (useOpenContactId, useContact, useActivity,
-                                       useCloseContactLink, useReturnFocusOnClose),
-                       useUpdateContact.ts, useListQuery.ts, useCursorHistory.ts (+ test),
-                       useCompanyNames.ts
-               listQuery.ts (pure URL functions), format.ts (fullName, formatDate, formatTotal),
-               ContactsTable, ContactRow, SortHeader, SkeletonRow, ContactsResults,
-               ResultsFrame, NoContacts, LoadFailed, SearchBox, FilterMenu,
-               CompanyField, FilterChips, ListPager, QuickViews, ViewLink, SortChoices,
-               OfflineBanner, ContactCards, ContactCard, MobileSummary (phones),
-               ContactPanel (frame: side, sheet or page), ContactPanelBody (states),
-               ContactDetails, ActivityList, activity.ts (describeActivity),
-               ContactForm (+ contactFormValues.ts: changedFields, changedLabels),
-               CompanyCombobox, DiscardDialog,
-               ConflictReview, ConflictChoice, SignedOutBanner, SaveFailureBanner,
-               SelectionProvider, hooks/useSelection.ts, selection.ts (+ test: toggleOne,
-               togglePage, pageTicked), ListToolbar, BulkTagBar
-    tags/      api.ts (list, add, remove, bulkAssign), hooks/useTags.ts, hooks/useContactTags.ts
-               (useAddTag, useRemoveTag), hooks/useBulkTag.ts, tagChoices.ts (+ test:
-               tagOptions, bulkResultMessage, tagFailureMessage), TagPill (removable),
-               TagDot, TagDialog, TagEditor
+    auth/
+      api.ts, hooks/useSession.ts
+      components/   SignInForm, SignUpForm, AccountMenu, SignOutBoundary
+      utils/        returnPath.ts, serverErrors.ts
+      __tests__/    auth.test.ts
+    contacts/
+      api.ts
+      cache/        contactCache.ts and its unit tests
+      hooks/        useContactsList, useContact, useUpdateContact, useListQuery,
+                    useCursorHistory, useCompanyNames, useSelection
+      components/
+        list/       table, cards, results, paging and loading states
+        filters/    search, filters, sort choices and quick views
+        details/    panel, contact details and activity
+        edit/       form, company combobox, discard dialog and save banners
+        conflict/   conflict review and field choices
+        bulk/       selection provider and bulk tag bar
+      utils/        activity.ts, contactFormValues.ts, format.ts, listQuery.ts,
+                    mergeContact.ts, selection.ts and their unit tests
+      __tests__/    list, panel, edit, conflict, bulk and mobile workflows
+    tags/
+      api.ts, hooks/useTags.ts, hooks/useContactTags.ts, hooks/useBulkTag.ts
+      components/   TagPill, TagDot, TagDialog, TagEditor
+      utils/        tagChoices.ts and its unit tests
+      __tests__/    tags.test.ts
   components/  ThemeSwitch (System, Light, Dark), CopyLinkButton, RouteErrorBoundary
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
     ui/        Button, TextField, Banner, Avatar, EmptyState, Toast (more as screens need them)
@@ -201,11 +204,11 @@ The previous suggestions stay visible during the request. Each prefix stays fres
 - Planned: a separate vendor chunk (React, the router, TanStack Query) through `build.rollupOptions.output.manualChunks`, so a deploy that changes only app code keeps the vendor file cached.
 - One file, one job:
   - A component file holds one component, or two when the second is a small piece only the first uses.
-  - A util file holds one topic, not one function. Related small functions share a file (`listQuery.ts` holds every URL function, `format.ts` every display format), with one test file beside it (`listQuery.test.ts`). No folder of one-function files and no `index.ts` barrel for them.
+  - Group related helpers by topic under the feature’s `utils/` folder. Related small functions share a file (`listQuery.ts` holds every URL function, `format.ts` every display format), with one test file beside it (`listQuery.test.ts`). No folder of one-function files and no `index.ts` barrel for them.
   - A small helper used by one component lives in that component's file, above the component function. It is created once when the file loads, not on every render, and needs no file of its own. It moves to a util file only when a second file needs it or it grows enough to want its own tests.
   - A handler that reads props or state stays inside the component, as a named function (see the order below).
   - Class strings or constants shared by several files get their own file (`tableCells.ts`, `panelClasses.ts`).
-  - Hooks live in a `hooks/` folder, never beside components: a feature's hooks in `features/<feature>/hooks/`, hooks any part can use in `src/hooks/`. A hook file is named after its main hook (`useListQuery.ts`) and holds that hook plus the small hooks and query options that work with it (`useContactsList.ts` holds `useContacts`, `contactsQuery` and `usePrefetchNextPage`). Its unit test sits beside it (`useCursorHistory.test.ts`, with `renderHook`). Tests of whole screens stay in the feature folder. No `index.ts` barrel: import the file (`./hooks/useListQuery`).
+  - Hooks live in a `hooks/` folder, never beside components: a feature's hooks in `features/<feature>/hooks/`, hooks any part can use in `src/hooks/`. A hook file is named after its main hook (`useListQuery.ts`) and holds that hook plus the small hooks and query options that work with it (`useContactsList.ts` holds `useContacts`, `contactsQuery` and `usePrefetchNextPage`). Its unit test sits beside it (`useCursorHistory.test.ts`, with `renderHook`). Tests of whole screens live in the feature’s `__tests__/` folder. No `index.ts` barrel: import the file (`./hooks/useListQuery`).
 - Every component reads top to bottom in the same order:
   1. Hooks: `useState`, `useRef`, `useId`, queries, custom hooks, `useEffectEvent`. React requires them before any early return.
   2. Derived values and constants: text, classes, flags, conditional pieces.
@@ -231,7 +234,7 @@ Tick a box when the code is true, not when it is planned. The PR column says whe
 - [x] Query keys and fetchers live only in `hooks/` folders. *Check:* `grep -rln "queryFn" apps/web/src --include=*.ts | grep -v /hooks/` finds nothing outside tests. (PR 8)
 - [x] Base components never fetch. *Check:* `grep -rln "useQuery\|useMutation" apps/web/src/components` finds nothing. (PR 8)
 - [x] Pages hold no rules: no filtering, sorting or merging in a page. *Check:* read the files in `pages/`. (PR 9)
-- [x] `mergeContact.ts` imports nothing from React. *Check:* `grep -n "from \"react\"" apps/web/src/features/contacts/mergeContact.ts` finds nothing. (PR 14)
+- [x] `mergeContact.ts` imports nothing from React. *Check:* `grep -n "from \"react\"" apps/web/src/features/contacts/utils/mergeContact.ts` finds nothing. (PR 14)
 - [x] The React Hooks lint rules pass. *Check:* `pnpm lint`. (PR 8)
 
 ### State

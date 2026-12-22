@@ -2,8 +2,8 @@ import { Diamond, Menu, X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useState } from "react";
 import { useLocation } from "react-router";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
-import { AccountMenu } from "@/features/auth/AccountMenu";
-import { QuickViews } from "@/features/contacts/QuickViews";
+import { AccountMenu } from "@/features/auth/components/AccountMenu";
+import { QuickViews } from "@/features/contacts/components/filters/QuickViews";
 
 /**
  * Under 768 px: a menu button that opens the sidebar's links in a drawer from

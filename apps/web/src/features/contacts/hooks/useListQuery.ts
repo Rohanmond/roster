@@ -6,7 +6,7 @@ import {
   type SortDir,
   type SortKey,
   toSearchParams,
-} from "../listQuery";
+} from "../utils/listQuery";
 
 /**
  * The list's state, read from the URL, and the ways to change it. Any

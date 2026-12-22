@@ -1,4 +1,4 @@
-import type { ListParams } from "@/features/contacts/listQuery";
+import type { ListParams } from "@/features/contacts/utils/listQuery";
 
 /**
  * Every TanStack Query cache key, built in one place. A key typed by hand in

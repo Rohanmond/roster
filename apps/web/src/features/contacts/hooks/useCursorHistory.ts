@@ -1,4 +1,4 @@
-import { listKey, type ListState } from "../listQuery";
+import { listKey, type ListState } from "../utils/listQuery";
 
 const PREFIX = "roster.pages:";
 /** Page 1 has no cursor. It is stored as "" so the list is plain strings. */

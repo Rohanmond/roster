@@ -8,6 +8,8 @@ import {
 /** What the edit form holds: every field as text, with blank for "none". */
 export type ContactFormValues = Record<ContactField, string>;
 
+export const EMAIL_TAKEN_TEXT = "Another contact already uses this email";
+
 export const FIELD_LABELS: Record<ContactField, string> = {
   firstName: "First name",
   lastName: "Last name",

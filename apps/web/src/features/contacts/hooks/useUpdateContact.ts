@@ -1,12 +1,6 @@
-import {
-  type ContactDetail,
-  ErrorCode,
-  type UpdateContactInput,
-  type VersionConflict,
-} from "@roster/shared";
+import type { ContactDetail, UpdateContactInput } from "@roster/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RequestError } from "@/api/client";
-import { contactsApi } from "../api";
+import { ContactConflictError, contactsApi } from "../api";
 import { rememberContact } from "../cache/contactCache";
 
 /**
@@ -26,12 +20,8 @@ export function useUpdateContact(contact: ContactDetail) {
       contactsApi.update(contact.id, contact.version, input),
     onSuccess: (saved) => rememberContact(queryClient, saved),
     onError: (error) => {
-      if (
-        error instanceof RequestError &&
-        error.code === ErrorCode.VERSION_CONFLICT
-      ) {
-        const { current } = error.body as unknown as VersionConflict;
-        return rememberContact(queryClient, current);
+      if (error instanceof ContactConflictError) {
+        return rememberContact(queryClient, error.conflict.current);
       }
     },
   });

@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { ChevronsUpDown } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
+import { useClickOutside } from "@/hooks/useClickOutside";
 import { askBeforeLeaving } from "@/hooks/useUnsavedEdits";
 import { initials } from "@/lib/initials";
 import { avatarTone } from "@/lib/tones";
@@ -21,16 +22,9 @@ export function AccountMenu() {
   const trigger = useRef<HTMLButtonElement>(null);
   const firstItem = useRef<HTMLButtonElement>(null);
 
-  // While open: focus moves into the menu (the ARIA menu pattern), and a click
-  // outside closes it. Both touch the DOM, so they live in an effect.
+  useClickOutside(root, open, () => setOpen(false));
   useEffect(() => {
-    if (!open) return;
-    firstItem.current?.focus();
-    function onPointerDown(event: PointerEvent) {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    if (open) firstItem.current?.focus();
   }, [open]);
 
   function closeOnEscape(event: KeyboardEvent<HTMLElement>) {

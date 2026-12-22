@@ -2,7 +2,6 @@ import { ListFilter } from "lucide-react";
 import {
   type ChangeEvent,
   type KeyboardEvent,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -10,6 +9,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { TagDot } from "@/features/tags/components/TagDot";
 import { useTags } from "@/features/tags/hooks/useTags";
+import { useClickOutside } from "@/hooks/useClickOutside";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { CompanyField } from "./CompanyField";
 import { SortChoices } from "./SortChoices";
@@ -40,16 +40,7 @@ export function FilterMenu() {
     </span>
   );
 
-  // A click anywhere outside closes the panel. Listening on the document is a
-  // side effect with a cleanup, so it lives in an effect, only while open.
-  useEffect(() => {
-    if (!open) return;
-    function onPointerDown(event: PointerEvent) {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
+  useClickOutside(root, open, () => setOpen(false));
 
   function toggleOpen() {
     setOpen(!open);

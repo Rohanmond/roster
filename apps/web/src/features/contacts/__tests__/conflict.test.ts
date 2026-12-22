@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ApiPath } from "@/api/paths";
+import { queryKeys } from "@/api/queryKeys";
 import { contact, page, rohan } from "@/test/fixtures";
 import { renderApp } from "@/test/renderApp";
 import { API, server } from "@/test/server";
@@ -120,6 +121,54 @@ const danaEdits = stale({ company: "Acme Holdings", phone: "(415) 555-0198" }, [
 ]);
 
 describe("the conflict review (R11, test 5)", () => {
+  it.each([
+    ["missing contact", { ...danaEdits, current: null }],
+    ["unexpected code", { ...danaEdits, code: "EMAIL_TAKEN" }],
+    [
+      "another contact",
+      { ...danaEdits, current: { ...danaEdits.current, id: "c2" } },
+    ],
+    ["unchanged version", { ...danaEdits, current: maya }],
+    [
+      "invalid field",
+      { ...danaEdits, changes: [{ ...danaEdits.changes[0], field: "id" }] },
+    ],
+  ] as const)("preserves the draft and cache on a 412 with %s", async (_, body) => {
+    patchReplies(HttpResponse.json(body, { status: 412 }), "ok");
+    const app = renderApp("/contacts/c1");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await type(user, "Company", "My company");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByLabelText("Company")).toHaveValue("My company");
+    const { detail } = queryKeys.contacts;
+    expect(app.queryClient.getQueryData(detail("c1"))).toEqual(maya);
+    expect(app.queryClient.getQueryData(detail("c2"))).toBeUndefined();
+    await user.click(retry);
+    await screen.findByText(/Maya Patel saved/);
+    expect(sent[1]).toEqual({ body: { company: "My company" }, ifMatch: '"1"' });
+  });
+
+  it("keeps the chosen value if the next 412 has invalid change history", async () => {
+    const invalid = {
+      ...danaEdits,
+      current: { ...danaEdits.current, version: 3 },
+      changes: [{ ...danaEdits.changes[0], actor: null }],
+    };
+    patchReplies(danaEdits, HttpResponse.json(invalid, { status: 412 }), "ok");
+    const { user } = await saveIntoConflict();
+    const mine = screen.getByRole("radio", { name: /Your edit/ });
+    await user.click(mine);
+    await user.click(screen.getByRole("button", { name: "Save merged contact" }));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(mine).toBeChecked();
+    await user.click(retry);
+    await screen.findByText(/Changes saved/);
+    expect(sent[2]).toEqual(sent[1]);
+  });
+
   it("keeps the draft, shows only the contested field, and saves with the new version", async () => {
     patchReplies(danaEdits, "ok");
     const { user } = await saveIntoConflict();

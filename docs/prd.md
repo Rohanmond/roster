@@ -254,6 +254,7 @@ REST and JSON under `/api`. Every error is `{ code, message, fieldErrors?, reque
 | `GET /healthz` | Is the API up | 200 |
 
 - **412 body:** `{ code, message, requestId, current, changes: [{ field, from, to, actor, at }] }`, where `changes` covers everything since the version sent and `actor` is `{ id, name }`. If the actor is the current user, they edited the contact in another tab. `current` and `changes` are read in one `REPEATABLE READ` transaction, so they always describe the same version.
+- If a 412 is malformed, refers to another contact or carries no newer version, keep the draft and any review choices, leave cached contacts untouched and offer **Try again**.
 - **`If-Match` is exactly one strong tag**, `"3"`. A weak `W/"3"`, a half-written header or a version past the `integer` range gets 428.
 - **Every API response is `Cache-Control: no-store`, and `If-None-Match` is ignored.** The ETag is the version, which a tag change never bumps, so a 304 could hide a new tag.
 - **The version check lives in the `UPDATE` itself:** `WHERE id = $1 AND account_id = $2 AND version = $3`. Checking first in code leaves a gap for another save.

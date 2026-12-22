@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import type { ActivityPage, VersionConflict } from "@roster/shared";
+import { type ActivityPage, versionConflictSchema } from "@roster/shared";
 import {
   APP_ORIGIN,
   OTHER_ACCOUNT,
@@ -103,7 +103,7 @@ describe("PATCH /api/contacts/:id", () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(412);
 
-    const body = second.body as VersionConflict;
+    const body = versionConflictSchema.parse(second.body);
     expect(body.code).toBe("VERSION_CONFLICT");
     expect(body.current).toMatchObject({
       company: "Globex",

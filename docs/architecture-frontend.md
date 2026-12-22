@@ -89,7 +89,7 @@ apps/web/src/
     auth/
       api.ts, hooks/useSession.ts
       components/   SignInForm, SignUpForm, AccountMenu, SignOutBoundary
-      utils/        returnPath.ts, serverErrors.ts
+      utils/        returnPath.ts
       __tests__/    auth.test.ts
     contacts/
       api.ts
@@ -115,10 +115,12 @@ apps/web/src/
     layout/    AppShell, AuthLayout, MobileNav (the drawer under 768 px)
     ui/        Button, TextField, Banner, Avatar, EmptyState, Toast (more as screens need them)
   hooks/       hooks any part can use: useMediaQuery.ts (DESKTOP_QUERY, WIDE_QUERY),
-               useOnline.ts, useCopy.ts, useToast.ts, useUnsavedEdits.ts, useTheme.ts
+               useOnline.ts, useCopy.ts, useToast.ts, useUnsavedEdits.ts, useTheme.ts,
+               useClickOutside.ts (account and filter menus)
   lib/         plain functions, no React: queryClient.ts, focusTrap.ts, initials.ts,
                tones.ts (TONES, tagTone, avatarTone), theme.ts (readTheme, applyTheme,
                setTheme)
+    forms/     serverErrors.ts maps API validation errors to visible form fields
   test/        setup.ts, server.ts (MSW), renderApp.tsx
 ```
 
@@ -155,13 +157,15 @@ The name heading receives focus when details load. On close, `useReturnFocusOnCl
 
 ### Conflict review
 
-A stale save gets a 412 with the latest contact and who changed each field. Nothing was saved, and `ContactForm` swaps itself for `ConflictReview` while keeping its draft (R11).
+A stale save gets a 412 with the latest contact and who changed each field. Before writing to the cache, `contactsApi.update` parses the body with the shared `versionConflictSchema` and checks the contact ID and version. Saved contacts may contain legacy values, so the response schema checks the data shape separately from edit rules.
+
+Only a valid response for the same contact at a newer version produces `ContactConflictError`. The form then opens `ConflictReview` with its draft (R11). If validation fails, the existing save-failure banner offers **Try again**. The original draft or pending review choices stay in place, and the response never reaches the contact cache.
 
 - `mergeContact(base, mine, current, changes)` sorts each field three ways. Only me: keep mine. Only them: take theirs and list it as kept, with who. Both, same value: no conflict. Both, different values: `contested`. It is plain data in and out, with no React in it (test 4).
 - The review shows only the contested fields, each as a radio group named by the field: **Your edit**, **Dana’s edit · 2 min ago** (or **Your edit in another tab** when the other save was the user's own), and **Enter a different value**, which opens an input checked by the form's own schema (`checkValue`). Nothing is preselected. **Save merged contact** stays off until every contested field has an answer, and a progress line counts them. With nothing contested the choices are skipped and it shows what merged.
 - Saving sends only what still differs from the latest contact, with the latest version in `If-Match` (`mergedChanges`). The toast reads “Changes saved. We also kept Dana’s update to Phone.”
-- A 412 also writes `current` into the panel's cache entry and the list rows, and refetches the activity (`rememberContact` in `contactCache.ts`). The open review keeps its own copy, so this never changes it, but after a discard the panel already shows the other person's change.
-- The latest contact becomes the new base. A second 412 starts the review again from it with no answers carried over (the review is keyed by the version it is reviewing).
+- A validated 412 also writes `current` into the panel's cache entry and the list rows, and refetches the activity (`rememberContact` in `contactCache.ts`). The open review keeps its own copy, so this never changes it, but after a discard the panel already shows the other person's change.
+- The latest contact becomes the new base. A second valid 412 starts the review again from it with no answers carried over (the review is keyed by the version it is reviewing).
 - A merged save that hits a taken email puts the error on the email field and keeps every answer. A 401 shows the signed-out banner and a network or server failure shows the save-failed banner. Both keep the review open.
 - **Discard my edits** is the only way to drop the draft, and it asks first through the same `DiscardDialog`. Navigating away asks too, because the draft still counts as unsaved edits.
 - The banner takes focus when the review opens and is announced. The title “Review changes” sits in the body, not in the panel header.

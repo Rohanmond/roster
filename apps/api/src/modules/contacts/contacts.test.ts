@@ -154,11 +154,22 @@ describe("GET /api/contacts", () => {
     expect(res.body.items).toHaveLength(50);
   });
 
-  it("caps the total at 1,000", async () => {
-    await insertIdentical(1005);
-    const page = await list(await signedIn(), "");
+  it("counts all matches through 10,000 and caps only larger totals", async () => {
+    const agent = await signedIn();
+    await insertIdentical(5_000);
+    const page = await list(agent, "");
     expect(page.items).toHaveLength(50);
-    expect(page.total).toEqual({ value: 1000, capped: true });
+    expect(page.total).toEqual({ value: 5_000, capped: false });
+
+    await insertIdentical(5_000);
+    const exact = await list(agent, "");
+    expect(exact.total).toEqual({ value: 10_000, capped: false });
+
+    await insert({ first: "Other" });
+    const above = await list(agent, "");
+    expect(above.total).toEqual({ value: 10_000, capped: true });
+    const filtered = await list(agent, "?q=Sam");
+    expect(filtered.total).toEqual({ value: 10_000, capped: false });
   });
 
   it("never shows another account's contacts", async () => {

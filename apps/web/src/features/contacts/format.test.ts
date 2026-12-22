@@ -15,10 +15,12 @@ describe("formatDate", () => {
 });
 
 describe("formatTotal", () => {
-  it("says contact for one, contacts otherwise, and + at the cap", () => {
+  it("says contact for one, contacts otherwise, and + only above the cap", () => {
     expect(formatTotal({ value: 1, capped: false })).toBe("1 contact");
     expect(formatTotal({ value: 48, capped: false })).toBe("48 contacts");
-    expect(formatTotal({ value: 1000, capped: true })).toBe("1,000+ contacts");
+    expect(formatTotal({ value: 5_000, capped: false })).toBe("5,000 contacts");
+    expect(formatTotal({ value: 10_000, capped: false })).toBe("10,000 contacts");
+    expect(formatTotal({ value: 10_000, capped: true })).toBe("10,000+ contacts");
   });
 });
 

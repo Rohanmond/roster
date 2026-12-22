@@ -7,7 +7,7 @@ import { useListQuery } from "./hooks/useListQuery";
 import { usePrefetchNextPage } from "./hooks/useContactsList";
 
 /**
- * The foot of the list: "50 per page · 1,000+ contacts", then Previous / Next.
+ * The foot of the list: "50 per page · 5,000 contacts", then Previous / Next.
  * The API pages forward only (cursors).
  *
  * While a new search, filter or page loads, `page` is the old one, still on

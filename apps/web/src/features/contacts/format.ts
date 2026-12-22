@@ -59,7 +59,7 @@ export function formatExact(iso: string): string {
 
 const countFormat = new Intl.NumberFormat("en-US");
 
-/** "48 contacts", "1 contact", or "1,000+ contacts" at the API's count cap. */
+/** "48 contacts", "1 contact", or "10,000+ contacts" above the API's count cap. */
 export function formatTotal(total: { value: number; capped: boolean }): string {
   const number = countFormat.format(total.value) + (total.capped ? "+" : "");
   const noun = total.value === 1 && !total.capped ? "contact" : "contacts";

@@ -111,7 +111,7 @@ A stale save returns **412** with the current record and change history. The for
 
 | Workload | Current approach and next step |
 | --- | --- |
-| Millions of contacts per account | Composite indexes support cursor paging. The page and capped count share one repeatable-read snapshot. Check deep pages and common and rare tags with `EXPLAIN ANALYZE` on representative data. |
+| Millions of contacts per account | Composite indexes support cursor paging. The page and count share one repeatable-read snapshot. Totals are exact through 10,000 matches and show 10,000+ above that. Check deep pages and common and rare tags with `EXPLAIN ANALYZE` on representative data. |
 | Millions of updates per day | Keep edits and activity atomic. Measure peak write load, lock waits and history growth. Move secondary work to a queue and partition activity if maintenance becomes costly. |
 | Frequent searches and filters | Debounce input, cancel obsolete list requests and use a trigram index for substring search. Track p95 latency for short and broad terms before adding a search service. |
 | Many simultaneous users | Add API replicas behind a load balancer, cap the combined connection pools and monitor queue time. Keep version checks and conflict reads on the primary database. |

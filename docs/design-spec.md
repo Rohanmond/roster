@@ -184,6 +184,7 @@ Keep page components to layout. If a component needs both fetching and more than
 
 **Search and filters**
 
+- The desktop footer and mobile summary show the matching contact count across all pages. Show “10,000 contacts” at exactly 10,000 and “10,000+ contacts” above it.
 - Typing updates the URL without adding history entries. Paging and filter changes do add them, so Back works.
 - Active filters show as segmented chips, “Tag | is | VIP or Lead | ×”, which screen readers hear as one sentence: “Tag is VIP or Lead”. Each has a remove button. A plain text “Clear filters” follows the chips whenever any filter is set.
 - Filter chips are at least 28 px tall. Long tag lists and company names wrap within the available width, including names without spaces. The remove button keeps its 28 px width.

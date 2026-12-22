@@ -38,7 +38,7 @@ const WORDING = {
 
 /** A try that failed, and the tag it was for. */
 export interface TagFailure extends TwoLines {
-  tagId: string;
+  tag: TagRef;
 }
 
 /** The picked option: an existing tag, or the typed name to create. */
@@ -94,7 +94,7 @@ export function TagDialog({
   skipIds?: ReadonlySet<string>;
   /** A line under the list, such as who is skipped. No name until one is picked. */
   note?: (tagName: string) => string;
-  /** Shown while the tag it was for is still picked. */
+  /** Stays, with Try again, until another tag is picked. */
   failure?: TagFailure | null;
   pending: boolean;
   onSubmit: (choice: TagChoice, tagName: string) => void;
@@ -114,10 +114,15 @@ export function TagDialog({
   const { matches, createName } = removing
     ? removableTags(all, text)
     : tagOptions(all, text, skipIds);
-  // A pick that the search has hidden no longer counts.
-  const picked = findPicked(pickedKey, matches, createName);
+  // A failed try holds its own tag. It may have worked, and then the refreshed
+  // list no longer offers that tag.
+  const tried = failure?.tag.id === pickedKey ? failure : null;
+  // Any other pick that the search has hidden no longer counts.
+  const picked: Picked | null = tried
+    ? { kind: "tag", tag: tried.tag }
+    : findPicked(pickedKey, matches, createName);
   const name = pickedName(picked);
-  const failed = failure && failure.tagId === pickedKey && picked;
+  const failed = pending ? null : tried;
   const idleText = failed ? "Try again" : `${words.verb} ${name || "tag"}`;
   const submitText = pending ? words.pending : idleText;
   // Red only when the next press removes the tag just picked, as in Figma.
@@ -162,6 +167,9 @@ export function TagDialog({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // Enter in a field submits its form. A removal needs the button itself.
+    const inField = event.target instanceof HTMLInputElement;
+    if (removing && inField && event.key === "Enter") event.preventDefault();
     if (event.key === "Escape") {
       // The sheet behind listens for Esc too: this one only closes the dialog.
       event.stopPropagation();
@@ -293,8 +301,8 @@ export function TagDialog({
               role="alert"
               className="mx-5 mb-4 rounded-md bg-danger-bg px-3 py-2.5 wrap-anywhere text-danger-fg"
             >
-              <p className="font-medium">{failure.title}</p>
-              <p className="mt-1 text-small">{failure.detail}</p>
+              <p className="font-medium">{failed.title}</p>
+              <p className="mt-1 text-small">{failed.detail}</p>
             </div>
           )}
 

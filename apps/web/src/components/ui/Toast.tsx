@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-center gap-3 rounded-md px-4 py-2 shadow-md ${toneClass[tone]}`}
+            className={`pointer-events-auto flex max-w-xl items-center gap-3 rounded-md px-4 py-2 shadow-md ${toneClass[tone]}`}
           >
             {tone === "success" && (
               <CircleCheck

@@ -107,14 +107,22 @@ describe("bulkRemoveMessage", () => {
 });
 
 describe("bulkRemoveFailure", () => {
-  it("names the tag, and adds the request ID when there is one", () => {
-    expect(bulkRemoveFailure("VIP", new RequestError(0, {}))).toEqual({
-      title: "Couldn’t remove VIP. Try again.",
-      detail: "Your selection is still in place.",
-    });
+  it("names the tag and the request ID when the API refused", () => {
     const server = new RequestError(500, { code: "INTERNAL", requestId: "r-9" });
-    expect(bulkRemoveFailure("VIP", server).detail).toBe(
-      "Your selection is still in place. Request ID r-9.",
-    );
+    expect(bulkRemoveFailure("VIP", server)).toEqual({
+      title: "Couldn’t remove VIP. Try again.",
+      detail: "Your selection is still in place. Request ID r-9.",
+    });
+  });
+
+  it("doesn’t claim it failed when the API never answered", () => {
+    // Offline or timed out, and a proxy's own error page.
+    for (const error of [new RequestError(0, {}), new RequestError(502, {})]) {
+      expect(bulkRemoveFailure("VIP", error)).toEqual({
+        title: "Couldn’t confirm VIP was removed.",
+        detail:
+          "No answer came back, so it may have worked. Trying again removes VIP from any of these contacts that have it now, even if someone just added it back.",
+      });
+    }
   });
 });

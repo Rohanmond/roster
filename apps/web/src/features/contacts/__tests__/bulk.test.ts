@@ -293,6 +293,8 @@ describe("bulk tag removal", () => {
   /** Ticks Maya and Dan, then opens the dialog. */
   async function openRemove(path?: string) {
     const user = await showList(path);
+    const select = screen.queryByRole("button", { name: "Select" });
+    if (select) await user.click(select); // phones only
     await user.click(
       screen.getByRole("checkbox", { name: "Select Maya Test" }),
     );
@@ -409,10 +411,118 @@ describe("bulk tag removal", () => {
 
     expect(
       await screen.findByText(
-        /Couldn’t remove tag\. .* Request ID r-7\. Retrying is safe/,
+        "Your selection is still in place. Request ID r-7.",
       ),
     ).toBeVisible();
+    expect(screen.getByText("Couldn’t remove VIP. Try again.")).toBeVisible();
     expect(screen.getByText("2 contacts selected")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Removed VIP from 1 contact")).toBeVisible();
+    expect(removals[1]).toEqual(removals[0]);
+  });
+
+  it("removes only from the button: Enter in the search or on a tag does nothing", async () => {
+    removeAnswers();
+    const { user, dialog } = await openRemove();
+    await user.click(within(dialog).getByRole("radio", { name: "VIP" }));
+    await user.keyboard("{Enter}");
+    await user.type(within(dialog).getByLabelText("Find a tag"), "vi{Enter}");
+    expect(
+      within(dialog).getByRole("button", { name: "Remove VIP" }),
+    ).toBeEnabled();
+    expect(removals).toHaveLength(0);
+
+    within(dialog).getByRole("button", { name: "Remove VIP" }).focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Removed VIP from 1 contact")).toBeVisible();
+    expect(removals).toHaveLength(1);
+  });
+
+  // The API removed the tag, but its answer never arrived. The refreshed tag
+  // list then has VIP on no contact, and the filtered list is empty.
+  it.each([
+    ["a desktop", 1440],
+    ["a phone", 360],
+  ])(
+    "on %s, keeps an unconfirmed removal on offer when the refresh takes its tag away",
+    async (_, width) => {
+      window.innerWidth = width;
+      let tagged = true;
+      removeAnswers(() => {
+        tagged = false;
+        return HttpResponse.error();
+      });
+      server.use(
+        http.get(`${API}${ApiPath.contacts.list}`, () =>
+          HttpResponse.json(page(tagged ? first : [])),
+        ),
+        http.get(`${API}${ApiPath.tags.list}`, () =>
+          HttpResponse.json(
+            tags.map((tag) => ({
+              ...tag,
+              unused: tag.name === "VIP" && !tagged,
+            })),
+          ),
+        ),
+      );
+      const { user, dialog } = await openRemove("/contacts?tag=VIP");
+      await user.click(within(dialog).getByRole("radio", { name: "VIP" }));
+      await user.click(
+        within(dialog).getByRole("button", { name: "Remove VIP" }),
+      );
+
+      // Both refresh by themselves, behind and inside the dialog.
+      await waitFor(() => expect(screen.queryByText("Maya Test")).toBeNull());
+      await waitFor(() =>
+        expect(within(dialog).queryByRole("radio", { name: "VIP" })).toBeNull(),
+      );
+      const alert = within(dialog).getByRole("alert");
+      expect(alert).toBeVisible();
+      expect(alert).toHaveTextContent("Couldn’t confirm VIP was removed.");
+      expect(alert).toHaveTextContent(
+        "Trying again removes VIP from any of these contacts that have it now",
+      );
+
+      // Searching for another tag doesn't lose it either.
+      await user.type(within(dialog).getByLabelText("Find a tag"), "lead");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Try again" }),
+      );
+      expect(
+        await screen.findByText("Removed VIP from 1 contact"),
+      ).toBeVisible();
+      expect(removals).toHaveLength(2);
+      expect(removals[1]).toEqual(removals[0]);
+    },
+  );
+
+  it("says in the toast that a closed removal is unconfirmed, and refreshes the list", async () => {
+    let answer: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    removeAnswers(async () => {
+      await gate;
+      return HttpResponse.error();
+    });
+    const { user, dialog } = await openRemove();
+    await user.click(within(dialog).getByRole("radio", { name: "VIP" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Remove VIP" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    server.use(
+      http.get(`${API}${ApiPath.contacts.list}`, () =>
+        HttpResponse.json(page(second)),
+      ),
+    );
+    answer();
+
+    expect(
+      await screen.findByText("Couldn’t confirm VIP was removed."),
+    ).toBeVisible();
+    expect(screen.queryByText(/Retrying is safe/)).toBeNull();
+    expect(await screen.findByText("Liam Test")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Removed VIP from 1 contact")).toBeVisible();
     expect(removals[1]).toEqual(removals[0]);

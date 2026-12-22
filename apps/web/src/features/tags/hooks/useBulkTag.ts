@@ -4,6 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { isUnconfirmed } from "@/api/client";
 import {
   refreshAfterBulkTag,
   refreshTagList,
@@ -38,12 +39,18 @@ export function useBulkTag() {
   });
 }
 
-/** Removes one tag from the selected contacts. */
+/**
+ * Removes one tag from the selected contacts. Without an answer the removal may
+ * have been saved, so the same data refetches, and nobody waits for it.
+ */
 export function useBulkRemoveTag() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: BulkRemoveInput) => tagsApi.bulkRemove(input),
     onSuccess: (_, { contactIds }) =>
       refreshAfterBulk(queryClient, contactIds),
+    onError: (error, { contactIds }) => {
+      if (isUnconfirmed(error)) void refreshAfterBulk(queryClient, contactIds);
+    },
   });
 }

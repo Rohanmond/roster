@@ -5,7 +5,7 @@ import {
   type TagRef,
   type WorkspaceTag,
 } from "@roster/shared";
-import { RequestError } from "@/api/client";
+import { isUnconfirmed, RequestError } from "@/api/client";
 
 export interface TagOptions {
   /** Existing tags that contain the text, in the workspace's order. */
@@ -90,8 +90,18 @@ export function bulkRemoveMessage(
   };
 }
 
-/** The failure shown inside the dialog, which stays open for another try. */
+/**
+ * A refusal changed nothing. Without an answer the tag may already be gone, and
+ * a second try would also remove it where someone has put it back since, so
+ * say what Try again does.
+ */
 export function bulkRemoveFailure(tagName: string, error: unknown): TwoLines {
+  if (isUnconfirmed(error)) {
+    return {
+      title: `Couldn’t confirm ${tagName} was removed.`,
+      detail: `No answer came back, so it may have worked. Trying again removes ${tagName} from any of these contacts that have it now, even if someone just added it back.`,
+    };
+  }
   return {
     title: `Couldn’t remove ${tagName}. Try again.`,
     detail: `Your selection is still in place.${requestIdText(error)}`,

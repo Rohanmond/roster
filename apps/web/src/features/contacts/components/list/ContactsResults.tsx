@@ -41,12 +41,14 @@ export function ContactsResults() {
   // A table from 768 px up, cards below (design spec, "Desktop layout").
   const List = desktop ? ContactsTable : ContactCards;
   // On phones the bulk button sits above the pager while any is ticked, so
-  // the selection can still grow across pages.
+  // the selection can still grow across pages. It stays when a refresh empties
+  // the list, because its open dialog may still have a failure to show.
   const bulkFooter = !desktop && selection.count > 0;
-  const pager = page && (
+  const hasPager = page && (page.items.length > 0 || state.cursor);
+  const footer = (
     <>
       {bulkFooter && <BulkTagBar layout="footer" />}
-      <ListPager page={page} pending={refreshing} />
+      {hasPager && <ListPager page={page} pending={refreshing} />}
     </>
   );
   // Any new page, search, filter or sort starts at the top of the results.
@@ -89,8 +91,9 @@ export function ContactsResults() {
       <ResultsFrame
         refreshing={refreshing}
         scrollKey={scrollKey}
-        footer={state.cursor && pager}
+        footer={footer}
       >
+        {bulkFooter && <MobileSummary page={page} state={state} />}
         {desktop && <ContactsTable items={[]} loading={false} />}
         {state.cursor ? (
           <EmptyState
@@ -107,7 +110,7 @@ export function ContactsResults() {
   }
 
   return (
-    <ResultsFrame refreshing={refreshing} scrollKey={scrollKey} footer={pager}>
+    <ResultsFrame refreshing={refreshing} scrollKey={scrollKey} footer={footer}>
       <div className={fade}>
         {!desktop && <MobileSummary page={page} state={state} />}
         {/* While the old rows wait for new ones they can't be ticked: a

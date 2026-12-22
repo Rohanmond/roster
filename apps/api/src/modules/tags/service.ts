@@ -146,7 +146,9 @@ export async function bulkAssignTag(
 
 /**
  * Removes one tag from many contacts. Contacts without it are counted, not
- * refused, so a retry is safe and changes nothing the second time.
+ * refused. Sending it twice in a row changes nothing the second time, but each
+ * call is a new removal: it also takes the tag from a contact that got it back
+ * in between.
  */
 export async function bulkRemoveTag(
   db: Db,

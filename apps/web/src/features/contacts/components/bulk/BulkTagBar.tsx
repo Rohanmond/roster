@@ -1,4 +1,4 @@
-import { Check, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/hooks/useToast";
@@ -23,10 +23,11 @@ const skippedNote = (tagName: string) =>
 
 /**
  * Bulk tagging (R13). From 768 px it replaces the toolbar: "10 contacts
- * selected · Clear · Add tag · Remove tag", so nothing shifts and no row is
- * covered. On phones the two tag buttons share a row above the pager, and the
- * line above the cards gives the count. Success clears the selection and gives
- * exact counts; a failure keeps the selection and offers Try again.
+ * selected · Clear", then "Remove tag · Add tag" on the right, so nothing
+ * shifts and no row is covered. On phones the two tag buttons share a row above
+ * the pager, and the line above the cards gives the count. Success clears the
+ * selection and gives exact counts; a failure keeps the selection and offers
+ * Try again.
  */
 export function BulkTagBar({ layout }: { layout: "toolbar" | "footer" }) {
   const [open, setOpen] = useState<"add" | "remove" | null>(null);
@@ -95,15 +96,25 @@ export function BulkTagBar({ layout }: { layout: "toolbar" | "footer" }) {
     </>
   );
 
-  if (layout === "footer") {
+  // A pair with matching icons, the main one last, as in the dialogs.
+  const footer = layout === "footer";
+  const tagButtons = (
+    <>
+      <Button block={footer} onClick={openRemove}>
+        <Minus size={14} aria-hidden="true" />
+        Remove tag
+      </Button>
+      <Button variant="primary" block={footer} onClick={openAdd}>
+        <Plus size={14} aria-hidden="true" />
+        Add tag
+      </Button>
+    </>
+  );
+
+  if (footer) {
     return (
       <div className="flex gap-2 border-t border-border-subtle px-4 py-3">
-        <Button variant="primary" block onClick={openAdd}>
-          Add tag
-        </Button>
-        <Button block onClick={openRemove}>
-          Remove tag
-        </Button>
+        {tagButtons}
         {dialogs}
       </div>
     );
@@ -115,14 +126,10 @@ export function BulkTagBar({ layout }: { layout: "toolbar" | "footer" }) {
         <Check size={16} aria-hidden="true" />
         {selectedText(selection.count)}
       </p>
-      <span className="ml-auto flex gap-2">
-        <Button onClick={selection.clear}>Clear</Button>
-        <Button variant="primary" onClick={openAdd}>
-          <Plus size={14} aria-hidden="true" />
-          Add tag
-        </Button>
-        <Button onClick={openRemove}>Remove tag</Button>
-      </span>
+      <Button variant="text" onClick={selection.clear}>
+        Clear
+      </Button>
+      <span className="ml-auto flex gap-2">{tagButtons}</span>
       {dialogs}
     </div>
   );

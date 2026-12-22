@@ -118,10 +118,8 @@ export const companySuggestionsQuerySchema = z.object({
   prefix: z.string().trim().max(200).default(""),
 });
 
-export interface TagRef {
-  id: string;
-  name: string;
-}
+const tagRefSchema = z.object({ id: z.string().min(1), name: z.string() });
+export type TagRef = z.infer<typeof tagRefSchema>;
 
 /**
  * One tag from `GET /tags`. An unused tag is on no contact: the Add tag dialog
@@ -131,18 +129,22 @@ export interface WorkspaceTag extends TagRef {
   unused: boolean;
 }
 
-export interface ContactListItem {
-  id: string;
-  firstName: string;
-  lastName: string | null;
-  email: string | null;
-  phone: string | null;
-  company: string | null;
-  tags: TagRef[];
-  version: number;
-  createdAt: string;
-  updatedAt: string;
-}
+// Saved values can predate the edit limits. Validate the wire format without
+// trimming or applying today's form rules to a contact received from the API.
+const timestamp = z.string().datetime({ offset: true });
+const contactSchema = z.object({
+  id: z.string().min(1),
+  firstName: z.string(),
+  lastName: z.string().nullable(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  company: z.string().nullable(),
+  tags: z.array(tagRefSchema),
+  version: z.number().int().positive(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+export type ContactListItem = z.infer<typeof contactSchema>;
 
 export interface ContactListPage {
   items: ContactListItem[];
@@ -211,24 +213,27 @@ export type ContactField = (typeof CONTACT_FIELDS)[number];
 /** One contact. Same shape as a list row. */
 export type ContactDetail = ContactListItem;
 
-export interface Actor {
-  id: string;
-  name: string;
-}
+const actorSchema = z.object({ id: z.string().min(1), name: z.string() });
+export type Actor = z.infer<typeof actorSchema>;
 
 /** One field that changed after the version the client sent. Part of the 412 body. */
-export interface FieldChange {
-  field: ContactField;
-  from: string | null;
-  to: string | null;
-  actor: Actor;
-  at: string;
-}
+const fieldChangeSchema = z.object({
+  field: z.enum(CONTACT_FIELDS),
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+  actor: actorSchema,
+  at: timestamp,
+});
+export type FieldChange = z.infer<typeof fieldChangeSchema>;
 
-export interface VersionConflict extends ApiError {
-  current: ContactDetail;
-  changes: FieldChange[];
-}
+export const versionConflictSchema = z.object({
+  code: z.literal(ErrorCode.VERSION_CONFLICT),
+  message: z.string(),
+  requestId: z.string().optional(),
+  current: contactSchema,
+  changes: z.array(fieldChangeSchema),
+});
+export type VersionConflict = z.infer<typeof versionConflictSchema>;
 
 /* ---------- Tags ---------- */
 

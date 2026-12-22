@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
 import { RoutePath } from "@/routePaths";
-import { showServerFieldErrors } from "../utils/serverErrors";
+import { showServerFieldErrors } from "@/lib/forms/serverErrors";
 import { preloadContactsPage } from "@/routes/lazyPages";
 import { useSignUp } from "../hooks/useSession";
 

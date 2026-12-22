@@ -4,7 +4,6 @@ import {
   type ContactDetail,
   contactFormSchema,
   ErrorCode,
-  type VersionConflict,
 } from "@roster/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -21,13 +20,15 @@ import { queryKeys } from "@/api/queryKeys";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { useSession } from "@/features/auth/hooks/useSession";
-import { showServerFieldErrors } from "@/features/auth/utils/serverErrors";
+import { ContactConflictError } from "@/features/contacts/api";
+import { showServerFieldErrors } from "@/lib/forms/serverErrors";
 import { useOnline } from "@/hooks/useOnline";
 import { useToast } from "@/hooks/useToast";
 import { useReportUnsavedEdits } from "@/hooks/useUnsavedEdits";
 import {
   changedFields,
   changedLabels,
+  EMAIL_TAKEN_TEXT,
   type ContactFormValues,
   toFormValues,
 } from "@/features/contacts/utils/contactFormValues";
@@ -40,8 +41,6 @@ import type { ConflictState } from "@/features/contacts/utils/mergeContact";
 import { type Failure, SaveFailureBanner } from "./SaveFailureBanner";
 import { SignedOutBanner } from "./SignedOutBanner";
 
-/** The design spec's wording for a taken email. */
-const EMAIL_TAKEN_TEXT = "Another contact already uses this email";
 /**
  * Edits one contact in place (R8, R9, R10, R18). Only fields that changed are
  * sent. The form never closes on a failure, so a draft is never lost, and any
@@ -150,11 +149,12 @@ export function ContactForm({
         void queryClient.invalidateQueries({ queryKey: queryKeys.session });
         return;
       case ErrorCode.VERSION_CONFLICT:
+        if (!(error instanceof ContactConflictError)) break;
         // Nothing was saved. The review keeps the draft and sorts the fields.
         setConflict({
           base: contact,
           mine: { ...toFormValues(contact), ...getValues() },
-          theirs: error.body as unknown as VersionConflict,
+          theirs: error.conflict,
         });
         return;
       case ErrorCode.VALIDATION_FAILED:

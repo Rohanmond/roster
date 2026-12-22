@@ -7,7 +7,7 @@ import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
-import { showServerFieldErrors } from "../utils/serverErrors";
+import { showServerFieldErrors } from "@/lib/forms/serverErrors";
 import { preloadContactsPage } from "@/routes/lazyPages";
 import { useSignIn } from "../hooks/useSession";
 

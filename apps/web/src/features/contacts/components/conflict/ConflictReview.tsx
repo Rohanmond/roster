@@ -1,8 +1,4 @@
-import {
-  type ContactField,
-  ErrorCode,
-  type VersionConflict,
-} from "@roster/shared";
+import { type ContactField, ErrorCode } from "@roster/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { RequestError } from "@/api/client";
@@ -13,7 +9,12 @@ import { TextField } from "@/components/ui/TextField";
 import { useSession } from "@/features/auth/hooks/useSession";
 import { useOnline } from "@/hooks/useOnline";
 import { ConflictChoice } from "./ConflictChoice";
-import { changedLabels, FIELD_LABELS } from "@/features/contacts/utils/contactFormValues";
+import { ContactConflictError } from "@/features/contacts/api";
+import {
+  changedLabels,
+  EMAIL_TAKEN_TEXT,
+  FIELD_LABELS,
+} from "@/features/contacts/utils/contactFormValues";
 import { useUpdateContact } from "@/features/contacts/hooks/useUpdateContact";
 import {
   type ConflictState,
@@ -28,8 +29,6 @@ import {
 } from "@/features/contacts/utils/mergeContact";
 import { type Failure, SaveFailureBanner } from "../edit/SaveFailureBanner";
 import { SignedOutBanner } from "../edit/SignedOutBanner";
-
-const EMAIL_TAKEN_TEXT = "Another contact already uses this email";
 
 /** The standalone email field's error: the server's, or the form's rules. */
 function emailFixProblem(fix: Pick | undefined, taken: boolean): string {
@@ -168,10 +167,11 @@ export function ConflictReview({
         void queryClient.invalidateQueries({ queryKey: queryKeys.session });
         return;
       case ErrorCode.VERSION_CONFLICT:
+        if (!(error instanceof ContactConflictError)) break;
         onConflict({
           base: current,
           mine: withChanges(current, toSend),
-          theirs: error.body as unknown as VersionConflict,
+          theirs: error.conflict,
         });
         return;
     }

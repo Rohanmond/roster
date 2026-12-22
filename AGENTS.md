@@ -27,7 +27,7 @@ Give the developer a short handoff in chat.
 1. Summarize what the developer completed, which checks passed or failed, what remains unverified and the next step.
 2. Suggest the wording for “Current state” in the local `docs/plan.md`. Include known issues.
 3. Identify relevant checklist items in `docs/architecture-backend.md`, `docs/architecture-frontend.md`, `docs/database.md` and `docs/security.md`. Cite evidence or suggest a check before marking anything complete.
-4. If the developer changed or rejected an AI suggestion, suggest an accurate entry for `docs/ai-log.md` naming the tool.
+4. If the developer changed or rejected an AI suggestion, suggest an accurate entry for `docs/ai-log.md` naming the tool. Do this before the PR is opened: the “AI log” check fails a PR that adds no row, unless its description has a line `AI log: none - <reason>`.
 5. When the work is ready, suggest a commit message and PR description for the developer to use.
 
 ## Where things are
@@ -87,7 +87,8 @@ These commands are for the developer to run from the repo root unless a differen
 | `pnpm --filter @roster/web dev`        | Runs the web app on `localhost:5173`. It must be that port, because the API's CORS allows only it |
 | `pnpm lint`                            | ESLint for TypeScript, plus the React Hooks rules on the web app                                  |
 | `pnpm typecheck`                       | `tsc` for the API and the web app                                                                 |
-| `pnpm test`                            | API tests against real Postgres (`roster_test`), and web tests with MSW                           |
+| `pnpm test`                            | API tests against real Postgres (`roster_test`), web tests with MSW, and `test:scripts`           |
+| `pnpm test:scripts`                    | Tests for the AI log check that runs on pull requests                                             |
 | `pnpm --filter @roster/web build`      | Type-checks and builds the web app into `apps/web/dist`                                           |
 | `docker compose run --rm --no-deps api node --import tsx src/db/cli.ts seed` | One-time empty demo setup in `deploy/` after building the API and starting Postgres. |
 | `docker compose up -d --build`         | In `deploy/` on the server, check `SEED_DEMO=false` before rebuilding an existing workspace. |
@@ -124,6 +125,7 @@ For local setup, the developer copies `.env.example` to `.env` at the root (API)
 - The requirement's "Done when" line in the PRD is true.
 - Its tests exist and pass, along with lint and type-check.
 - It works by keyboard and at 360 px wide, if it has a screen.
+- `docs/ai-log.md` has a row for each AI suggestion that was changed or rejected, or the PR description says why there are none.
 - `docs/plan.md` is up to date.
 
 ## Scope

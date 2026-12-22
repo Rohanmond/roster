@@ -1,0 +1,28 @@
+# A pull request must add a row to docs/ai-log.md, or say in its description why it
+# needs none. Separate from CI, because it also runs when the description is edited.
+name: AI log
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-log-${{ github.event.pull_request.number }}
+  cancel-in-progress: true # only the latest description counts
+
+jobs:
+  ai-log:
+    runs-on: ubuntu-latest
+    steps:
+      # The PR merged into its base. The first parent is the base.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check docs/ai-log.md
+        shell: bash
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }} # untrusted text: never put it in the script
+        run: git diff HEAD^1 HEAD -- docs/ai-log.md | node .github/scripts/check-ai-log.mjs

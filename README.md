@@ -65,7 +65,7 @@ pnpm test
 pnpm build
 ```
 
-CI runs the first three checks on pull requests and pushes to `main`. Run the build locally to check both applications.
+CI runs the first three checks on pull requests and pushes to `main`. Run the build locally to check both applications. A separate check fails a pull request that neither updates the [AI log](docs/ai-log.md) nor says why it needs no entry.
 
 ## What's in it
 

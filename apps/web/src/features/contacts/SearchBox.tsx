@@ -1,3 +1,4 @@
+import { SEARCH_MAX, SEARCH_MIN } from "@roster/shared";
 import { Info, Search, X } from "lucide-react";
 import {
   type ChangeEvent,
@@ -8,14 +9,14 @@ import {
   useState,
 } from "react";
 import { inputClass } from "@/components/ui/TextField";
-import { SEARCH_MIN } from "./listQuery";
+import { isSearchable } from "./listQuery";
 import { useListQuery } from "./hooks/useListQuery";
 
 export const SEARCH_DEBOUNCE_MS = 250;
 
 /**
  * Keeps what is being typed, and writes it to the URL 250 ms after the last
- * keystroke. Under 2 characters it shows a hint and sends nothing.
+ * keystroke. Invalid drafts leave the last applied search in place.
  */
 export function SearchBox() {
   const { state, setSearch, clearSearch } = useListQuery();
@@ -37,16 +38,19 @@ export function SearchBox() {
   }
 
   const text = draft.trim();
-  const tooShort = text.length > 0 && text.length < SEARCH_MIN;
-  // Under the minimum the old results stay on screen, so say which search
-  // they belong to instead of leaving them unexplained.
-  const hintText = q
-    ? `Still showing results for “${q}”. Type at least ${SEARCH_MIN} characters to search again.`
+  const showHint = text.length > 0 && !isSearchable(text);
+  const tooLong = text.length > SEARCH_MAX;
+  const applied = isSearchable(q);
+  const minimumHint = applied
+    ? `Type at least ${SEARCH_MIN} characters to search again.`
     : `Type at least ${SEARCH_MIN} characters to search name, email or phone.`;
-  const hint = tooShort && (
+  const hint = showHint && (
     <>
       <Info size={14} aria-hidden="true" className="shrink-0" />
-      {hintText}
+      <span className="min-w-0 wrap-anywhere">
+        {applied && `Still showing results for “${q}”. `}
+        {tooLong ? `Search can be up to ${SEARCH_MAX} characters.` : minimumHint}
+      </span>
     </>
   );
   const clearButton = draft && (
@@ -62,10 +66,10 @@ export function SearchBox() {
 
   // Each keystroke clears the last timer, so only a pause writes the URL.
   useEffect(() => {
-    if (tooShort || text === q) return;
+    if (showHint || text === q) return;
     const timer = setTimeout(() => commit(text), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [text, q, tooShort]);
+  }, [text, q, showHint]);
 
   function onDraftChange(event: ChangeEvent<HTMLInputElement>) {
     setDraft(event.target.value);
@@ -97,8 +101,9 @@ export function SearchBox() {
           type="search"
           placeholder="Search name, email or phone"
           autoComplete="off"
-          aria-describedby={tooShort ? hintId : undefined}
-          className={`${inputClass} border-border-strong pr-8 pl-8 [&::-webkit-search-cancel-button]:appearance-none`}
+          aria-invalid={tooLong || undefined}
+          aria-describedby={showHint ? hintId : undefined}
+          className={`${inputClass} ${tooLong ? "border-danger-fg" : "border-border-strong"} pr-8 pl-8 [&::-webkit-search-cancel-button]:appearance-none`}
         />
         {clearButton}
       </div>
@@ -106,7 +111,7 @@ export function SearchBox() {
       <p
         id={hintId}
         aria-live="polite"
-        className="mt-1.5 flex items-start gap-1.5 text-small text-text-muted empty:hidden md:whitespace-nowrap [&>svg]:mt-px"
+        className={`mt-1.5 flex items-start gap-1.5 text-small empty:hidden [&>svg]:mt-px ${tooLong ? "text-danger-fg" : "text-text-muted"}`}
       >
         {hint}
       </p>

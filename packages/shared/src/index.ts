@@ -68,6 +68,8 @@ export interface CurrentUser {
 
 /** Rows per page when the request does not say. The pager shows it too. */
 export const PAGE_SIZE = 50;
+export const SEARCH_MIN = 2;
+export const SEARCH_MAX = 100;
 
 /** `?tag=VIP` arrives as a string and `?tag=VIP&tag=Lead` as an array. Both become an array. */
 const oneOrMany = z.preprocess(
@@ -87,9 +89,9 @@ const optionalText = (max: number) =>
 
 export const listContactsQuerySchema = z
   .object({
-    q: optionalText(100).refine(
-      (value) => value === undefined || value.length >= 2,
-      "Type at least 2 characters",
+    q: optionalText(SEARCH_MAX).refine(
+      (value) => value === undefined || value.length >= SEARCH_MIN,
+      `Type at least ${SEARCH_MIN} characters`,
     ),
     tag: oneOrMany,
     company: optionalText(200),

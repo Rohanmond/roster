@@ -16,7 +16,7 @@ export function useTags() {
   return useQuery(tagsQuery);
 }
 
-/** Only the tags on at least one contact, for the sidebar and Filter menu. */
+/** Only the tags on at least one contact, for the sidebar and page heading. */
 export function useTagsInUse() {
   return useQuery({ ...tagsQuery, select: inUse });
 }

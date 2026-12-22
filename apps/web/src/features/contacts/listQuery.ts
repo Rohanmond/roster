@@ -2,6 +2,7 @@
  * The list's URL state: plain functions with no React in them. The URL is
  * the only source of truth for search, filters, sort and page.
  */
+import { SEARCH_MAX, SEARCH_MIN } from "@roster/shared";
 
 export type SortKey = "created" | "name";
 export type SortDir = "asc" | "desc";
@@ -17,7 +18,7 @@ export interface ListState {
   cursor: string | null;
 }
 
-/** What `GET /contacts` receives. A search under 2 characters is not sent. */
+/** What `GET /contacts` receives. Invalid searches are left out. */
 export interface ListParams {
   q?: string;
   tag: string[];
@@ -37,8 +38,10 @@ export interface QuickViewLink {
   tag?: string;
 }
 
-/** The API refuses a shorter search, so the app never sends one. */
-export const SEARCH_MIN = 2;
+/** A pasted URL can bypass the search box. Keep its text editable. */
+export function isSearchable(text: string): boolean {
+  return text.length >= SEARCH_MIN && text.length <= SEARCH_MAX;
+}
 
 /**
  * The tags the seed creates. Their views stand in until the workspace tags
@@ -89,7 +92,7 @@ export function nextDir(sort: SortKey, current: ListState): SortDir {
  */
 export function noResultsMessage(state: ListState): string | null {
   const count = filterCount(state);
-  const search = state.q.length >= SEARCH_MIN ? `“${state.q}”` : "";
+  const search = isSearchable(state.q) ? `“${state.q}”` : "";
   if (!search && count === 0) return null;
   const filters = count === 1 ? "1 filter" : `${count} filters`;
   if (search && count > 0)
@@ -176,7 +179,7 @@ export function tagViewLinks(
 /** What `GET /contacts` receives for this URL state. */
 export function toApiParams(state: ListState): ListParams {
   return {
-    ...(state.q.length >= SEARCH_MIN ? { q: state.q } : {}),
+    ...(isSearchable(state.q) ? { q: state.q } : {}),
     tag: state.tags,
     ...(state.company ? { company: state.company } : {}),
     sort: state.sort,

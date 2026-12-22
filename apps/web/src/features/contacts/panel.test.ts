@@ -247,6 +247,20 @@ describe("the contact panel (R7)", () => {
 });
 
 describe("activity (R14)", () => {
+  it("wraps both sides of a long change on mobile", async () => {
+    window.innerWidth = 360;
+    const from = "a".repeat(60) + "@old.example";
+    const to = "a".repeat(60) + "@new.example";
+    const item = { ...edit, payload: { changes: { email: { from, to } } } };
+    activityReturns({ "": { items: [item], nextCursor: null } });
+    renderApp("/contacts/c1");
+    for (const value of [from, to]) {
+      const text = await screen.findByText(value);
+      expect(text).toHaveClass("wrap-anywhere");
+      expect(text).not.toHaveClass("truncate");
+    }
+  });
+
   it("starts activity while the contact is loading and uses the result once", async () => {
     let releaseDetails!: () => void;
     const pendingDetails = new Promise<void>((resolve) => {

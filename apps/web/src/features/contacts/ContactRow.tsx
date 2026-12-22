@@ -93,7 +93,9 @@ export function ContactRow({
         </td>
       )}
       {!compact && (
-        <td className={`${cell} text-text-muted`}>{contact.phone ?? ""}</td>
+        <td className={`${cell} text-text-muted`}>
+          <CellText text={contact.phone} />
+        </td>
       )}
       <td className="px-4 py-1.5">
         <span className="flex flex-wrap items-center gap-1">

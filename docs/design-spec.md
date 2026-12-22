@@ -151,7 +151,8 @@ Build the base set first, then compose features from it.
 | Input and Field | Label, hint, error, required mark |
 | Checkbox | Off, on, mixed |
 | Tag | Plain, removable |
-| Combobox | Search, loading, empty, “Create” row |
+| Combobox | Search, loading, failed with Try again, empty, “Create” row |
+| Inline loading, Inline load error | One line inside a menu or a form · error, muted |
 | Dialog and Sheet | Focus trapped inside, returned on close |
 | Banner | Warning, error |
 | Toast | Success (with a check icon), error. Always bottom centre, with an optional second line |
@@ -207,6 +208,9 @@ Layout rules, so the menu never breaks:
 - The menu has a maximum height (34 rem, or the window height less 9 rem). Only its body (sort on phones, tags, company) scrolls.
 - “Clear filters” sits outside that scrolling body, as a fixed footer, so it is always inside the menu and always visible.
 - The company list scrolls on its own inside the body (about five rows tall), so a long list never pushes the footer out.
+- While the first company names load, or if they fail to, the message takes the list's full height when the box is empty, so “Clear filters” does not move when the names arrive. It is centred there on desktop and sits right under the box on phones, where the menu may cut off the rest. With text in the box it is one row.
+- The Tag section stays in place while tags load or if they fail to, one row tall. It is left out only when no tag is in use.
+- Tags and companies each have their own message and their own Try again. [Loading and failed states in Figma](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=119-587).
 - Every row and button in the menu has a visible hover and pressed state, darker than the menu's background.
 
 The menu applies as you choose, with no Apply button, because every change is already undoable from its chip. The button label counts what is active: “Filter”, then “Filter · 2”.
@@ -241,7 +245,7 @@ Changing sort clears the cursor and returns to the first page.
 
 - Edit turns the fields into inputs in place, with Save and Cancel at the bottom of the panel.
 - A field is checked when the user leaves it, then on every keystroke once it has an error. A failed save moves focus to the first invalid field.
-- Company is required. A click in the box shows the suggestions for what it holds (all names when empty), typing narrows them, and the list hides when nothing matches. Whatever is in the box is saved, picked or typed.
+- Company is required. A click in the box shows the suggestions for what it holds (all names when empty), typing narrows them, and the list hides when nothing matches. While there are no names to show yet, the same floating box says they are loading. If they fail to load, a grey line under the box offers Try again. It is not red, because the company is not wrong and the contact can still be saved. Whatever is in the box is saved, picked or typed.
 - Tags and activity are hidden while editing. Tags are changed from the contact view and save immediately.
 - Closing, opening another contact, signing out, navigating or reloading with unsaved edits asks first. The dialog starts on **Keep editing**, and Esc keeps editing.
 
@@ -292,6 +296,11 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 | Bulk removal unconfirmed: no answer came back | In the dialog, selection kept | Couldn’t confirm VIP was removed. / No answer came back, so it may have worked. Trying again removes VIP from any of these contacts that have it now, even if someone just added it back. **Try again** |
 | Either one, after its dialog was closed | Toast, two lines, selection kept | The same words. **Try again** |
 | No tags | Panel | No tags yet. **Add tag** |
+| Companies loading | Filter menu, and the list under Company in the edit form | Loading companies… |
+| Companies failed, in the Filter menu | In place of the list | Couldn’t load companies. **Try again** |
+| Companies failed, in the edit form | Muted line under the field, unless the field has its own error | Couldn’t load companies. You can still type one. **Try again** |
+| Tags loading | Filter menu, Tag section | Loading tags… |
+| Tags failed | Filter menu, Tag section, and the tag dialogs | Couldn’t load tags. **Try again** |
 | Activity loading | Panel, below the contact details | Loading activity… |
 | Activity failed | Inline banner below any loaded entries | Couldn’t load activity. **Try again** |
 | No activity | Panel | No activity yet. Edits and tag changes appear here. |

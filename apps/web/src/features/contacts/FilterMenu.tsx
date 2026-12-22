@@ -9,7 +9,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/Button";
 import { TagDot } from "@/features/tags/TagDot";
-import { useTagsInUse } from "@/features/tags/hooks/useTags";
+import { useTags } from "@/features/tags/hooks/useTags";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { CompanyField } from "./CompanyField";
 import { SortChoices } from "./SortChoices";
@@ -21,8 +21,13 @@ import { useListQuery } from "./hooks/useListQuery";
 export function FilterMenu() {
   const { state, setTags, setCompany, setSort, clearFilters } = useListQuery();
   const desktop = useMediaQuery(DESKTOP_QUERY);
-  const { data: allTags = [] } = useTagsInUse();
+  const { data: allTags = [] } = useTags();
   const [open, setOpen] = useState(false);
+  // A tag can lose its last contact while selected. Keep its checkbox until cleared.
+  const selected = (name: string) => state.tags.some((t) => sameTag(t, name));
+  const visibleTags = open
+    ? allTags.filter((tag) => !tag.unused || selected(tag.name))
+    : [];
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -94,10 +99,10 @@ export function FilterMenu() {
           {/* Only this part scrolls: Clear filters below always stays in the panel. */}
           <div className="flex min-h-0 flex-1 flex-col divide-y divide-border-subtle overflow-y-auto">
             {!desktop && <SortChoices state={state} onChoose={setSort} />}
-            {allTags.length > 0 && (
+            {visibleTags.length > 0 && (
               <fieldset className="flex min-w-0 flex-col py-2">
                 <legend className={`${sectionLabel} px-3 pt-2 pb-1`}>Tag</legend>
-                {allTags.map((tag) => (
+                {visibleTags.map((tag) => (
                   <label
                     key={tag.id}
                     className="flex min-h-11 items-center gap-2 px-3 hover:bg-state-hover md:min-h-8"
@@ -105,7 +110,7 @@ export function FilterMenu() {
                     <input
                       type="checkbox"
                       className="size-4 shrink-0 accent-accent-default"
-                      checked={state.tags.some((t) => sameTag(t, tag.name))}
+                      checked={selected(tag.name)}
                       value={tag.name}
                       onChange={onTagChange}
                     />

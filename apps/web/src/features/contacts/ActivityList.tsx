@@ -114,7 +114,7 @@ function ActivityEntry({
               <dt className="w-16 shrink-0 text-text-muted">{line.label}</dt>
               <dd className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <s
-                  className="max-w-full truncate text-text-muted"
+                  className="max-w-full wrap-anywhere text-text-muted md:truncate"
                   title={line.from}
                 >
                   {line.from}
@@ -123,7 +123,10 @@ function ActivityEntry({
                 <span className="flex max-w-full items-center gap-1.5">
                   <span aria-hidden="true">→</span>
                   <span className="sr-only">changed to</span>
-                  <span className="min-w-0 truncate" title={line.to}>
+                  <span
+                    className="min-w-0 wrap-anywhere md:truncate"
+                    title={line.to}
+                  >
                     {line.to}
                   </span>
                 </span>

@@ -167,7 +167,7 @@ export async function findContactPage(
   return rows.map((row) => ({ sortName: row.sort_name, item: toItem(row) }));
 }
 
-/** Counts matches, but stops at `cap`. Counting 1M rows for a "1,000+" label is waste. */
+/** Count matching contacts across all pages, stopping at the caller's limit. */
 export async function countContacts(
   db: Db,
   filters: ListFilters,

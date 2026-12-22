@@ -44,7 +44,7 @@ Show every tag in the saved order on desktop and mobile. Fit as many compact pil
 
 ### Long text
 
-- **Cut to one line with “…”, full text on hover:** names, companies and emails in the table, the panel header, tag pills, sidebar views, Filter menu tags, and old and new values in the activity list. The table’s columns have set shares of the width, so a long value never pushes another column off screen. Tags take the space that is left.
+- **Cut to one line with “…”, full text on hover:** names, companies, emails and phone numbers in the table, the panel header, tag pills, sidebar views, Filter menu tags, and old and new activity values on desktop. On mobile, both activity values wrap in full, including text without spaces. The table’s columns have set shares of the width, so a long value never pushes another column off screen. Tags take the space that is left.
 - **Wrapped in full:** toasts, dialogs, empty states, filter chips and conflict choices, where the end of the sentence or the whole value matters. The tag dialog’s title stops after two lines.
 
 ## Sign-in and sign-up
@@ -180,10 +180,11 @@ Keep page components to layout. If a component needs both fetching and more than
 
 - A quick view sets the tag filter to exactly that tag and leaves the other filters alone. All contacts clears the tag filter.
 - A quick view is highlighted only when the tag filter matches it exactly. With two tags chosen, none is highlighted and the chip shows both.
-- Customer, Lead, Prospect and VIP stand in until the tags load. After that, only tags in use show, here and in the Filter menu. The Add tag dialog offers every tag, used or not.
+- Customer, Lead, Prospect and VIP stand in until the tags load. After that, Quick views shows only tags in use. The Filter menu also keeps selected unused tags visible until unchecked. The Add tag dialog offers every tag, used or not.
 
 **Search and filters**
 
+- The desktop footer and mobile summary show the matching contact count across all pages. Show “10,000 contacts” at exactly 10,000 and “10,000+ contacts” above it.
 - Typing updates the URL without adding history entries. Paging and filter changes do add them, so Back works.
 - Active filters show as segmented chips, “Tag | is | VIP or Lead | ×”, which screen readers hear as one sentence: “Tag is VIP or Lead”. Each has a remove button. A plain text “Clear filters” follows the chips whenever any filter is set.
 - Filter chips are at least 28 px tall. Long tag lists and company names wrap within the available width, including names without spaces. The remove button keeps its 28 px width.
@@ -262,6 +263,7 @@ Use this wording as written. Sentence case, name the object, offer one way forwa
 | First load | Static skeleton rows, with quick views and toolbar already usable | — |
 | Refreshing | Old rows dimmed, thin accent line | — |
 | Search too short | Hint under the search box | Type at least 2 characters to search name, email or phone. |
+| Search too long | Inline error above 100 trimmed characters. Keep the last results and URL. | Search can be up to 100 characters. |
 | No results | Message in the table area | No contacts match “acme” with 2 filters. Try a different spelling, or clear filters. Buttons: Clear search, **Clear filters** |
 | List failed | Message in the table area, request ID below | Couldn’t load contacts. **Try again** |
 | Unmatched URL | Branded 404 page, primary return link | Page not found. **Back to contacts** |

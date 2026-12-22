@@ -70,6 +70,7 @@ describe("long names", () => {
       lastName: "l".repeat(50),
       company: "c".repeat(100),
       email: `${"e".repeat(60)}@example.com`,
+      phone: "+1 (415) 555-0198 ext. 1234",
       tags: [{ id: "long", name: "t".repeat(25) }],
     });
     listReturns(() => page([long]));
@@ -79,6 +80,7 @@ describe("long names", () => {
       `${long.firstName} ${long.lastName}`,
       long.company!,
       long.email!,
+      long.phone!,
       long.tags[0]!.name,
     ];
     for (const text of texts) {
@@ -192,6 +194,39 @@ describe("copy link (R6)", () => {
 });
 
 describe("search (R2)", () => {
+  it("keeps the last search above 100 characters and resumes at 100", async () => {
+    listReturns(() => page([contact()]));
+    const app = renderApp("/contacts?q=maya&tag=VIP");
+    await screen.findByRole("row", { name: /Maya/ });
+    const box = screen.getByLabelText("Search contacts");
+    const limit = "x".repeat(100);
+    fireEvent.change(box, { target: { value: limit } });
+    fireEvent.change(box, { target: { value: limit + "x" } });
+    await delay(400);
+    expect(requests.map((params) => params.get("q"))).toEqual(["maya"]);
+    expect(app.query().get("q")).toBe("maya");
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(box).toHaveAccessibleDescription(/up to 100 characters/);
+
+    fireEvent.change(box, { target: { value: ` ${limit} ` } });
+    await waitFor(() => expect(requests.at(-1)?.get("q")).toBe(limit));
+    expect(box).not.toHaveAttribute("aria-invalid");
+    expect(app.query().get("tag")).toBe("VIP");
+  });
+
+  it("keeps an oversized URL search editable without sending it", async () => {
+    listReturns(() => page([]));
+    const text = "x".repeat(101);
+    renderApp(`/contacts?q=${text}&tag=VIP`);
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]?.has("q")).toBe(false);
+    expect(requests[0]?.get("tag")).toBe("VIP");
+    const box = screen.getByLabelText("Search contacts");
+    expect(box).toHaveValue(text);
+    expect(box).toHaveAccessibleDescription(/up to 100 characters/);
+    expect(await screen.findByText("No contacts match 1 filter.")).toBeVisible();
+  });
+
   it("shows a hint under 2 characters and sends nothing", async () => {
     listReturns(() => page([contact()]));
     renderApp("/contacts");
@@ -277,6 +312,29 @@ describe("search (R2)", () => {
 });
 
 describe("filters (R3)", () => {
+  it("lets a selected unused tag be unchecked without clearing other filters", async () => {
+    server.use(
+      http.get(`${API}${ApiPath.tags.list}`, () =>
+        HttpResponse.json(
+          tags.map((tag) => ({ ...tag, unused: tag.name !== "VIP" })),
+        ),
+      ),
+    );
+    const app = renderApp("/contacts?tag=VIP&tag=prospect&company=Acme");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^Filter/ }));
+    const box = await screen.findByRole("checkbox", { name: "Prospect" });
+    expect(box).toBeChecked();
+    expect(screen.queryByRole("link", { name: "Prospect" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Lead" })).toBeNull();
+    await user.click(box);
+    await waitFor(() =>
+      expect(app.location()).toBe("/contacts?tag=VIP&company=Acme"),
+    );
+    expect(screen.queryByRole("checkbox", { name: "Prospect" })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "VIP" })).toBeChecked();
+  });
+
   it("highlights a quick view only when the tag filter is exactly its tag", async () => {
     renderApp("/contacts?tag=VIP");
     const nav = await screen.findByRole("navigation", { name: "Quick views" });

@@ -8,7 +8,7 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Express 5 | Widely known and easy to explain. Routes stay thin, so the rules do not depend on it | Fastify, NestJS |
 | Kysely and plain SQL migrations | The SQL stays visible and easy to explain | A full ORM |
 | Cursor paging on `(sort value, id)` | Stays correct and fast on large tables | `OFFSET` |
-| Count capped at 1,001, shown as "1,000+" | An exact count gets slow as matches grow | `COUNT(*)` on every request |
+| Show exact totals through 10,000 matches and “10,000+” above that | The 5,000-contact demo gets an exact total. The count query stops after 10,001 matches for larger workspaces | `COUNT(*)` on every request |
 | `timestamptz(3)` | JavaScript dates keep milliseconds. With microseconds, paging reached 50 of 5,000 rows seeded in one transaction | Plain `timestamptz` |
 | Integer `version` with `If-Match` | The check is atomic inside the `UPDATE` | Comparing `updated_at` |
 | 412 for a stale save, 409 for a duplicate email | The UI can tell the two apart | One status for both |
@@ -37,5 +37,5 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Each feature has `api.ts` and a `hooks/` folder | Calls, cache keys and hooks for one feature sit together, one file per main hook with its test beside it, and a component only calls a hook | Queries written inside components |
 | API paths, query keys and route paths as constant objects | One place to change each, and a typo fails the type check | String literals at each call |
 | The panel adds a tag through the same dialog as bulk tagging, opened from + | One picker to build, test and make accessible: search, radios, Create and the focus trap. It also keeps a long tag list off the narrow panel | An inline combobox on the Tags line, as the component table first said |
-| A tag no contact has is hidden from the sidebar and Filter menu, but not deleted | Filtering by it finds nothing, while the Add tag dialog should still offer it. `GET /tags` marks it `unused`. Activity keeps its tag, and nobody can delete a tag while someone else is adding it | Deleting the tag with its last link; a separate delete-tag screen |
+| Keep unused tags out of the sidebar and show them in Filter only while selected | People can uncheck a stale filter without clearing the others. Add tag still offers every saved tag. `GET /tags` marks it `unused`. Activity keeps its tag, and nobody can delete a tag while someone else is adding it | Deleting the tag with its last link; a separate delete-tag screen |
 | Dark theme through `light-dark()` in each token and `color-scheme` on `<html>`, with a System, Light, Dark switch | One list of tokens holds both values, the device setting works before any script runs, and native controls and scrollbars follow too. A saved pick is applied before the first paint by `public/theme-init.js`, a same-origin script that `script-src 'self'` allows | A second `[data-theme=dark]` block repeating every token, an inline script in `index.html`, or applying it in `main.tsx`, which can paint light first on a slow network |

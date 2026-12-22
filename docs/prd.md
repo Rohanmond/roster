@@ -70,8 +70,8 @@ Use these IDs in commits, tests and the README.
 | ID | Feature | Done when |
 | --- | --- | --- |
 | R1 | List | Shows name, email, phone, company, tags and created date. Newest first, 50 per page. |
-| R2 | Search | Matches any part of name, email or phone. Waits 250 ms after typing. Under 2 characters shows a hint and sends nothing. |
-| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views are one-click tag filters, one for every tag on at least one contact. A new tag appears as soon as it is created, and a tag leaves the sidebar and the Filter menu when its last contact loses it. The Add tag dialog still offers it. The sidebar labels each by its tag name and lists them A–Z, the same order as the Filter menu. |
+| R2 | Search | Matches any part of name, email or phone. Search accepts 2–100 characters after trimming and waits 250 ms after typing. An invalid draft shows a hint and keeps the previous results. Clearing the box removes the search. |
+| R3 | Filter | Tags (any of) and company (exact, ignoring letter case). A selected tag stays removable even after its last contact loses it. Both combine with search and sort. Show company suggestions on open, then refresh after a 250 ms pause in typing. Enter applies the current text immediately. Quick views are one-click tag filters, one for every tag on at least one contact. A new tag appears as soon as it is created. When its last contact loses it, the tag leaves the sidebar and stays in the Filter menu only if selected. The Add tag dialog still offers it. The sidebar labels each by its tag name and lists them A–Z, the same order as the Filter menu. |
 | R4 | Sort | Name A–Z or Z–A, created newest or oldest. Ties never skip or repeat a row. |
 | R5 | Paging | Next and Previous work after refresh and browser Back. Any change to search, filter or sort returns to page 1. |
 | R6 | URL state | Search, filters, sort, cursor and the open contact are in the URL. Refresh or a shared link restores the view, and Copy link copies it. |
@@ -213,7 +213,7 @@ ORDER BY p.sort_name, p.id;
 
 **Previous.** The web app keeps the list of cursors visited in `sessionStorage`, keyed by the filters. Previous looks up the current URL cursor in that list and goes to the one before it, so it stays correct after browser Back. If the cursor is not in the list, as with a shared link, the button reads “First page”.
 
-**Count.** Count at most 1,001 matches, and show “1,000+” at the cap.
+**Count.** Show the exact number of matching contacts across all pages through 10,000. Stop counting at 10,001 matches and display “10,000+” for larger result sets.
 
 ## Accounts and sessions
 

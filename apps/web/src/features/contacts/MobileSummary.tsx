@@ -6,7 +6,7 @@ import { useSelection } from "./hooks/useSelection";
 import { type ListState, sortLabel } from "./listQuery";
 
 /**
- * Phones only: "1,000+ contacts · Newest first" and a Select button above the
+ * Phones only: "5,000 contacts · Newest first" and a Select button above the
  * cards, as in Figma M1. While selecting it reads "3 selected" with Cancel
  * (Figma M6). Both are secondary buttons with an icon, like the toolbar's,
  * so they read as buttons and keep the 44 px touch target.

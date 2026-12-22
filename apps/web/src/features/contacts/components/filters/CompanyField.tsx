@@ -11,6 +11,7 @@ import { InlineLoadError } from "@/components/ui/InlineLoadError";
 import { InlineLoading } from "@/components/ui/InlineLoading";
 import { inputClass } from "@/components/ui/TextField";
 import { useCompanyNames } from "@/features/contacts/hooks/useCompanyNames";
+import { useOnline } from "@/hooks/useOnline";
 import { sectionLabel } from "./panelClasses";
 
 /**
@@ -28,13 +29,14 @@ export function CompanyField({
   const [draft, setDraft] = useState(company);
   const box = useRef<HTMLInputElement>(null);
   const id = useId();
+  const online = useOnline();
   const companies = useCompanyNames(draft.trim());
   const names = companies.data ?? [];
   const listId = `${id}-suggestions`;
   const current = company.toLowerCase();
-  // Only with no names to show. Paused while offline, which is not loading.
-  const loading = companies.isFetching && names.length === 0;
-  const failed = companies.isLoadingError;
+  const loading = online && companies.isFetching && names.length === 0;
+  const failed =
+    companies.isError && !companies.isFetching && names.length === 0;
   // An empty box is about to list every company. Hold the full list's height,
   // so Clear filters does not move when they arrive. On a phone the message
   // stays at the top of it, since the menu may cut off the rest.

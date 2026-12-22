@@ -196,11 +196,11 @@ The previous suggestions stay visible during the request. Each prefix stays fres
 
 The filter's `CompanyField` and the form's `CompanyCombobox` read the same three states from that query:
 
-- **Loading** is `isFetching` with no names to show. It covers the one automatic retry. A query paused by the browser being offline is not fetching, so no spinner runs behind the offline banner.
-- **Failed** is `isLoadingError`: nothing was ever loaded for this prefix. If a later refresh fails, the names stay and nothing is said.
+- **Loading** appears while the browser is online and the query is fetching with no names to show. It covers the one automatic retry. The offline banner takes over even if a request is still in flight.
+- **Failed** appears when a request fails with no names to show, including a failed refresh of an empty cached list. Existing names stay visible if a refresh fails.
 - **Try again** calls `refetch()` and moves focus to the box, because the button goes away while it loads. In the form it also reopens the list. The form's message sits outside the floating list, which closes when focus leaves the box, so Tab can reach it.
 
-`TagField` follows the same rules for the workspace tags, except that focus moves to the Tag section. It mounts with the menu, so opening the menu refetches tags that failed or are older than 60 seconds.
+`TagField` follows the same rules for the workspace tags. Try again moves focus to the Filter button and keeps the menu open. The button remains available if an empty result removes the Tag section, so Escape still closes the menu. The section mounts with the menu and refetches tags that failed or are older than 60 seconds.
 
 ## Rules
 

@@ -211,6 +211,7 @@ Layout rules, so the menu never breaks:
 - While the first company names load, or if they fail to, the message takes the list's full height when the box is empty, so “Clear filters” does not move when the names arrive. It is centred there on desktop and sits right under the box on phones, where the menu may cut off the rest. With text in the box it is one row.
 - The Tag section stays in place while tags load or if they fail to, one row tall. It is left out only when no tag is in use.
 - Tags and companies each have their own message and their own Try again. [Loading and failed states in Figma](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn?node-id=119-587).
+- After retrying tags, focus moves to the Filter button. Escape still closes the menu if the Tag section disappears. A failed refresh of an empty list shows Try again, and the offline banner takes over from any loaders.
 - Every row and button in the menu has a visible hover and pressed state, darker than the menu's background.
 
 The menu applies as you choose, with no Apply button, because every change is already undoable from its chip. The button label counts what is active: “Filter”, then “Filter · 2”.

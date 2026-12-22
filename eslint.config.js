@@ -16,6 +16,10 @@ export default defineConfig(
     extends: [reactHooks.configs.flat["recommended-latest"]],
   },
   {
+    files: [".github/scripts/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
+  {
     rules: {
       // One ternary deep at most. A second level becomes a variable or an `if`.
       "no-nested-ternary": "error",

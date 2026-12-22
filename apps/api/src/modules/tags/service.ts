@@ -4,6 +4,8 @@ import {
   type AddTagInput,
   type BulkAssignInput,
   type BulkAssignResult,
+  type BulkRemoveInput,
+  type BulkRemoveResult,
   type ContactDetail,
   type CurrentUser,
   type TagRef,
@@ -11,12 +13,13 @@ import {
 } from "@roster/shared";
 import type { Db } from "../../db/connection.js";
 import { AppError } from "../../errors.js";
-import { insertActivity, insertTagAddedMany } from "../activity/repository.js";
+import { insertActivity, insertTagActivityMany } from "../activity/repository.js";
 import { contactExists, findContactById } from "../contacts/repository.js";
 import {
   attachTag,
   attachTagMany,
   detachTag,
+  detachTagMany,
   existingContactIds,
   findOrCreateTag,
   findTagById,
@@ -126,7 +129,8 @@ export async function bulkAssignTag(
       contactIds: found,
       tagId: tag.id,
     });
-    await insertTagAddedMany(trx, {
+    await insertTagActivityMany(trx, {
+      type: ActivityType.TAG_ADDED,
       accountId: user.accountId,
       contactIds: added,
       tag,
@@ -135,6 +139,41 @@ export async function bulkAssignTag(
     return {
       applied: added.length,
       alreadyTagged: found.length - added.length,
+      notFound: contactIds.length - found.length,
+    };
+  });
+}
+
+/**
+ * Removes one tag from many contacts. Contacts without it are counted, not
+ * refused, so a retry is safe and changes nothing the second time.
+ */
+export async function bulkRemoveTag(
+  db: Db,
+  user: CurrentUser,
+  input: BulkRemoveInput,
+): Promise<BulkRemoveResult> {
+  const contactIds = [...new Set(input.contactIds)];
+  return db.transaction().execute(async (trx) => {
+    const tag = await resolveTag(trx, user.accountId, { tagId: input.tagId });
+    const found = await existingContactIds(trx, {
+      accountId: user.accountId,
+      contactIds,
+    });
+    const removed = await detachTagMany(trx, {
+      contactIds: found,
+      tagId: tag.id,
+    });
+    await insertTagActivityMany(trx, {
+      type: ActivityType.TAG_REMOVED,
+      accountId: user.accountId,
+      contactIds: removed,
+      tag,
+      actorId: user.id,
+    });
+    return {
+      removed: removed.length,
+      notTagged: found.length - removed.length,
       notFound: contactIds.length - found.length,
     };
   });

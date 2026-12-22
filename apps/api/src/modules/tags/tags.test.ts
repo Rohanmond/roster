@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type {
   ActivityPage,
   BulkAssignResult,
+  BulkRemoveResult,
   WorkspaceTag,
 } from "@roster/shared";
 import {
@@ -224,5 +225,120 @@ describe("POST /api/tags/bulk-assign", () => {
       .send({ name: "VIP", contactIds });
     expect(res.status).toBe(400);
     expect(res.body.fieldErrors.contactIds).toBeTruthy();
+  });
+});
+
+describe("POST /api/tags/bulk-remove", () => {
+  type Agent = Awaited<ReturnType<typeof signIn>>;
+  const bulk = (agent: Agent, action: "assign" | "remove", body: object) =>
+    agent
+      .post(`/api/tags/bulk-${action}`)
+      .set("Origin", APP_ORIGIN)
+      .send(body);
+  const tagsOf = async (id: string) => {
+    const { rows } = await pool.query<{ name: string }>(
+      `SELECT t.name FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
+       WHERE ct.contact_id = $1 ORDER BY t.name`,
+      [id],
+    );
+    return rows.map((row) => row.name);
+  };
+
+  it("removes from the ones that have it, then 0, with one activity record each and no version change", async () => {
+    const [a, b, without] = (await Promise.all(
+      ["A", "B", "C"].map((first) => insertContact(pool, { first })),
+    )) as [string, string, string];
+    const theirs = await insertContact(pool, {
+      first: "Theirs",
+      account: OTHER_ACCOUNT,
+    });
+    const missing = "6f1c2a4e-8b3d-4c5e-9f00-112233445566";
+    const agent = await signIn(pool);
+    await bulk(agent, "assign", { name: "VIP", contactIds: [a, b] });
+    await bulk(agent, "assign", { name: "Lead", contactIds: [a] });
+    const vip = await tagId(pool, "VIP");
+    const activityBefore = await activityCount(pool);
+    const versionBefore = await versionOf(a);
+
+    const remove = () =>
+      bulk(agent, "remove", {
+        tagId: vip,
+        contactIds: [a, b, a.toUpperCase(), without, theirs, missing],
+      });
+    const first = await remove();
+    expect(first.status).toBe(200);
+    expect(first.body as BulkRemoveResult).toEqual({
+      removed: 2,
+      notTagged: 1,
+      notFound: 2,
+    });
+
+    const second = await remove();
+    expect(second.body as BulkRemoveResult).toEqual({
+      removed: 0,
+      notTagged: 3,
+      notFound: 2,
+    });
+
+    // Only the picked tag goes.
+    expect(await tagsOf(a)).toEqual(["Lead"]);
+    expect(await tagsOf(b)).toEqual([]);
+    expect((await activityCount(pool)) - activityBefore).toBe(2);
+    expect(await versionOf(a)).toEqual(versionBefore);
+    const { items } = (await agent.get(`/api/contacts/${b}/activity`))
+      .body as ActivityPage;
+    expect(items[0]).toMatchObject({
+      type: "TAG_REMOVED",
+      payload: { tagId: vip, tagName: "VIP" },
+    });
+  });
+
+  it("never touches another account's contacts or tags", async () => {
+    const mine = await insertContact(pool, { first: "Mine" });
+    const theirs = await insertContact(pool, {
+      first: "Theirs",
+      account: OTHER_ACCOUNT,
+    });
+    const { rows } = await pool.query<{ id: string }>(
+      "INSERT INTO tags (account_id, name) VALUES ($1, 'Secret') RETURNING id",
+      [OTHER_ACCOUNT],
+    );
+    const secret = rows[0]!.id;
+    await pool.query(
+      "INSERT INTO contact_tags (contact_id, tag_id) VALUES ($1, $2)",
+      [theirs, secret],
+    );
+    const agent = await signIn(pool);
+
+    const res = await bulk(agent, "remove", {
+      tagId: secret,
+      contactIds: [mine, theirs],
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.fieldErrors.tagId).toBe("That tag no longer exists.");
+    expect(await tagsOf(theirs)).toEqual(["Secret"]);
+    expect(await activityCount(pool)).toBe(0);
+  });
+
+  it("takes an existing tag only, and 1 to 500 contacts", async () => {
+    const agent = await signIn(pool);
+    const vip = await tagId(pool, "VIP");
+    const id = crypto.randomUUID();
+    const many = Array.from({ length: 501 }, () => crypto.randomUUID());
+    const refused = async (body: object) => {
+      const res = await bulk(agent, "remove", body);
+      expect(res.status).toBe(400);
+      return res.body.fieldErrors as Record<string, string>;
+    };
+
+    expect((await refused({ tagId: vip, contactIds: many })).contactIds).toBe(
+      "Select at most 500 contacts",
+    );
+    expect((await refused({ tagId: vip, contactIds: [] })).contactIds).toBe(
+      "Select at least one contact",
+    );
+    expect((await refused({ contactIds: [id] })).tagId).toBeTruthy();
+    // A name could only create a tag, so it is not accepted here.
+    await refused({ name: "VIP", contactIds: [id] });
   });
 });

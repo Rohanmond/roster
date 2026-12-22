@@ -258,29 +258,42 @@ export const addTagSchema = z
   .strict()
   .refine(oneTag, oneTagMessage);
 
+/** The contacts of one bulk request. */
+const bulkContactIds = z
+  // Lowercased, so the same id sent in two letter cases counts once.
+  .array(
+    z
+      .string()
+      .uuid()
+      .transform((id) => id.toLowerCase()),
+  )
+  .min(1, "Select at least one contact")
+  .max(500, "Select at most 500 contacts");
+
 export const bulkAssignSchema = z
-  .object({
-    ...tagChoice,
-    contactIds: z
-      // Lowercased, so the same id sent in two letter cases counts once.
-      .array(
-        z
-          .string()
-          .uuid()
-          .transform((id) => id.toLowerCase()),
-      )
-      .min(1, "Select at least one contact")
-      .max(500, "Select at most 500 contacts"),
-  })
+  .object({ ...tagChoice, contactIds: bulkContactIds })
   .strict()
   .refine(oneTag, oneTagMessage);
 
+/** Only an existing tag can be removed, so a name is not accepted. */
+export const bulkRemoveSchema = z
+  .object({ tagId: z.string().uuid(), contactIds: bulkContactIds })
+  .strict();
+
 export type AddTagInput = z.infer<typeof addTagSchema>;
 export type BulkAssignInput = z.infer<typeof bulkAssignSchema>;
+export type BulkRemoveInput = z.infer<typeof bulkRemoveSchema>;
 
 export interface BulkAssignResult {
   applied: number;
   alreadyTagged: number;
+  notFound: number;
+}
+
+export interface BulkRemoveResult {
+  removed: number;
+  /** Selected contacts that did not have the tag. */
+  notTagged: number;
   notFound: number;
 }
 

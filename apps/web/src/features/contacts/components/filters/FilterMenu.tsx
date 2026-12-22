@@ -36,10 +36,14 @@ export function FilterMenu() {
     if (value !== state.company) setCompany(value);
   }
 
+  function focusTrigger() {
+    trigger.current?.focus();
+  }
+
   function closeOnEscape(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== "Escape") return;
     setOpen(false);
-    trigger.current?.focus();
+    focusTrigger();
   }
 
   return (
@@ -66,7 +70,11 @@ export function FilterMenu() {
           {/* Only this part scrolls: Clear filters below always stays in the panel. */}
           <div className="flex min-h-0 flex-1 flex-col divide-y divide-border-subtle overflow-y-auto">
             {!desktop && <SortChoices state={state} onChoose={setSort} />}
-            <TagField chosen={state.tags} onChange={setTags} />
+            <TagField
+              chosen={state.tags}
+              onChange={setTags}
+              onRetryFocus={focusTrigger}
+            />
 
             <CompanyField
               key={state.company}

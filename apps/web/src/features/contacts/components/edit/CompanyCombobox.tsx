@@ -12,6 +12,7 @@ import { InlineLoadError } from "@/components/ui/InlineLoadError";
 import { InlineLoading } from "@/components/ui/InlineLoading";
 import { inputClass } from "@/components/ui/TextField";
 import { useCompanyNames } from "@/features/contacts/hooks/useCompanyNames";
+import { useOnline } from "@/hooks/useOnline";
 
 /** The floating box under the field, for the suggestions or their loader. */
 const popoverClass =
@@ -45,6 +46,7 @@ export function CompanyCombobox({
   const [active, setActive] = useState(-1);
   const box = useRef<HTMLInputElement>(null);
   const id = useId();
+  const online = useOnline();
   const draft = value.trim();
   const companies = useCompanyNames(draft, open);
   // The form focuses this field through `ref`; Try again does through `box`.
@@ -56,9 +58,9 @@ export function CompanyCombobox({
     n.toLowerCase().startsWith(draft.toLowerCase()),
   );
   const expanded = open && matches.length > 0;
-  // Only with no names to show. Paused while offline, which is not loading.
-  const loading = open && companies.isFetching && matches.length === 0;
-  const failed = companies.isLoadingError && !error;
+  const loading = open && online && companies.isFetching && matches.length === 0;
+  const failed =
+    companies.isError && !companies.isFetching && matches.length === 0 && !error;
   const listId = `${id}-list`;
   const helpId = `${id}-help`;
   const optionId = (index: number) => `${id}-option-${index}`;

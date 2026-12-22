@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiPath } from "@/api/paths";
+import { queryKeys } from "@/api/queryKeys";
 import { contact, page, rohan } from "@/test/fixtures";
 import { renderApp } from "@/test/renderApp";
 import { API, server } from "@/test/server";
@@ -322,6 +323,41 @@ describe("the company field", () => {
       await screen.findByRole("option", { name: "Acme Inc." }),
     ).toBeVisible();
     expect(screen.queryByText("Loading companies…")).toBeNull();
+  });
+
+  it("hides the company loader when the browser goes offline mid-request", async () => {
+    server.use(http.get(COMPANIES, () => delay("infinite")));
+    const { user } = await startEditing();
+    await user.click(screen.getByRole("combobox", { name: "Company" }));
+    expect(await screen.findByText("Loading companies…")).toBeVisible();
+
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      act(() => void window.dispatchEvent(new Event("offline")));
+      expect(screen.queryByText("Loading companies…")).toBeNull();
+    } finally {
+      onLine.mockRestore();
+      act(() => void window.dispatchEvent(new Event("online")));
+    }
+  });
+
+  it("offers a retry after refreshing an empty company list fails", async () => {
+    server.use(http.get(COMPANIES, () => HttpResponse.json([])));
+    const { app, user } = await startEditing();
+    const box = screen.getByRole("combobox", { name: "Company" });
+    await user.click(box);
+    const key = queryKeys.contacts.companies(maya.company!);
+    await waitFor(() => expect(app.queryClient.getQueryData(key)).toEqual([]));
+
+    server.use(
+      http.get(COMPANIES, () =>
+        HttpResponse.json({ code: "INTERNAL" }, { status: 500 }),
+      ),
+    );
+    await act(() => app.queryClient.invalidateQueries({ queryKey: key }));
+    expect(await screen.findByText(/Couldn’t load companies/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    expect(box).not.toHaveAttribute("aria-invalid");
   });
 
   it("says when the companies can't load, and a typed one still saves (S12)", async () => {

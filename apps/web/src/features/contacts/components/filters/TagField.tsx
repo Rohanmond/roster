@@ -1,9 +1,10 @@
-import { type ChangeEvent, useRef } from "react";
+import type { ChangeEvent } from "react";
 import { InlineLoadError } from "@/components/ui/InlineLoadError";
 import { InlineLoading } from "@/components/ui/InlineLoading";
 import { sameTag } from "@/features/contacts/utils/listQuery";
 import { TagDot } from "@/features/tags/components/TagDot";
 import { useTags } from "@/features/tags/hooks/useTags";
+import { useOnline } from "@/hooks/useOnline";
 import { sectionLabel } from "./panelClasses";
 
 /**
@@ -14,20 +15,21 @@ import { sectionLabel } from "./panelClasses";
 export function TagField({
   chosen,
   onChange,
+  onRetryFocus,
 }: {
   chosen: string[];
   onChange: (tags: string[]) => void;
+  onRetryFocus: () => void;
 }) {
-  const section = useRef<HTMLFieldSetElement>(null);
+  const online = useOnline();
   const tagsQuery = useTags();
   const isChosen = (name: string) => chosen.some((tag) => sameTag(tag, name));
   // A tag can lose its last contact while chosen. Keep its checkbox until cleared.
   const tags = (tagsQuery.data ?? []).filter(
     (tag) => !tag.unused || isChosen(tag.name),
   );
-  // Not while offline: nothing is on its way, and a banner already says so.
-  const loading = tagsQuery.isLoading;
-  const failed = tagsQuery.isLoadingError;
+  const loading = online && tagsQuery.isFetching && tags.length === 0;
+  const failed = tagsQuery.isError && !tagsQuery.isFetching && tags.length === 0;
 
   /** Each box carries its tag name as its value. */
   function onToggle(event: ChangeEvent<HTMLInputElement>) {
@@ -37,20 +39,16 @@ export function TagField({
     );
   }
 
-  /** The button goes away while it loads, so the section holds the keyboard's place. */
+  /** The result can be empty, so return focus to the stable menu trigger. */
   function retry() {
-    section.current?.focus();
+    onRetryFocus();
     void tagsQuery.refetch();
   }
 
   if (!loading && !failed && tags.length === 0) return null;
 
   return (
-    <fieldset
-      ref={section}
-      tabIndex={-1}
-      className="flex min-w-0 flex-col py-2 outline-none"
-    >
+    <fieldset className="flex min-w-0 flex-col py-2">
       <legend className={`${sectionLabel} px-3 pt-2 pb-1`}>Tag</legend>
       {(loading || failed) && (
         <div className="flex min-h-11 items-center px-3 md:min-h-8">

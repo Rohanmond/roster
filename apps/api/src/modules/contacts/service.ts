@@ -48,11 +48,13 @@ export async function listContacts(
   };
 
   // Page size is left out on purpose: changing it should not break the cursor.
+  // "first name" and not "name": names once sorted by last name, and a link
+  // saved then would open at the wrong place, so its cursor must not match.
   const hash = filterHash({
     pattern: filters.pattern ?? null,
     tags: filters.tags,
     company: filters.company ?? null,
-    sort: query.sort,
+    sort: query.sort === "name" ? "first name" : query.sort,
     dir: query.dir,
   });
   const after = query.cursor

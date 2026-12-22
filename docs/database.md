@@ -39,7 +39,7 @@ Seed a fresh demo once. For [subsequent deployments](deployment.md#existing-inst
 
 Two columns on `contacts` are computed by Postgres and stored, never written by the API.
 
-**`sort_name`** is `lower(coalesce(last_name || ' ', '') || first_name)`. A–Z order needs one comparable key, and computing it at write time means the sort index can be walked directly. Computing it at read time would mean a function call per row and no usable index.
+**`sort_name`** is `lower(first_name || coalesce(' ' || last_name, ''))`, the order the list shows names in. A–Z order needs one comparable key, and computing it at write time means the sort index can be walked directly. Computing it at read time would mean a function call per row and no usable index.
 
 **`search_text`** is the name, email and the phone's digits, lowercased, in one column:
 
@@ -109,7 +109,7 @@ The row comparison `(sort_name, id) > ($2, $3)` matches `contacts_name_idx` colu
 
 - **`id` is in the key** because two people can sort to the same name. Without it, a page boundary landing between two identical names repeats or skips rows.
 - **51 rows for a page of 50.** The 51st is never shown. Its existence is how we know whether there is a next page, without a second count query.
-- **The cursor** is base64url JSON holding the sort value, the id, and a hash of the filters. The hash makes a cursor from a different filter set invalid instead of silently wrong.
+- **The cursor** is base64url JSON holding the sort value, the id, and a hash of the filters. The hash makes a cursor from a different filter set invalid instead of silently wrong. It names what the sort walks (`first name`), so links saved while names sorted by last name are refused too, and the web app goes back to page 1.
 - **`timestamptz(3)` is load-bearing.** Postgres stores microseconds, and the cursor round-trips through JSON as milliseconds. At full precision the value that comes back no longer equals the value stored, and rows at the boundary are skipped. Storing at millisecond precision makes the round trip exact. Test 3 is the one that catches this: 200 rows inserted in a single transaction share a timestamp to the millisecond, so they page correctly only if `id` breaks the tie and the precision survives.
 
 - **A cursor must be a real timestamp, written the way the API writes it.** `Date.parse` reads 30 February as 2 March, but Postgres refuses it, which would be a 500. So a `created` cursor is accepted only if `new Date(value).toISOString()` gives the same string back. Anything else is a 400.
@@ -154,7 +154,7 @@ These are the intended plans. PR 5 confirms them with `EXPLAIN ANALYZE` rather t
 
 ## Migrations
 
-Plain SQL files in `apps/api/migrations`, named `0001_init.sql` and upward. `0003` adds `CHECK (version >= 1)` on contacts, since a version starts at 1 and only goes up. The runner:
+Plain SQL files in `apps/api/migrations`, named `0001_init.sql` and upward. `0003` adds `CHECK (version >= 1)` on contacts, since a version starts at 1 and only goes up. `0004` rebuilds `sort_name` and its index to sort by first name, because Postgres 16 can't change a generated column's expression. It rewrites `contacts` under an exclusive lock, which is brief at 5,000 rows but would need an online change at millions. The runner:
 
 1. Takes a Postgres advisory lock, so two processes starting together cannot both migrate.
 2. Creates `schema_migrations` if it is missing. This must come after the lock: `CREATE TABLE IF NOT EXISTS` run by two sessions at once can fail with a unique violation on `pg_type`.
@@ -173,7 +173,7 @@ Five thousand contacts, four tags (`Lead`, `Customer`, `Prospect`, `VIP`) and tw
 Tick a box when the code is true, not when it is planned.
 
 - [x] Every timestamp column is `timestamptz(3)`. *Check:* `grep -c "timestamptz(3)" apps/api/migrations/0001_init.sql` equals the number of `timestamptz` occurrences. (PR 2)
-- [x] `sort_name` and `search_text` are `STORED`, and the API never writes them. *Check:* read `0001_init.sql` and the contacts repository. (PR 2)
+- [x] `sort_name` and `search_text` are `STORED`, and the API never writes them. *Check:* read `0001_init.sql`, `0004_sort_by_first_name.sql` and the contacts repository. (PR 2)
 - [x] All nine named indexes in the table above exist. *Check:* `\di` in `psql`, counting the named ones rather than the primary keys it also lists. (PR 2)
 - [x] The migration runner records each file (`0001`, `0002`), and a second run applies nothing. *Check:* tests 16 and 17. (PR 2)
 - [x] The seed creates exactly four tags and two users. *Check:* count them after running it. (PR 2)

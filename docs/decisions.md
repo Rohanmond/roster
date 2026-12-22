@@ -9,6 +9,7 @@ These are decided. Do not reopen one without asking, and update this table if on
 | Kysely and plain SQL migrations | The SQL stays visible and easy to explain | A full ORM |
 | Cursor paging on `(sort value, id)` | Stays correct and fast on large tables | `OFFSET` |
 | Show exact totals through 10,000 matches and “10,000+” above that | The 5,000-contact demo gets an exact total. The count query stops after 10,001 matches for larger workspaces | `COUNT(*)` on every request |
+| Name sort goes by first name, then last name | The list shows “Arjun Khan”, so any other order looks broken. The assignment only asks for “Sort by Name” | Last name first, the original order, which put Arjun Kobayashi after every Khan |
 | `timestamptz(3)` | JavaScript dates keep milliseconds. With microseconds, paging reached 50 of 5,000 rows seeded in one transaction | Plain `timestamptz` |
 | Integer `version` with `If-Match` | The check is atomic inside the `UPDATE` | Comparing `updated_at` |
 | 412 for a stale save, 409 for a duplicate email | The UI can tell the two apart | One status for both |

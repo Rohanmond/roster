@@ -1,5 +1,15 @@
 # Roster
 
+
+| Desktop | Mobile |
+| --- | --- |
+|<img width="1470" height="878" alt="Screenshot 2026-12-23 at 3 12 23 PM" src="https://github.com/user-attachments/assets/1b0ffcbe-b550-4ed8-87b3-adb80601cf51" /> | <img width="322" height="706" alt="Screenshot 2026-12-23 at 3 13 46 PM" src="https://github.com/user-attachments/assets/9eafba46-ea8d-45b5-b084-4efe4add66c0" /> |
+
+
+
+
+
+
 Roster lets a sales team search, edit and tag contacts in a shared workspace. When two people edit the same contact, the second editor can compare both versions, keep independent changes and resolve conflicting fields.
 
 [Open the live app](https://roster-contact.vercel.app/) · [Try the VIP view](https://roster-contact.vercel.app/contacts?tag=VIP) · [View the design in Figma](https://www.figma.com/design/slusP4TFQrplo9NKLlpmWn/CRM-Contact-Workspace?node-id=14-107&m=dev)
